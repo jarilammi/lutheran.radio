@@ -1032,6 +1032,10 @@ extension SharedPlayerManager {
     ///   engine item gone and audio session deactivated (main), authoritative ``saveCurrentState()``
     ///   performed (privacy-gated; may no-op when early sticky already matched), surfaces
     ///   notified once after teardown, and `streamDidStop` emitted.
+    ///   On the main app, an in-app Crowded or Resource word is cleared
+    ///   (``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``).
+    ///   The engine stop is silent and emits no status key, so that word would otherwise
+    ///   stay on the already-applied pause pill.
     ///   Does **not** run ``performSessionAndWidgetTeardown`` (paused Live Activity stays until
     ///   resign-active / terminate).
     ///
@@ -1080,6 +1084,17 @@ extension SharedPlayerManager {
         // Distinguishes terminal stop from transient pause for future observers.
         // Additive only.
         emit(.streamDidStop)
+
+        // The engine stop below is silent, so no status key arrives to clear Crowded
+        // or Resource. The pill is already `.userPaused` after a capacity failure, and
+        // ``updateUI(for:)`` returns before it would clear. Do not clear on that visual
+        // alone: the failure uses it to show the word.
+        #if LUTHERAN_MAIN_APP
+        await MainActor.run {
+            RadioPlayerCoordinator.inProcessLanguageChromeOwner?
+                .clearStationTerminalStatusForExplicitPause()
+        }
+        #endif
 
         // Durable LA planning signal at sticky lock — not gated by home-widget write
         // suppression — so extension multi-source resolve prefers userPaused over a

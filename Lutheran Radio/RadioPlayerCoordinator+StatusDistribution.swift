@@ -98,6 +98,10 @@ extension RadioPlayerCoordinator {
     ///   CODING_AGENT.md (Single Source of Truth Principles).
     @MainActor
     func updateUI(for visualState: PlayerVisualState) {
+        // An explicit pause often lands here with chrome already `.userPaused`
+        // (the failure pill). This return runs before the clear below, so it
+        // cannot remove Crowded or Resource. That clear is
+        // ``clearStationTerminalStatusForExplicitPause()``, from ``SharedPlayerManager/stop()``.
         if lastAppliedVisualState == visualState {
             #if DEBUG
             print("[RadioPlayerCoordinator] updateUI → skipped (already applied \(visualState))")
@@ -110,7 +114,9 @@ extension RadioPlayerCoordinator {
         // Playing, security lock, thermal pause, and privacy clear end the
         // crowded/resource word. userPaused and prePlay do not: the word is
         // recorded while chrome can still be Connecting, then shown on the
-        // failure pause glyph.
+        // failure pause glyph. An explicit pause uses
+        // ``clearStationTerminalStatusForExplicitPause()``, not this visual,
+        // because the failure uses the same glyph to show the word.
         if PlayerViewModel.shouldClearStationTerminalStatus(reasonKey: nil, visualState: visualState) {
             viewModel?.clearStationTerminalStatusReason()
         }
@@ -285,6 +291,35 @@ extension RadioPlayerCoordinator {
         // SAFETY: UIAccessibility.post is the established VoiceOver announcement API
         // (same pattern as `announceSwitchedToLanguage` and post-clear `clear_local_state_done`).
         unsafe UIAccessibility.post(notification: .announcement, argument: message)
+    }
+
+    /// Removes Crowded or Resource after an explicit pause and speaks the paused word.
+    ///
+    /// ``shouldClearStationTerminalStatus(reasonKey:visualState:)`` must not treat
+    /// ``PlayerVisualState/userPaused`` as this pause. ``markPlaybackStoppedByStreamFailure(_:)``
+    /// uses that same visual to show the word. ``updateUI(for:)`` also returns
+    /// before its clear when that visual is already applied, and the engine pause
+    /// emits no status key.
+    ///
+    /// ``StatusPill`` reads ``PlayerViewModel/statusPresentation`` for the visible
+    /// word and its VoiceOver label. Clearing the key recomputes that text to the
+    /// normal paused status. The announcement uses the same string, so VoiceOver
+    /// hears the paused word after the earlier capacity announcement.
+    ///
+    /// - Postcondition: ``PlayerViewModel/stationTerminalStatusKey`` is nil. When a
+    ///   word was showing, the pill text is the user-paused status.
+    /// - SeeAlso: ``SharedPlayerManager/stop()``, ``updateUI(for:)``,
+    ///   ``PlayerViewModel/shouldClearStationTerminalStatus(reasonKey:visualState:)``,
+    ///   ``PlayerViewModel/clearStationTerminalStatusReason()``
+    func clearStationTerminalStatusForExplicitPause() {
+        guard let viewModel, viewModel.stationTerminalStatusKey != nil else { return }
+        viewModel.clearStationTerminalStatusReason()
+        let pausedText = PlayerVisualState.userPaused.makeStatusPresentation().text
+        guard !pausedText.isEmpty else { return }
+        // SAFETY: UIAccessibility.post is the VoiceOver announcement API
+        // (same pattern as ``announceStationTerminalStatus(reasonKey:)``).
+        // One post of the paused status replaces the capacity word.
+        unsafe UIAccessibility.post(notification: .announcement, argument: pausedText)
     }
 
     /// Speaks the crowded or resource pill once when the attempt finishes.

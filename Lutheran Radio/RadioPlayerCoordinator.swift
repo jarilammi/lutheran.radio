@@ -597,9 +597,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
 
     func handlePauseAction() {
         Task { @MainActor in
-            await SharedPlayerManager.shared.stop()
-            let newState = await SharedPlayerManager.shared.currentVisualState
-            updateUI(for: newState)
+            await performExplicitUserPause()
         }
     }
 
@@ -665,7 +663,10 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
         let manager = SharedPlayerManager.shared
         let visualState = await manager.currentVisualState
 
-        if visualState.isActivelyPlaying {
+        let paused = visualState.isActivelyPlaying
+        if paused {
+            // stop() clears a Crowded or Resource word. updateUI below returns early
+            // when the pill is already the pause visual that word sits on.
             await manager.stop()
             // isPlaying flag update is performed by the caller (VC) where it was previously mutated
         } else {
@@ -675,12 +676,17 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
             // Immediate .prePlay is preserved (setUserIntentToPlay also establishes .prePlay
             // internally for resume-from-pause/clear cases) so connecting feedback timing is
             // unchanged. Trailing updateUI still runs after the await.
+            // Play does not use the explicit-pause clear. Connecting and playing still
+            // remove the word through the existing status and visual clears.
             self.updateUI(for: .prePlay)
             await manager.userRequestedPlay()
         }
 
         let newState = await manager.currentVisualState
         self.updateUI(for: newState)
+        if paused {
+            clearStationTerminalStatusForExplicitPause()
+        }
     }
 
     // Stream-switch methods (handleLanguageSelection, completeStreamSwitch,
@@ -697,9 +703,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
         #endif
 
         Task { @MainActor in
-            await SharedPlayerManager.shared.stop()
-            let newState = await SharedPlayerManager.shared.currentVisualState
-            self.updateUI(for: newState)
+            await performExplicitUserPause()
         }
     }
 
@@ -709,10 +713,25 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
         #endif
 
         Task { @MainActor in
-            await SharedPlayerManager.shared.stop()
-            let newState = await SharedPlayerManager.shared.currentVisualState
-            self.updateUI(for: newState)
+            await performExplicitUserPause()
         }
+    }
+
+    /// Explicit pause shared by the in-app control, the lock-screen shim, and stop.
+    ///
+    /// ``SharedPlayerManager/stop()`` locks pause and clears a Crowded or Resource
+    /// word. ``updateUI(for:)`` then returns early when that pause visual was already
+    /// showing, so the clear runs again after the return. Playback intent and the
+    /// sleep timer stay on the existing ``stop()`` path.
+    ///
+    /// - SeeAlso: ``handlePauseAction()``, ``pausePlayback()``,
+    ///   ``clearStationTerminalStatusForExplicitPause()``,
+    ///   ``SharedPlayerManager/stop()``
+    func performExplicitUserPause() async {
+        await SharedPlayerManager.shared.stop()
+        let newState = await SharedPlayerManager.shared.currentVisualState
+        updateUI(for: newState)
+        clearStationTerminalStatusForExplicitPause()
     }
 
     // MARK: - Haptics (thin forward; UIImpact only — see HapticsController)

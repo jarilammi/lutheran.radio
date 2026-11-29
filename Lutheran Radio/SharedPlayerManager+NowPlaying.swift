@@ -413,6 +413,8 @@ extension SharedPlayerManager {
             await userRequestedPlay()
             await reassertStickyPauseIfSupersededByPause(generation: generation)
         case .pause, .stop:
+            // stop() clears an in-app Crowded or Resource word. This pause does not
+            // emit a status key, and the pill may already be the pause visual.
             await stop()
         case .togglePlayPause:
             if currentVisualState.isActivelyPlaying || isConnectingPlayback {

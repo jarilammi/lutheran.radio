@@ -2014,6 +2014,196 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         XCTAssertEqual(spoken, crowdedWord)
     }
 
+    /// Protects: after a crowded stop, an explicit pause removes the word.
+    ///
+    /// The failure visual is already ``.userPaused``. ``updateUI(for:)`` returns
+    /// before it would clear, and ``shouldClearStationTerminalStatus`` does not
+    /// treat that visual as a clear (the failure uses it to show the word).
+    /// ``performExplicitUserPause()`` is the in-app pause control and
+    /// ``pausePlayback()``. The pill text is also the VoiceOver label on
+    /// ``StatusPill``. No live stream.
+    func testExplicitPauseClearsCrowdedStationStatus() async {
+        let key = await finishedStationCapacityReasonKey(crowded: true)
+        XCTAssertEqual(key, "status_crowded")
+        let (coordinator, model) = await hostShowingStationCapacityWord(key)
+        defer { releaseStationCapacityPauseHost(coordinator) }
+
+        XCTAssertFalse(
+            PlayerViewModel.shouldClearStationTerminalStatus(reasonKey: nil, visualState: .userPaused)
+        )
+        coordinator.updateUI(for: .userPaused)
+        XCTAssertEqual(model.stationTerminalStatusKey, "status_crowded")
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_crowded", table: "Localizable")
+        )
+
+        await coordinator.performExplicitUserPause()
+        assertNormalPausedPillAndVoiceOver(model)
+        let intent = await SharedPlayerManager.shared.currentPlaybackIntent
+        XCTAssertEqual(intent, .userPaused)
+    }
+
+    /// Protects: a resource stop follows the same explicit-pause clear as crowded.
+    /// No live stream.
+    func testExplicitPauseClearsResourceStationStatus() async {
+        let key = await finishedStationCapacityReasonKey(crowded: false)
+        XCTAssertEqual(key, "status_resource")
+        let (coordinator, model) = await hostShowingStationCapacityWord(key)
+        defer { releaseStationCapacityPauseHost(coordinator) }
+
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_resource", table: "Localizable")
+        )
+        await coordinator.performExplicitUserPause()
+        assertNormalPausedPillAndVoiceOver(model)
+    }
+
+    /// Protects: a remote pause, and a remote toggle that pauses, remove the word.
+    ///
+    /// The pause command runs while the pill is already ``.userPaused``. The toggle
+    /// runs while playback is still the playing visual, so it chooses pause.
+    /// Neither path calls ``updateUI(for:)``. The clear is inside ``stop()``.
+    /// No live stream.
+    func testRemotePauseAndToggleClearStationTerminalStatus() async {
+        let crowded = await finishedStationCapacityReasonKey(crowded: true)
+        XCTAssertEqual(crowded, "status_crowded")
+        let (coordinator, model) = await hostShowingStationCapacityWord(crowded)
+        defer { releaseStationCapacityPauseHost(coordinator) }
+
+        await SharedPlayerManager.shared.submitMediaTransportCommandAndWait(.pause)
+        assertNormalPausedPillAndVoiceOver(model)
+
+        let resource = await finishedStationCapacityReasonKey(crowded: false)
+        XCTAssertEqual(resource, "status_resource")
+        await SharedPlayerManager.shared.setVisualState(.playing)
+        model.noteStationTerminalStatusReason(resource)
+        XCTAssertEqual(model.visualState, .userPaused)
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_resource", table: "Localizable")
+        )
+        let playing = await SharedPlayerManager.shared.currentVisualState
+        XCTAssertTrue(playing.isActivelyPlaying)
+        guard playing.isActivelyPlaying else { return }
+        await SharedPlayerManager.shared.submitMediaTransportCommandAndWait(.togglePlayPause)
+        assertNormalPausedPillAndVoiceOver(model)
+    }
+
+    /// Protects: dismissing the capacity alert without pausing leaves the word.
+    ///
+    /// The cancel action does not pause. Retry stays the play path and is not
+    /// invoked here. No live stream.
+    func testDismissingStationCapacityAlertKeepsTheWord() async throws {
+        let player = DirectStreamingPlayer.shared
+        let previousDelegate = player.delegate
+        let previousPath = player.onNetworkPathChange
+        let key = await finishedStationCapacityReasonKey(crowded: true)
+        XCTAssertEqual(key, "status_crowded")
+
+        var host: ViewController? = ViewController(streamingPlayer: player)
+        let coordinator = try XCTUnwrap(host?.radioPlayerCoordinator)
+        let model = PlayerViewModel()
+        coordinator.viewModel = model
+        coordinator.viewController = host
+        var presented: UIAlertController?
+        coordinator.presentAlert = { presented = $0 }
+
+        await SharedPlayerManager.shared.setUserIntentToPlay()
+        await SharedPlayerManager.shared.setVisualState(.userPaused)
+        coordinator.updateUI(for: .userPaused)
+        await coordinator.handleStatusChange(.stopped, reasonKey: key)
+
+        let alert = try XCTUnwrap(presented)
+        XCTAssertEqual(alert.title, String(localized: "crowded_title", table: "Localizable"))
+        XCTAssertEqual(alert.message, String(localized: "crowded_message", table: "Localizable"))
+        XCTAssertTrue(alert.actions.contains { $0.style == .cancel })
+        XCTAssertTrue(alert.actions.contains { $0.style == .default })
+        XCTAssertEqual(model.stationTerminalStatusKey, "status_crowded")
+        XCTAssertEqual(model.visualState, .userPaused)
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_crowded", table: "Localizable")
+        )
+        let intent = await SharedPlayerManager.shared.currentPlaybackIntent
+        XCTAssertEqual(intent, .shouldBePlaying)
+
+        coordinator.viewController = nil
+        coordinator.presentAlert = nil
+        host = nil
+        player.setDelegate(previousDelegate)
+        player.onNetworkPathChange = previousPath
+        player.test_resetStationCapacityAttempt()
+    }
+
+    /// Records a finished crowded or resource attempt. Under test the engine
+    /// stores the reason and does not open a stream or emit status.
+    private func finishedStationCapacityReasonKey(crowded: Bool) async -> String {
+        let player = DirectStreamingPlayer.shared
+        player.test_resetStationCapacityAttempt()
+        _ = player.noteStationCapacityHTTPResponse(
+            url: stationCapacityFinnishURL(region: "eu"),
+            statusCode: 503
+        )
+        let terminalCode = crowded ? 503 : 502
+        _ = player.noteStationCapacityHTTPResponse(
+            url: stationCapacityFinnishURL(region: "us"),
+            statusCode: terminalCode
+        )
+        await player.finishStationCapacityAttempt()
+        let key = player.test_lastStationCapacityReasonKey ?? ""
+        player.test_resetStationCapacityAttempt()
+        return key
+    }
+
+    /// Pill host after a capacity word has been noted. Playback intent stays
+    /// the active play intent the failure leaves in place. Visual is the
+    /// failure pause glyph.
+    private func hostShowingStationCapacityWord(
+        _ key: String
+    ) async -> (RadioPlayerCoordinator, PlayerViewModel) {
+        let coordinator = RadioPlayerCoordinator(
+            backgroundImageController: BackgroundImageController(),
+            streamingPlayer: DirectStreamingPlayer.shared
+        )
+        let model = PlayerViewModel()
+        coordinator.viewModel = model
+        await SharedPlayerManager.shared.setUserIntentToPlay()
+        await SharedPlayerManager.shared.setVisualState(.userPaused)
+        coordinator.updateUI(for: .userPaused)
+        await coordinator.handleStatusChange(.stopped, reasonKey: key)
+        return (coordinator, model)
+    }
+
+    /// The paused status string is both the pill text and the VoiceOver label.
+    private func assertNormalPausedPillAndVoiceOver(
+        _ model: PlayerViewModel,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let paused = PlayerVisualState.userPaused.makeStatusPresentation()
+        XCTAssertNil(model.stationTerminalStatusKey, file: file, line: line)
+        XCTAssertEqual(model.visualState, .userPaused, file: file, line: line)
+        XCTAssertEqual(model.statusPresentation.text, paused.text, file: file, line: line)
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_paused", table: "Localizable"),
+            file: file,
+            line: line
+        )
+        XCTAssertEqual(model.statusPresentation.background, paused.background, file: file, line: line)
+        XCTAssertEqual(model.statusPresentation.foreground, paused.foreground, file: file, line: line)
+        XCTAssertEqual(model.statusPresentation.systemImage, paused.systemImage, file: file, line: line)
+    }
+
+    private func releaseStationCapacityPauseHost(_ coordinator: RadioPlayerCoordinator) {
+        coordinator.viewModel = nil
+        coordinator.viewController = nil
+        DirectStreamingPlayer.shared.test_clearPlaybackTeardownGuard()
+        DirectStreamingPlayer.shared.test_resetStationCapacityAttempt()
+    }
+
     private func stationCapacityFinnishURL(region: String) -> URL {
         let apex = SecurityConfiguration.current.preferredStreamingDomainSuffix
         let model = SecurityConfiguration.current.expectedSecurityModel

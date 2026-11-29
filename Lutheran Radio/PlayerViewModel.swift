@@ -308,9 +308,13 @@ final class PlayerViewModel {
     /// the user-paused presentation. Widget and Live Activity chrome do not read this.
     /// A dismissed alert leaves the word. Playing, an explicit pause, security lock,
     /// thermal pause, privacy clear, and a new attach clear it.
+    /// Explicit pause does not go through ``shouldClearStationTerminalStatus(reasonKey:visualState:)``:
+    /// that visual is also how ``markPlaybackStoppedByStreamFailure(_:)`` shows the word.
+    /// The pause entry is ``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``.
     ///
     /// - SeeAlso: ``noteStationTerminalStatusReason(_:)``,
     ///   ``shouldClearStationTerminalStatus(reasonKey:visualState:)``,
+    ///   ``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``,
     ///   ``DirectStreamingPlayer/finishStationCapacityAttempt()``
     var stationTerminalStatusKey: String? {
         didSet { recomputePresentation() }
@@ -525,6 +529,9 @@ final class PlayerViewModel {
     /// `status_stopped`, ``PlayerVisualState/userPaused``, and ``PlayerVisualState/prePlay``
     /// do not clear it. A failure can still be Connecting when the word is recorded,
     /// and a silent stop must not replace the word with `status_stopped`.
+    /// ``PlayerVisualState/userPaused`` stays off this list on purpose: the capacity
+    /// failure shows the word on that visual. An explicit pause clears the word
+    /// through ``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``.
     ///
     /// - Parameters:
     ///   - reasonKey: Engine status key, or nil when only the visual changed.
