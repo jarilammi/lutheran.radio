@@ -813,7 +813,11 @@ extension SharedPlayerManager {
     /// updated by a status callback or by processing the Darwin pause (both are
     /// suppressed for this internal path). The `SleepTimerNotification` observer in the
     /// coordinator is responsible for pulling `currentVisualState` and calling
-    /// `updateUI(for:)` after this method posts the inactive notification.
+    /// `updateUI(for:)` after this method posts the inactive notification. That
+    /// observer then calls ``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``
+    /// so a Crowded or Resource word does not survive timer expiry.
+    /// ``updateUI(for:)`` returns early when chrome is already
+    /// ``PlayerVisualState/userPaused``, which is the visual that word uses.
     ///
     /// - Precondition: Must only be called from the sleep timer task (after countdown
     ///   reaches zero and not cancelled).

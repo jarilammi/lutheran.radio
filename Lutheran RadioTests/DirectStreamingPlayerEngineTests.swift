@@ -2044,6 +2044,79 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         XCTAssertEqual(intent, .userPaused)
     }
 
+    /// Protects: sleep-timer expiry or cancel removes a capacity word the pause visual is already showing.
+    ///
+    /// ``applySleepTimerElapsedPause()`` forces ``.userPaused`` without a status key.
+    /// ``updateUI(for:)`` then returns early, and ``shouldClearStationTerminalStatus``
+    /// does not treat that visual as a clear. The inactive observer calls
+    /// ``clearStationTerminalStatusForExplicitPause()``, which recomputes the pill
+    /// to the paused status (the VoiceOver label) and posts that word once.
+    /// A later inactive delivery with no word is a no-op. The schedule branch is
+    /// not this path. No live stream. Intent stays the failure's play intent
+    /// because this test does not run the actor elapsed pause.
+    func testSleepTimerInactiveClearsStationTerminalStatus() async {
+        let crowded = await finishedStationCapacityReasonKey(crowded: true)
+        XCTAssertEqual(crowded, "status_crowded")
+        let (coordinator, model) = await hostShowingStationCapacityWord(crowded)
+        defer { releaseStationCapacityPauseHost(coordinator) }
+
+        XCTAssertFalse(
+            PlayerViewModel.shouldClearStationTerminalStatus(reasonKey: nil, visualState: .userPaused)
+        )
+        deliverSleepTimerInactive(coordinator)
+        await waitUntilStationTerminalStatusCleared(model)
+        assertNormalPausedPillAndVoiceOver(model)
+
+        let resource = await finishedStationCapacityReasonKey(crowded: false)
+        XCTAssertEqual(resource, "status_resource")
+        model.noteStationTerminalStatusReason(resource)
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_resource", table: "Localizable")
+        )
+        deliverSleepTimerInactive(coordinator)
+        await waitUntilStationTerminalStatusCleared(model)
+        assertNormalPausedPillAndVoiceOver(model)
+
+        model.sleepTimerRemaining = 45
+        deliverSleepTimerInactive(coordinator)
+        await waitUntilSleepTimerRemainingCleared(model)
+        XCTAssertNil(model.sleepTimerRemaining)
+        assertNormalPausedPillAndVoiceOver(model)
+    }
+
+    /// Protects: arming a sleep timer does not remove a capacity word.
+    ///
+    /// Only the inactive branch calls ``clearStationTerminalStatusForExplicitPause()``.
+    /// No live stream.
+    func testSleepTimerScheduleLeavesStationTerminalStatus() async {
+        let crowded = await finishedStationCapacityReasonKey(crowded: true)
+        XCTAssertEqual(crowded, "status_crowded")
+        let (coordinator, model) = await hostShowingStationCapacityWord(crowded)
+        defer {
+            coordinator.stopLocalSleepTimerDisplay()
+            releaseStationCapacityPauseHost(coordinator)
+        }
+
+        let notification = Notification(
+            name: SleepTimerNotification.stateDidChange,
+            object: nil,
+            userInfo: [
+                SleepTimerNotification.Key.isActive: true,
+                SleepTimerNotification.Key.remainingSeconds: 60
+            ]
+        )
+        coordinator.sleepTimerStateDidChange(notification)
+        await waitUntilSleepTimerRemaining(model, equals: 60)
+        XCTAssertEqual(model.sleepTimerRemaining, 60)
+        XCTAssertEqual(model.stationTerminalStatusKey, "status_crowded")
+        XCTAssertEqual(
+            model.statusPresentation.text,
+            String(localized: "status_crowded", table: "Localizable")
+        )
+        XCTAssertEqual(model.visualState, .userPaused)
+    }
+
     /// Protects: a resource stop follows the same explicit-pause clear as crowded.
     /// No live stream.
     func testExplicitPauseClearsResourceStationStatus() async {
@@ -2174,6 +2247,44 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         coordinator.updateUI(for: .userPaused)
         await coordinator.handleStatusChange(.stopped, reasonKey: key)
         return (coordinator, model)
+    }
+
+    /// Posts the inactive sleep-timer notification the observer turns into a clear.
+    private func deliverSleepTimerInactive(_ coordinator: RadioPlayerCoordinator) {
+        let notification = Notification(
+            name: SleepTimerNotification.stateDidChange,
+            object: nil,
+            userInfo: [SleepTimerNotification.Key.isActive: false]
+        )
+        coordinator.sleepTimerStateDidChange(notification)
+    }
+
+    /// The observer's clear runs in an unstructured MainActor task after an actor hop.
+    private func waitUntilStationTerminalStatusCleared(_ model: PlayerViewModel) async {
+        for _ in 0..<40 {
+            if model.stationTerminalStatusKey == nil { return }
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+    }
+
+    /// Inactive delivery clears the moon. Waiting on that proves the branch ran
+    /// when the capacity key was already nil and the clear itself is a no-op.
+    private func waitUntilSleepTimerRemainingCleared(_ model: PlayerViewModel) async {
+        for _ in 0..<40 {
+            if model.sleepTimerRemaining == nil { return }
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+    }
+
+    /// Schedule delivery seeds the moon before the one-second tick.
+    private func waitUntilSleepTimerRemaining(_ model: PlayerViewModel, equals seconds: TimeInterval) async {
+        for _ in 0..<40 {
+            if model.sleepTimerRemaining == seconds { return }
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(25))
+        }
     }
 
     /// The paused status string is both the pill text and the VoiceOver label.

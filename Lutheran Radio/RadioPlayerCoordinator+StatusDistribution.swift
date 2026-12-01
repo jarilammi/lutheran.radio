@@ -101,7 +101,8 @@ extension RadioPlayerCoordinator {
         // An explicit pause often lands here with chrome already `.userPaused`
         // (the failure pill). This return runs before the clear below, so it
         // cannot remove Crowded or Resource. That clear is
-        // ``clearStationTerminalStatusForExplicitPause()``, from ``SharedPlayerManager/stop()``.
+        // ``clearStationTerminalStatusForExplicitPause()``, from ``SharedPlayerManager/stop()``
+        // and, after a sleep timer ends or is cancelled, from ``sleepTimerStateDidChange(_:)``.
         if lastAppliedVisualState == visualState {
             #if DEBUG
             print("[RadioPlayerCoordinator] updateUI → skipped (already applied \(visualState))")
@@ -114,7 +115,7 @@ extension RadioPlayerCoordinator {
         // Playing, security lock, thermal pause, and privacy clear end the
         // crowded/resource word. userPaused and prePlay do not: the word is
         // recorded while chrome can still be Connecting, then shown on the
-        // failure pause glyph. An explicit pause uses
+        // failure pause glyph. An explicit pause, and sleep-timer inactive, use
         // ``clearStationTerminalStatusForExplicitPause()``, not this visual,
         // because the failure uses the same glyph to show the word.
         if PlayerViewModel.shouldClearStationTerminalStatus(reasonKey: nil, visualState: visualState) {
@@ -301,6 +302,10 @@ extension RadioPlayerCoordinator {
     /// before its clear when that visual is already applied, and the engine pause
     /// emits no status key.
     ///
+    /// ``sleepTimerStateDidChange(_:)`` calls this same helper when the timer
+    /// becomes inactive. Expiry forces ``PlayerVisualState/userPaused`` without a
+    /// status key, so a capacity word would otherwise stay on that pill.
+    ///
     /// ``StatusPill`` reads ``PlayerViewModel/statusPresentation`` for the visible
     /// word and its VoiceOver label. Clearing the key recomputes that text to the
     /// normal paused status. The announcement uses the same string, so VoiceOver
@@ -308,7 +313,8 @@ extension RadioPlayerCoordinator {
     ///
     /// - Postcondition: ``PlayerViewModel/stationTerminalStatusKey`` is nil. When a
     ///   word was showing, the pill text is the user-paused status.
-    /// - SeeAlso: ``SharedPlayerManager/stop()``, ``updateUI(for:)``,
+    /// - SeeAlso: ``SharedPlayerManager/stop()``, ``sleepTimerStateDidChange(_:)``,
+    ///   ``updateUI(for:)``,
     ///   ``PlayerViewModel/shouldClearStationTerminalStatus(reasonKey:visualState:)``,
     ///   ``PlayerViewModel/clearStationTerminalStatusReason()``
     func clearStationTerminalStatusForExplicitPause() {

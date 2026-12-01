@@ -162,9 +162,17 @@ extension RadioPlayerCoordinator {
     ///   colors, pill) leaves the stale `.playing` (green) state.
     ///
     /// The `lastAppliedVisualState` guard inside `updateUI` makes the call a cheap no-op
-    /// on cancel paths where visual state did not change.
+    /// on cancel paths where visual state did not change. That early return also leaves
+    /// a Crowded or Resource word in place: the word is shown on
+    /// ``PlayerVisualState/userPaused``, and
+    /// ``PlayerViewModel/shouldClearStationTerminalStatus(reasonKey:visualState:)``
+    /// does not treat that visual as a clear. After `updateUI(for:)`, this observer
+    /// calls ``clearStationTerminalStatusForExplicitPause()`` so the word does not
+    /// survive timer expiry or cancel. The helper no-ops when the key is already nil,
+    /// and it posts the paused status once when a word was showing.
     ///
     /// - SeeAlso: ``SharedPlayerManager/applySleepTimerElapsedPause()``,
+    ///   ``clearStationTerminalStatusForExplicitPause()``,
     ///   `PlaybackIntent.sleepTimer`, `SleepTimerNotification`,
     ///   `DirectStreamingPlayer.stopAndWait(reason:silent:applyUserPauseVisualLock:)`,
     ///   `handleStatusChange(_:reasonKey:)`, CODING_AGENT.md (Single Source of Truth Principles),
@@ -191,8 +199,14 @@ extension RadioPlayerCoordinator {
                 // and drive updateUI so the in-app controls, VM, and chrome match .userPaused.
                 // Widgets are already correct via the snapshot write + WidgetRefreshManager.
                 // This is the designated place for the main-app side effect of timer completion.
+                // The explicit-pause clear below drops a capacity word that updateUI leaves
+                // in place when chrome is already .userPaused.
                 let visualState = await SharedPlayerManager.shared.currentVisualState
                 self.updateUI(for: visualState)
+                // Capacity words sit on `.userPaused`. `updateUI` returns before its
+                // visual clear when that chrome is already applied, so expiry and
+                // cancel reuse the explicit-pause helper. A nil key does not announce.
+                self.clearStationTerminalStatusForExplicitPause()
                 return
             }
             if let remaining = SleepTimerNotification.countdownSeed(
