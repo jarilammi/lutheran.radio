@@ -12,7 +12,8 @@
 //  One ``PinnedDoHFetcher`` keeps one ephemeral `URLSession` per resolver host
 //  and reuses it for every query that fetcher posts. Resolver hosts do not
 //  share a session. ``resolverWalkFetchers()`` gives the next fetcher its own
-//  sessions, and ``dns.quad9.net`` is the last of those walks.
+//  sessions. The first host is ``security.cloudflare-dns.com``, and
+//  ``dns.quad9.net`` is the last of those walks.
 //  ``DNSSECResolverWalk`` finishes them when that walk attempt returns, before
 //  the next fetcher runs. A later walk does not inherit the connection or cookies.
 //

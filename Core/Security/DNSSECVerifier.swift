@@ -38,7 +38,8 @@
 //  ``DNSSECResolverWalk`` abandons the walk when the signature or the chain
 //  does not verify, and starts a new walk bound to the next pinned resolver
 //  alone. A verified RRset stops, including one that omits the expected model.
-//  The resolvers' RRsets are not merged. The last walk is ``dns.quad9.net``
+//  The resolvers' RRsets are not merged. The first host is
+//  ``security.cloudflare-dns.com``. The last walk is ``dns.quad9.net``
 //  alone. The AD bit is not an input.
 //  Each ``PinnedDoHFetcher`` reuses one ephemeral URLSession per resolver host
 //  for that walk. ``DNSSECResolverWalk`` finishes those sessions when the

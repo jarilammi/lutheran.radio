@@ -650,6 +650,14 @@ public struct SecurityConfiguration: Sendable {
     /// keeps its key does not change the pin. A new key fails that resolver's
     /// handshake, and the walk continues with the next host.
     ///
+    /// The first pin is the leaf `security.cloudflare-dns.com` presented on
+    /// 6 December 2026 (notBefore 23 September 2026 00:12:36 GMT, notAfter
+    /// 9 April 2027 00:12:36 GMT). That hostname is Cloudflare's malware-blocking
+    /// resolver. A blocked TXT is REFUSED, so the fetcher skips that host inside
+    /// the same query. A blocked address is NOERROR `0.0.0.0` with no RRSIG, so
+    /// verification fails and that walk ends. This key is not the
+    /// `cloudflare-dns.com` leaf.
+    ///
     /// The Quad9 pin is the leaf `dns.quad9.net` presented on 6 December 2026
     /// (notAfter 31 January 2027 23:59:59 GMT). That hostname is Quad9's
     /// threat-blocking resolver. A policy block is a well-formed DNS message, so
@@ -659,8 +667,8 @@ public struct SecurityConfiguration: Sendable {
     ///   ``<doc:Security-Invariants>`` Invariant 1
     public let pinnedDoHResolvers: [PinnedDoHResolver] = [
         PinnedDoHResolver(
-            host: "cloudflare-dns.com",
-            spkiSHA256Base64: "ltQ6aXy3tqpNZKJdnevMD7oR+IsI5rNWbOssFDrl+Ew="
+            host: "security.cloudflare-dns.com",
+            spkiSHA256Base64: "Su51ohCrlXwuCq9mOfGiEyEpqQnUbmRy3putgs3+Iys="
         ),
         PinnedDoHResolver(
             host: "dns.google",

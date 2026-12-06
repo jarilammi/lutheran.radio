@@ -1325,8 +1325,11 @@ struct DNSSECLocalVerificationTests {
     /// Order is KSK-2017 (20326), then KSK-2024 (38696). The timestamps are
     /// `validFrom`, not the 11 October 2026 signing change and not the retirement signal.
     /// 20326 also has `trustUntil` at 2027-03-22 00:00:00 UTC. 38696 has no compiled end.
+    /// The same test locks ``pinnedDoHResolvers``: malware-blocking
+    /// `security.cloudflare-dns.com`, then `dns.google`, then `dns.quad9.net`.
+    /// The first pin is the leaf measured on 6 December 2026.
     ///
-    /// - SeeAlso: ``SecurityConfiguration/ianaRootTrustAnchors``
+    /// - SeeAlso: ``SecurityConfiguration/ianaRootTrustAnchors``, ``SecurityConfiguration/pinnedDoHResolvers``
     @Test("The embedded root anchors are the two current KeyDigests")
     func embeddedAnchors() {
         let anchors = SecurityConfiguration.current.ianaRootTrustAnchors
@@ -1337,9 +1340,9 @@ struct DNSSECLocalVerificationTests {
         #expect(anchors[0].trustUntil == 1_805_673_600)
         #expect(anchors[1].trustUntil == nil)
         let resolvers = SecurityConfiguration.current.pinnedDoHResolvers
-        #expect(resolvers.map(\.host) == ["cloudflare-dns.com", "dns.google", "dns.quad9.net"])
+        #expect(resolvers.map(\.host) == ["security.cloudflare-dns.com", "dns.google", "dns.quad9.net"])
         #expect(resolvers.map(\.spkiSHA256Base64) == [
-            "ltQ6aXy3tqpNZKJdnevMD7oR+IsI5rNWbOssFDrl+Ew=",
+            "Su51ohCrlXwuCq9mOfGiEyEpqQnUbmRy3putgs3+Iys=",
             "brCdcsbs5h1F3m0aUhDyIRdOt0FDYnjYNgWGTOroIGg=",
             "i2kObfz0qIKCGNWt7MjBUeSrh0Dyjb0/zWINImZES+I=",
         ])
@@ -1943,7 +1946,7 @@ struct DNSSECLocalVerificationTests {
     func resolverWalkBindsLaterFetcher() {
         let fetchers = PinnedDoHFetcher.resolverWalkFetchers()
         #expect(fetchers.map { $0.resolvers?.map(\.host) } == [
-            ["cloudflare-dns.com", "dns.google", "dns.quad9.net"],
+            ["security.cloudflare-dns.com", "dns.google", "dns.quad9.net"],
             ["dns.google"],
             ["dns.quad9.net"],
         ])
@@ -1969,26 +1972,26 @@ struct DNSSECLocalVerificationTests {
         #expect(configuration.httpCookieStorage.map { $0 === HTTPCookieStorage.shared } == false)
 
         let pin = Data(repeating: 0xAB, count: CertificateFingerprint.byteCount).base64EncodedString()
-        let cloudflare = PinnedDoHResolver(host: "cloudflare-dns.com", spkiSHA256Base64: pin)
+        let security = PinnedDoHResolver(host: "security.cloudflare-dns.com", spkiSHA256Base64: pin)
         let google = PinnedDoHResolver(host: "dns.google", spkiSHA256Base64: pin)
-        let first = PinnedDoHFetcher(resolvers: [cloudflare, google])
-        let second = PinnedDoHFetcher(resolvers: [cloudflare])
+        let first = PinnedDoHFetcher(resolvers: [security, google])
+        let second = PinnedDoHFetcher(resolvers: [security])
         defer {
             DNSSECResolverWalk.invalidateProductionSessions(first)
             DNSSECResolverWalk.invalidateProductionSessions(second)
         }
 
-        let cloudflareFirst = first._test_sessionIdentifier(for: cloudflare)
-        let cloudflareAgain = first._test_sessionIdentifier(for: cloudflare)
+        let securityFirst = first._test_sessionIdentifier(for: security)
+        let securityAgain = first._test_sessionIdentifier(for: security)
         let googleSession = first._test_sessionIdentifier(for: google)
-        let otherFetcher = second._test_sessionIdentifier(for: cloudflare)
+        let otherFetcher = second._test_sessionIdentifier(for: security)
         let badPin = PinnedDoHResolver(host: "bad.example", spkiSHA256Base64: "aaaa")
-        #expect(cloudflareFirst != nil)
-        #expect(cloudflareFirst == cloudflareAgain)
+        #expect(securityFirst != nil)
+        #expect(securityFirst == securityAgain)
         #expect(googleSession != nil)
-        #expect(googleSession != cloudflareFirst)
+        #expect(googleSession != securityFirst)
         #expect(otherFetcher != nil)
-        #expect(otherFetcher != cloudflareFirst)
+        #expect(otherFetcher != securityFirst)
         #expect(first._test_sessionIdentifier(for: badPin) == nil)
         #expect(first._test_openSessionCount == 2)
         #expect(second._test_openSessionCount == 1)
