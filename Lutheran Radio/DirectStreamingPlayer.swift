@@ -929,7 +929,11 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
                     self.safeOnStatusChange(isPlaying: false, reasonKey: "status_connecting")
                 } else {
                     let isPermanent = await SecurityValidationFacade.isPermanentlyInvalid()
-                    let statusKey = isPermanent ? "status_security_failed" : "status_no_internet"
+                    let clock = await SecurityValidationFacade.deviceClockDisagreesWithSignature()
+                    let statusKey = Self.listeningStatusKey(
+                        permanentlyInvalid: isPermanent,
+                        deviceClockDisagreesWithSignature: clock
+                    )
                     self.safeOnStatusChange(isPlaying: false, reasonKey: statusKey)
                     
                     #if DEBUG
@@ -1016,7 +1020,11 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
                 } else {
                     // Optional: show appropriate failure state
                     let isPermanent = await SecurityValidationFacade.isPermanentlyInvalid()
-                    let statusKey = isPermanent ? "status_security_failed" : "status_no_internet"
+                    let clock = await SecurityValidationFacade.deviceClockDisagreesWithSignature()
+                    let statusKey = Self.listeningStatusKey(
+                        permanentlyInvalid: isPermanent,
+                        deviceClockDisagreesWithSignature: clock
+                    )
                     self.safeOnStatusChange(
                         isPlaying: false,
                         reasonKey: statusKey

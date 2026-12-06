@@ -79,6 +79,18 @@ public enum SecurityValidationFacade {
         await SecurityModelValidator.shared.isPermanentlyInvalid
     }
 
+    /// Whether the latest validation rejected a signature only because the device
+    /// clock is outside a lifetime the response `Date` still accepts.
+    ///
+    /// The signature stays rejected. This does not change permanent invalidity.
+    ///
+    /// - Returns: ``SecurityModelValidator/deviceClockDisagreesWithSignature``.
+    /// - SeeAlso: ``SecurityModelValidator/deviceClockDisagreesWithSignature``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    public static func deviceClockDisagreesWithSignature() async -> Bool {
+        await SecurityModelValidator.shared.deviceClockDisagreesWithSignature
+    }
+
     /// Clears transient Core validation state so the next full validate may re-query DNS.
     ///
     /// Used on network reconnect before ``validate(_:)`` with `.onReconnect`.

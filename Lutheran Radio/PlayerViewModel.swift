@@ -324,6 +324,20 @@ final class PlayerViewModel {
         didSet { recomputePresentation() }
     }
 
+    /// Replaces the paused pill word when the device clock rejected a signature
+    /// the server `Date` still accepts.
+    ///
+    /// Colors and the pause glyph stay the user-paused presentation. The word
+    /// shows only while ``visualState`` is ``PlayerVisualState/userPaused``.
+    /// Widget and Live Activity chrome do not read this. Playing, an explicit
+    /// pause, security lock, thermal pause, and privacy clear remove it.
+    ///
+    /// - SeeAlso: ``noteDeviceClockStatus()``, ``shouldClearDeviceClockStatus(reasonKey:visualState:)``,
+    ///   ``DirectStreamingPlayer/listeningStatusKey(permanentlyInvalid:deviceClockDisagreesWithSignature:)``
+    var showsDeviceClockStatus = false {
+        didSet { recomputePresentation() }
+    }
+
     // MARK: - Cached narrow presentation (derived)
 
     // The three narrow presentation surfaces cached on this model.
@@ -528,6 +542,52 @@ final class PlayerViewModel {
         stationTerminalStatusKey = nil
     }
 
+    /// Shows `status_check_date_time` on the grey paused pill.
+    ///
+    /// - SeeAlso: ``showsDeviceClockStatus``
+    func noteDeviceClockStatus() {
+        showsDeviceClockStatus = true
+    }
+
+    /// Removes the clock word so the visual's own status text shows.
+    ///
+    /// - SeeAlso: ``shouldClearDeviceClockStatus(reasonKey:visualState:)``
+    func clearDeviceClockStatus() {
+        guard showsDeviceClockStatus else { return }
+        showsDeviceClockStatus = false
+    }
+
+    /// Whether this status key or visual ends the clock word.
+    ///
+    /// ``PlayerVisualState/userPaused`` and ``PlayerVisualState/prePlay`` do not.
+    /// The word is recorded while chrome can still be Connecting, then shown on
+    /// the failure pause glyph. An explicit pause clears it through
+    /// ``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``.
+    ///
+    /// - Parameters:
+    ///   - reasonKey: Engine status key, or nil when only the visual changed.
+    ///   - visualState: Chrome visual being applied, or nil when only the key arrived.
+    /// - Returns: `true` when the pill word should be removed.
+    /// - SeeAlso: ``showsDeviceClockStatus``
+    static func shouldClearDeviceClockStatus(
+        reasonKey: String?,
+        visualState: PlayerVisualState?
+    ) -> Bool {
+        switch reasonKey {
+        case "status_playing", "status_paused", "status_paused_call",
+             "status_connecting", "status_security_failed":
+            return true
+        default:
+            break
+        }
+        switch visualState {
+        case .playing, .securityLocked, .thermalPaused, .cleared:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Whether this status key or visual ends the crowded or resource pill.
     ///
     /// `status_stopped`, ``PlayerVisualState/userPaused``, and ``PlayerVisualState/prePlay``
@@ -598,18 +658,7 @@ final class PlayerViewModel {
 
     private func recomputePresentation() {
         let base = visualState.makeStatusPresentation()
-        if visualState == .userPaused, let key = stationTerminalStatusKey {
-            let text: String
-            switch key {
-            case "status_crowded":
-                text = String(localized: "status_crowded", table: "Localizable")
-            case "status_resource":
-                text = String(localized: "status_resource", table: "Localizable")
-            default:
-                statusPresentation = base
-                controlPresentation = visualState.makeControlPresentation()
-                return
-            }
+        if visualState == .userPaused, let text = pausedPillOverrideText() {
             statusPresentation = PlayerStatusPresentation(
                 background: base.background,
                 foreground: base.foreground,
@@ -620,6 +669,21 @@ final class PlayerViewModel {
             statusPresentation = base
         }
         controlPresentation = visualState.makeControlPresentation()
+    }
+
+    /// Clock word, then a crowded or resource word, while the visual stays paused.
+    private func pausedPillOverrideText() -> String? {
+        if showsDeviceClockStatus {
+            return String(localized: "status_check_date_time", table: "Localizable")
+        }
+        switch stationTerminalStatusKey {
+        case "status_crowded":
+            return String(localized: "status_crowded", table: "Localizable")
+        case "status_resource":
+            return String(localized: "status_resource", table: "Localizable")
+        default:
+            return nil
+        }
     }
 
     /// Recomputes the narrow `nowPlayingDisplay` from current metadata (and visual state

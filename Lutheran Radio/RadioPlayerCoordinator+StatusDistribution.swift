@@ -121,6 +121,9 @@ extension RadioPlayerCoordinator {
         if PlayerViewModel.shouldClearStationTerminalStatus(reasonKey: nil, visualState: visualState) {
             viewModel?.clearStationTerminalStatusReason()
         }
+        if PlayerViewModel.shouldClearDeviceClockStatus(reasonKey: nil, visualState: visualState) {
+            viewModel?.clearDeviceClockStatus()
+        }
 
         // Pure SwiftUI views are driven via viewModel (pushed below).
         // // playbackControlsView.applyVisualState was UIKit path.
@@ -318,8 +321,12 @@ extension RadioPlayerCoordinator {
     ///   ``PlayerViewModel/shouldClearStationTerminalStatus(reasonKey:visualState:)``,
     ///   ``PlayerViewModel/clearStationTerminalStatusReason()``
     func clearStationTerminalStatusForExplicitPause() {
-        guard let viewModel, viewModel.stationTerminalStatusKey != nil else { return }
+        guard let viewModel,
+              viewModel.stationTerminalStatusKey != nil || viewModel.showsDeviceClockStatus else {
+            return
+        }
         viewModel.clearStationTerminalStatusReason()
+        viewModel.clearDeviceClockStatus()
         let pausedText = PlayerVisualState.userPaused.makeStatusPresentation().text
         guard !pausedText.isEmpty else { return }
         // SAFETY: UIAccessibility.post is the VoiceOver announcement API
@@ -621,6 +628,9 @@ extension RadioPlayerCoordinator {
         if PlayerViewModel.shouldClearStationTerminalStatus(reasonKey: reasonKey, visualState: nil) {
             viewModel?.clearStationTerminalStatusReason()
         }
+        if PlayerViewModel.shouldClearDeviceClockStatus(reasonKey: reasonKey, visualState: nil) {
+            viewModel?.clearDeviceClockStatus()
+        }
 
         let shouldPaintChrome = RadioPlayerChromeVisualResolver.shouldApplyStatusPathChromePaint(
             policyResult: effectiveVisualState,
@@ -642,6 +652,16 @@ extension RadioPlayerCoordinator {
            PlayerViewModel.stationCapacityAlertLocalizationKeys(for: reasonKey) != nil {
             viewModel?.noteStationTerminalStatusReason(reasonKey)
             announceStationTerminalStatus(reasonKey: reasonKey)
+        }
+        if reasonKey == "status_check_date_time" {
+            viewModel?.noteDeviceClockStatus()
+            if viewModel?.visualState == .userPaused,
+               let text = viewModel?.statusPresentation.text,
+               !text.isEmpty {
+                // SAFETY: UIAccessibility.post is the VoiceOver announcement API.
+                // The argument is the same catalog string the grey pill shows.
+                unsafe UIAccessibility.post(notification: .announcement, argument: text)
+            }
         }
 
         // If we had to correct the UI to .userPaused for a real sticky user pause (despite the

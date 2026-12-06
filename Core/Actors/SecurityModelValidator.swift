@@ -616,6 +616,7 @@ public actor SecurityModelValidator {
         }
 
         if isSuccessCacheFresh() {
+            deviceClockDisagreesWithSignature = false
             validationState = .success
             return true
         }
@@ -686,6 +687,7 @@ public actor SecurityModelValidator {
 
     /// Performs DNS TXT validation when cache is stale or absent. DEBUG "started" logs only here.
     private func performFreshValidation() async -> Bool {
+        deviceClockDisagreesWithSignature = false
         #if DEBUG
         print("[SecurityModelValidator] validateSecurityModel() started")
         #endif
@@ -720,6 +722,7 @@ public actor SecurityModelValidator {
                 if isValid {
                     // Contains expected model → success; stop (later hosts not queried).
                     // The name is stored with the instant so a later build cannot reuse this hour.
+                    deviceClockDisagreesWithSignature = false
                     lastValidationTime = now
                     UserDefaults.standard.set(now, forKey: userDefaultsKey)
                     UserDefaults.standard.set(
@@ -737,6 +740,7 @@ public actor SecurityModelValidator {
                     // Does not contain it → permanent fail; stop (no fall-through).
                     // Drop the previous success pair so a later clock step
                     // cannot treat that hour as still authoritative.
+                    deviceClockDisagreesWithSignature = false
                     validationState = .failedPermanent
                     discardSuccessCacheTimestamp()
                     
@@ -818,6 +822,18 @@ public actor SecurityModelValidator {
             validationState == .failedPermanent
         }
     }
+
+    /// Whether the latest fresh validation failed because the device clock is
+    /// outside a well-formed RRSIG that the response `Date` still accepts.
+    ///
+    /// The signature stays rejected. ``maxAllowedTimeSkew`` does not extend the
+    /// RRSIG window. A missing `Date`, or a `Date` that is also outside the
+    /// signature, leaves this `false`. Success, a permanent omission, and the
+    /// start of the next fresh validation clear it.
+    ///
+    /// - SeeAlso: ``DNSSECWalk``, ``SecurityValidationFacade/deviceClockDisagreesWithSignature()``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    public private(set) var deviceClockDisagreesWithSignature = false
     
     // MARK: - State Recovery
 
@@ -835,6 +851,7 @@ public actor SecurityModelValidator {
     /// or after the user has explicitly requested a retry.
     public func resetTransientState() {
         if validationState == .failedTransient {
+            deviceClockDisagreesWithSignature = false
             validationState = .pending
             discardSuccessCacheTimestamp()
             #if DEBUG
@@ -927,6 +944,10 @@ public actor SecurityModelValidator {
                 userInfo: [NSLocalizedDescriptionKey: "DNS name rejected"]
             )
         }
+        #if DEBUG
+        DoHWalkDebug.reset()
+        DoHWalkDebug.record("\(domain) system TXT zero callbacks; pinned DoH starting")
+        #endif
         let fetchers: [any DNSWireFetching]
         #if DEBUG
         if let injected = _test_wireFetcher {
@@ -943,20 +964,29 @@ public actor SecurityModelValidator {
         #else
         anchors = config.ianaRootTrustAnchors
         #endif
-        switch await DNSSECResolverWalk.txtModels(
+        let verification = await DNSSECResolverWalk.txtVerification(
             name: name,
             fetchers: fetchers,
             anchors: anchors,
             now: currentDate(),
             retiredAnchors: RetiredRootAnchorStore.shared
-        ) {
+        )
+        switch verification.text {
         case .verified(let models):
             return models
         case .failed:
+            if verification.deviceClockDisagreesWithSignature {
+                deviceClockDisagreesWithSignature = true
+            }
+            #if DEBUG
+            let description = DoHWalkDebug.failureDescription()
+            #else
+            let description = "DNSSEC local verification failed"
+            #endif
             throw NSError(
                 domain: "dnssec",
                 code: -2,
-                userInfo: [NSLocalizedDescriptionKey: "DNSSEC local verification failed"]
+                userInfo: [NSLocalizedDescriptionKey: description]
             )
         }
     }

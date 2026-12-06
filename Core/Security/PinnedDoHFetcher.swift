@@ -18,8 +18,9 @@
 //
 //  Pin failure, a redirect, a truncated message, or any rcode other than
 //  NOERROR / NXDOMAIN skips that resolver inside this one query. The first
-//  well-formed message is what the current ``DNSSECWalk`` verifies. This
-//  fetcher does not ask another resolver for a second opinion on that message.
+//  well-formed message is what the current ``DNSSECWalk`` verifies. That
+//  message keeps the response `Date` header. A missing header stays nil.
+//  This fetcher does not ask another resolver for a second opinion on that message.
 //  A signature or chain failure is a new walk in ``DNSSECResolverWalk``, bound
 //  to the next resolver alone. The AD bit is not read.
 //
@@ -113,22 +114,47 @@ struct PinnedDoHFetcher: DNSWireFetching {
         return fetchers
     }
 
-    func response(toQuery wire: Data) async -> Data? {
+    func response(toQuery wire: Data) async -> DNSWireDelivery? {
         if ProcessInfo.processInfo.arguments.contains("-UITestMode") {
             return nil
         }
         let list = resolvers ?? SecurityConfiguration.current.pinnedDoHResolvers
         for resolver in list {
-            if let message = await post(wire, resolver: resolver), isWellFormed(message, query: wire) {
-                return message
+            guard let posted = await post(wire, resolver: resolver) else { continue }
+            if isWellFormed(posted.message, query: wire) {
+                return posted
             }
+            #if DEBUG
+            DoHWalkDebug.record("\(resolver.host) rejected message: \(wellFormedFailure(posted.message, query: wire))")
+            #endif
         }
         return nil
     }
 
-    private func post(_ wire: Data, resolver: PinnedDoHResolver) async -> Data? {
-        guard let url = URL(string: "https://\(resolver.host)/dns-query"),
-              let session = sessions.session(for: resolver) else {
+    /// IMF-fixdate (`EEE, dd MMM yyyy HH:mm:ss zzz`). Nil when `field` is missing or not that form.
+    ///
+    /// A nil date does not become the device clock. ``DNSSECWalk`` treats a missing
+    /// header as no evidence that the phone is fast.
+    private static func httpDate(from field: String?) -> Date? {
+        guard let field else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return formatter.date(from: field)
+    }
+
+    private func post(_ wire: Data, resolver: PinnedDoHResolver) async -> DNSWireDelivery? {
+        guard let url = URL(string: "https://\(resolver.host)/dns-query") else {
+            #if DEBUG
+            DoHWalkDebug.record("\(resolver.host) URL rejected")
+            #endif
+            return nil
+        }
+        guard let session = sessions.session(for: resolver) else {
+            #if DEBUG
+            DoHWalkDebug.record("\(resolver.host) session not created (pin is not 32 bytes)")
+            #endif
             return nil
         }
         var request = URLRequest(url: url)
@@ -139,17 +165,46 @@ struct PinnedDoHFetcher: DNSWireFetching {
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200, data.count <= 65_536 else {
+                #if DEBUG
+                let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+                DoHWalkDebug.record("\(resolver.host) HTTP status=\(status) bytes=\(data.count)")
+                #endif
                 return nil
             }
             if let type = http.value(forHTTPHeaderField: "Content-Type"),
                !type.lowercased().contains("dns-message") {
+                #if DEBUG
+                DoHWalkDebug.record("\(resolver.host) content-type=\(type)")
+                #endif
                 return nil
             }
-            return data
+            return DNSWireDelivery(
+                message: data,
+                responseDate: Self.httpDate(from: http.value(forHTTPHeaderField: "Date"))
+            )
         } catch {
+            #if DEBUG
+            let nsError = error as NSError
+            let streamDomain = nsError.userInfo["_kCFStreamErrorDomainKey"] ?? "nil"
+            let streamCode = nsError.userInfo["_kCFStreamErrorCodeKey"] ?? "nil"
+            DoHWalkDebug.record("\(resolver.host) URLSession error domain=\(nsError.domain) code=\(nsError.code) streamDomain=\(streamDomain) streamCode=\(streamCode)")
+            #endif
             return nil
         }
     }
+
+    #if DEBUG
+    /// Names the ``isWellFormed(_:query:)`` predicate that rejected `response`. Diagnostic only.
+    private func wellFormedFailure(_ response: Data, query: Data) -> String {
+        guard let queryMessage = DNSMessage.parse(query) else { return "query-unparsed" }
+        guard let message = DNSMessage.parse(response) else { return "unparsed" }
+        if !message.isResponse { return "not-response" }
+        if message.id != queryMessage.id { return "id" }
+        if message.truncated { return "truncated" }
+        if message.rcode != 0 && message.rcode != 3 { return "rcode=\(message.rcode)" }
+        return "none"
+    }
+    #endif
 
     private func isWellFormed(_ response: Data, query: Data) -> Bool {
         guard let queryMessage = DNSMessage.parse(query),
@@ -254,6 +309,32 @@ private final class PinnedDoHSessionOwner: Sendable {
     #endif
 }
 
+#if DEBUG
+/// DEBUG notes for one pinned-DoH walk. ``SecurityModelValidator`` copies them into the
+/// `dnssec` / `-2` description so the existing transient log names the branch.
+/// Acceptance is unchanged. Release builds omit this type.
+enum DoHWalkDebug {
+    private static let lines = Mutex<[String]>([])
+
+    static func reset() {
+        lines.withLock { $0.removeAll(keepingCapacity: true) }
+    }
+
+    static func record(_ message: String) {
+        print("[DoHWalk] \(message)")
+        lines.withLock { $0.append(message) }
+    }
+
+    static func failureDescription() -> String {
+        let joined = lines.withLock { $0.joined(separator: "; ") }
+        if joined.isEmpty {
+            return "DNSSEC local verification failed"
+        }
+        return "DNSSEC local verification failed: \(joined)"
+    }
+}
+#endif
+
 /// Accepts a DoH handshake only when system trust succeeds and the leaf SPKI matches.
 ///
 /// Redirects are refused. A pin mismatch cancels the challenge so the caller tries
@@ -280,9 +361,26 @@ private final class DoHPinDelegate: NSObject, URLSessionTaskDelegate, @unchecked
         var error: CFError?
         // SAFETY: SecTrustEvaluateWithError writes `error` only on failure. The trust
         // object is the one URLSession presented for this resolver handshake.
-        guard unsafe SecTrustEvaluateWithError(trust, &error),
-              let leaf = SubjectPublicKeyInfo.leafFingerprint(trust: trust),
-              leaf.constantTimeMatches(pin) else {
+        let trusted = unsafe SecTrustEvaluateWithError(trust, &error)
+        #if DEBUG
+        let host = task.originalRequest?.url?.host ?? "unknown"
+        #endif
+        guard trusted else {
+            #if DEBUG
+            DoHWalkDebug.record("\(host) trust evaluation failed")
+            #endif
+            return (.cancelAuthenticationChallenge, nil)
+        }
+        guard let leaf = SubjectPublicKeyInfo.leafFingerprint(trust: trust) else {
+            #if DEBUG
+            DoHWalkDebug.record("\(host) leaf SPKI unreadable")
+            #endif
+            return (.cancelAuthenticationChallenge, nil)
+        }
+        guard leaf.constantTimeMatches(pin) else {
+            #if DEBUG
+            DoHWalkDebug.record("\(host) pin mismatch presented=\(leaf.colonHexUppercase) compiled=\(pin.colonHexUppercase)")
+            #endif
             return (.cancelAuthenticationChallenge, nil)
         }
         return (.useCredential, URLCredential(trust: trust))

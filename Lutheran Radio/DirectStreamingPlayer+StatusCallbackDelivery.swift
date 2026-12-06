@@ -160,6 +160,33 @@ extension DirectStreamingPlayer {
         return false
     }
 
+    /// Listening-screen status key after a security-model validation result.
+    ///
+    /// Permanent rejection stays `status_security_failed`. A transient failure
+    /// with the device-clock flag uses `status_check_date_time`. Every other
+    /// transient failure stays `status_no_internet`. Grey
+    /// ``PlayerVisualState/userPaused`` and the play intent are unchanged.
+    /// Home-widget and Live Activity presentation do not read this key.
+    ///
+    /// - Parameters:
+    ///   - permanentlyInvalid: ``SecurityValidationFacade/isPermanentlyInvalid()``.
+    ///   - deviceClockDisagreesWithSignature: ``SecurityValidationFacade/deviceClockDisagreesWithSignature()``.
+    /// - Returns: A `Localizable` status key. No new visual state.
+    /// - SeeAlso: ``SecurityValidationFacade``, ``PlayerViewModel/noteDeviceClockStatus()``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    static func listeningStatusKey(
+        permanentlyInvalid: Bool,
+        deviceClockDisagreesWithSignature: Bool
+    ) -> String {
+        if permanentlyInvalid {
+            return "status_security_failed"
+        }
+        if deviceClockDisagreesWithSignature {
+            return "status_check_date_time"
+        }
+        return "status_no_internet"
+    }
+
     @MainActor
     func deliverStatusChange(isPlaying: Bool, reasonKey: String?) {
         let didEmit = invokeStatusCallbacks(isPlaying: isPlaying, reasonKey: reasonKey)

@@ -8,6 +8,8 @@
 //  The session-reuse test builds `URLSession` objects and does not call `data(for:)`.
 //  The chain is signed with the same canonical bytes ``DNSSECCrypto/signedMaterial`` verifies.
 //  Bad signature, expired RRSIG, and a wrong trust anchor must still fail.
+//  A device clock outside the signature stays a failure. The clock flag is set
+//  only when that response's Date header is still inside the signature.
 //  A self-signed revoked root DNSKEY suppresses that anchor's digest.
 //  An anchor with `trustUntil` also stops matching at that instant, and that
 //  instant is not the revoke signal.
@@ -30,20 +32,23 @@ import Testing
 
 final class MappedDNSFetcher: DNSWireFetching, @unchecked Sendable {
     let responses: [String: Data]
+    /// HTTP `Date` for a query key (`name|type`). Missing keys have no header.
+    let responseDates: [String: Date]
     let queries = Mutex<[String]>([])
 
-    init(responses: [String: Data]) {
+    init(responses: [String: Data], responseDates: [String: Date] = [:]) {
         self.responses = responses
+        self.responseDates = responseDates
     }
 
-    func response(toQuery wire: Data) async -> Data? {
+    func response(toQuery wire: Data) async -> DNSWireDelivery? {
         guard let message = DNSMessage.parse(wire), let question = message.questions.first else { return nil }
         let key = "\(question.name.presentation)|\(question.type)"
         queries.withLock { $0.append(key) }
         guard var body = responses[key], body.count >= 2 else { return nil }
         body[0] = UInt8(message.id >> 8)
         body[1] = UInt8(message.id & 0xFF)
-        return body
+        return DNSWireDelivery(message: body, responseDate: responseDates[key])
     }
 }
 
@@ -1168,6 +1173,74 @@ struct DNSSECLocalVerificationTests {
         )
         let name = try #require(DNSName(presentation: "securitymodels.siikkari.net"))
         #expect(await walk.txtModels(name: name) == .failed)
+        #expect(await walk.deviceClockDisagreesWithSignature == false)
+    }
+
+    /// The signature stays rejected. The flag is set only when the device clock
+    /// is outside the RRSIG, the response `Date` is inside that signature, and
+    /// the two differ by more than five minutes. A `Date` that is also outside
+    /// leaves the flag clear.
+    /// A clock inside the window still verifies. No live DNS.
+    ///
+    /// - SeeAlso: ``DNSSECWalk/deviceClockDisagreesWithSignature``,
+    ///   ``DNSSECCrypto/signatureIsCurrent(inception:expiration:now:)``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    @Test("A fast device clock is a failed verification with the clock flag")
+    func deviceClockOutsideSignatureSetsFlagOnlyWhenDateIsInside() async throws {
+        let name = try #require(DNSName(presentation: "securitymodels.siikkari.net"))
+        let txtKey = "\(name.presentation)|\(DNSType.txt)"
+        let inside = Date(timeIntervalSince1970: TimeInterval(DNSSECFixtureBuilder.inception) + 50_000_000)
+        let pastExpiration = Date(timeIntervalSince1970: TimeInterval(DNSSECFixtureBuilder.expiration) + 1)
+
+        let fast = try datedAllowList(txtKey: txtKey, responseDate: inside)
+        let fastWalk = DNSSECWalk(
+            fetcher: fast.fetcher,
+            anchors: fast.anchors,
+            now: pastExpiration,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
+        #expect(await fastWalk.txtModels(name: name) == .failed)
+        #expect(await fastWalk.deviceClockDisagreesWithSignature)
+        let reported = await DNSSECResolverWalk.txtVerification(
+            name: name,
+            fetchers: [fast.fetcher],
+            anchors: fast.anchors,
+            now: pastExpiration,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
+        #expect(reported == DNSSECTXTVerification(text: .failed, deviceClockDisagreesWithSignature: true))
+
+        let expiredHeader = try datedAllowList(
+            txtKey: txtKey,
+            responseDate: Date(timeIntervalSince1970: TimeInterval(DNSSECFixtureBuilder.expiration) + 100)
+        )
+        let expiredWalk = DNSSECWalk(
+            fetcher: expiredHeader.fetcher,
+            anchors: expiredHeader.anchors,
+            now: pastExpiration,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
+        #expect(await expiredWalk.txtModels(name: name) == .failed)
+        #expect(await expiredWalk.deviceClockDisagreesWithSignature == false)
+
+        let current = try datedAllowList(txtKey: txtKey, responseDate: DNSSECFixtureBuilder.now)
+        let currentWalk = DNSSECWalk(
+            fetcher: current.fetcher,
+            anchors: current.anchors,
+            now: DNSSECFixtureBuilder.now,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
+        #expect(await currentWalk.txtModels(name: name) == .verified(["kailuakona"]))
+        #expect(await currentWalk.deviceClockDisagreesWithSignature == false)
+    }
+
+    private func datedAllowList(txtKey: String, responseDate: Date) throws -> DNSSECFixtureBuilder.Built {
+        let built = try DNSSECFixtureBuilder.allowList(txt: "kailuakona")
+        let fetcher = MappedDNSFetcher(
+            responses: built.fetcher.responses,
+            responseDates: [txtKey: responseDate]
+        )
+        return DNSSECFixtureBuilder.Built(anchors: built.anchors, fetcher: fetcher)
     }
 
     @Test("The wrong trust anchor is not a verified set")

@@ -9,7 +9,11 @@
 //  Used only after the system validator produced zero callbacks. A delivered
 //  non-Secure status never reaches this file. The AD bit is not an input.
 //  Signature times use the device clock as given. ``maxAllowedTimeSkew`` and the
-//  certificate transition window do not stretch an RRSIG.
+//  certificate transition window do not stretch an RRSIG. A response `Date`
+//  that is still inside the signature does not make that device clock current.
+//  When a well-formed RRSIG is rejected only for that reason, and that `Date`
+//  is more than ``maxAllowedTimeSkew`` from the device clock, the walk records
+//  the disagreement and still returns a failed verification.
 //
 //  Algorithms this chain uses: RSA-SHA256 (8) and ECDSA P-256 (13). An RSA
 //  modulus shorter than 2048 bits verifies only when the RRSIG signer is `eu`.
@@ -108,10 +112,24 @@ public struct VerifiedSocketAddress: Sendable, Equatable, Hashable {
     public var presentation: String
 }
 
+/// DNS wire bytes plus the HTTP `Date` of the response that carried them.
+///
+/// `responseDate` is nil when that header is missing, or when the bytes did not
+/// come from HTTP. ``DNSSECCrypto/signatureIsCurrent(inception:expiration:now:)``
+/// does not read it. A date inside the signature does not accept a device clock
+/// that is outside the signature.
+///
+/// - SeeAlso: ``DNSSECWalk``, ``PinnedDoHFetcher``, ``<doc:Security-Invariants>`` Invariant 1
+struct DNSWireDelivery: Sendable, Equatable {
+    var message: Data
+    /// HTTP `Date` of the response that carried ``message``.
+    var responseDate: Date?
+}
+
 /// Supplies DNS wire bytes for one query. Production posts them to pinned DoH.
 /// Tests return fixtures. No port-53 socket belongs behind this protocol.
 protocol DNSWireFetching: Sendable {
-    func response(toQuery wire: Data) async -> Data?
+    func response(toQuery wire: Data) async -> DNSWireDelivery?
 }
 
 /// Outcome of a TXT lookup.
@@ -584,10 +602,21 @@ actor DNSSECWalk {
     private let retiredAnchors: RetiredRootAnchorStore
     private let now: TimeInterval
     private var messages: [String: DNSMessage] = [:]
+    /// HTTP `Date` of the message stored under the same `name|type` key.
+    private var responseDates: [String: Date] = [:]
     private var zones: [String: ZoneAuthentication] = [:]
     private var fetches = 0
     private let fetchCap = 32
     private let depthCap = 8
+    /// Set when a well-formed RRSIG was rejected only because ``now`` is outside
+    /// its lifetime, and that message's `Date` is inside the signature and more
+    /// than ``SecurityConfiguration/maxAllowedTimeSkew`` from ``now``.
+    /// Verification still fails. A missing `Date`, or a `Date` outside the
+    /// signature, leaves this `false`.
+    ///
+    /// - SeeAlso: ``DNSSECCrypto/signatureIsCurrent(inception:expiration:now:)``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    private(set) var deviceClockDisagreesWithSignature = false
 
     /// Creates a walk over one wire source and one anchor set.
     ///
@@ -636,17 +665,36 @@ actor DNSSECWalk {
     /// RRset is `.unverified`: this walker does not prove absence. `.unavailable`
     /// means the fetcher returned no acceptable message.
     fileprivate func txtAttempt(name: DNSName) async -> DNSSECWalkAttempt<Set<String>> {
-        guard let message = await fetch(name: name, type: DNSType.txt) else {
+        guard let fetched = await fetch(name: name, type: DNSType.txt) else {
+            #if DEBUG
+            DoHWalkDebug.record("\(name.presentation) txtAttempt unavailable (no acceptable message)")
+            #endif
             return .unavailable
         }
+        let message = fetched.message
         guard message.rcode == 0 else {
+            #if DEBUG
+            DoHWalkDebug.record("\(name.presentation) txtAttempt unverified rcode=\(message.rcode)")
+            #endif
             return .unverified
         }
         let records = answers(message, name: name, type: DNSType.txt)
         // A missing RRset is not a verified empty set. No NSEC or NSEC3 proof is attempted.
-        guard !records.isEmpty else { return .unverified }
+        guard !records.isEmpty else {
+            #if DEBUG
+            DoHWalkDebug.record("\(name.presentation) txtAttempt unverified (empty TXT)")
+            #endif
+            return .unverified
+        }
         let signatures = answers(message, name: name, type: DNSType.rrsig)
-        switch await verifyRRset(owner: name, type: DNSType.txt, records: records, signatures: signatures, message: message) {
+        switch await verifyRRset(
+            owner: name,
+            type: DNSType.txt,
+            records: records,
+            signatures: signatures,
+            message: message,
+            responseDate: fetched.responseDate
+        ) {
         case .passed:
             var models = Set<String>()
             for record in records {
@@ -654,8 +702,14 @@ actor DNSSECWalk {
             }
             return .verified(models)
         case .unverified:
+            #if DEBUG
+            DoHWalkDebug.record("\(name.presentation) txtAttempt unverified (verifyRRset)")
+            #endif
             return .unverified
         case .unavailable:
+            #if DEBUG
+            DoHWalkDebug.record("\(name.presentation) txtAttempt unavailable (verifyRRset)")
+            #endif
             return .unavailable
         }
     }
@@ -688,13 +742,21 @@ actor DNSSECWalk {
     }
 
     private func addressOutcome(name: DNSName, type: UInt16) async -> AddressOutcome {
-        guard let message = await fetch(name: name, type: type) else { return .unavailable }
+        guard let fetched = await fetch(name: name, type: type) else { return .unavailable }
+        let message = fetched.message
         if message.rcode == 3 { return .absent }
         guard message.rcode == 0 else { return .unverified }
         let records = answers(message, name: name, type: type)
         if records.isEmpty { return .absent }
         let signatures = answers(message, name: name, type: DNSType.rrsig)
-        switch await verifyRRset(owner: name, type: type, records: records, signatures: signatures, message: message) {
+        switch await verifyRRset(
+            owner: name,
+            type: type,
+            records: records,
+            signatures: signatures,
+            message: message,
+            responseDate: fetched.responseDate
+        ) {
         case .passed:
             return .verified(records.map(\.rdata))
         case .unverified:
@@ -730,15 +792,55 @@ actor DNSSECWalk {
         type: UInt16,
         records: [DNSRR],
         signatures: [DNSRR],
-        message: DNSMessage
+        message: DNSMessage,
+        responseDate: Date?
     ) async -> RRsetCheck {
         var unverified = false
         var unavailable = false
+        var clockDisagreement = false
+        var otherRejection = false
+        #if DEBUG
+        if signatures.isEmpty {
+            DoHWalkDebug.record("\(owner.presentation) message has no RRSIG")
+        }
+        #endif
         for signature in signatures {
-            guard let parsed = ParsedRRSIG(record: signature, message: message.raw),
-                  parsed.typeCovered == type,
-                  DNSSECCrypto.signatureIsCurrent(inception: parsed.inception, expiration: parsed.expiration, now: now),
-                  owner.isInZone(parsed.signer) else {
+            guard let parsed = ParsedRRSIG(record: signature, message: message.raw) else {
+                #if DEBUG
+                DoHWalkDebug.record("\(owner.presentation) RRSIG unparsed")
+                #endif
+                continue
+            }
+            guard parsed.typeCovered == type else { continue }
+            guard DNSSECCrypto.signatureIsCurrent(inception: parsed.inception, expiration: parsed.expiration, now: now) else {
+                #if DEBUG
+                // Whole unix seconds via FloatingPointFormatStyle. Strict memory safety
+                // treats C-varargs `String(format:)` as `unsafe`; this DEBUG line stays
+                // in safe Swift. No grouping and a POSIX locale keep one greppable token.
+                let dateText = responseDate.map {
+                    $0.timeIntervalSince1970.formatted(
+                        .number
+                            .precision(.fractionLength(0))
+                            .grouping(.never)
+                            .locale(Locale(identifier: "en_US_POSIX"))
+                    )
+                } ?? "missing"
+                DoHWalkDebug.record("\(owner.presentation) RRSIG not current device=\(now) date=\(dateText) inception=\(parsed.inception) expiration=\(parsed.expiration)")
+                #endif
+                if Self.deviceClockDisagrees(
+                    inception: parsed.inception,
+                    expiration: parsed.expiration,
+                    responseDate: responseDate,
+                    now: now
+                ) {
+                    clockDisagreement = true
+                }
+                continue
+            }
+            guard owner.isInZone(parsed.signer) else {
+                #if DEBUG
+                DoHWalkDebug.record("\(owner.presentation) RRSIG signer \(parsed.signer.presentation) outside zone")
+                #endif
                 continue
             }
             let keys: [DNSKEYRecord]
@@ -746,10 +848,18 @@ actor DNSSECWalk {
             case .keys(let found):
                 keys = found
             case .unverified:
+                #if DEBUG
+                DoHWalkDebug.record("\(parsed.signer.presentation) chain unverified")
+                #endif
                 unverified = true
+                otherRejection = true
                 continue
             case .unavailable:
+                #if DEBUG
+                DoHWalkDebug.record("\(parsed.signer.presentation) chain unavailable")
+                #endif
                 unavailable = true
+                otherRejection = true
                 continue
             }
             guard let material = DNSSECCrypto.signedMaterial(
@@ -764,7 +874,11 @@ actor DNSSECWalk {
                 signer: parsed.signer,
                 rdatas: records.map(\.rdata)
             ) else {
+                #if DEBUG
+                DoHWalkDebug.record("\(owner.presentation) signed material rejected algo=\(parsed.algorithm)")
+                #endif
                 unverified = true
+                otherRejection = true
                 continue
             }
             // `keys` is already the zone's usable set. Do not add a key that
@@ -772,11 +886,46 @@ actor DNSSECWalk {
             if signatureVerifies(parsed: parsed, keys: keys, material: material, requireZoneKey: false) {
                 return .passed
             }
+            #if DEBUG
+            DoHWalkDebug.record("\(owner.presentation) RRSIG algo=\(parsed.algorithm) tag=\(parsed.keyTag) signer=\(parsed.signer.presentation) did not verify under \(keys.count) keys")
+            #endif
             unverified = true
+            otherRejection = true
         }
-        if unverified { return .unverified }
+        if unverified {
+            noteClockDisagreement(clockDisagreement, otherRejection: otherRejection)
+            return .unverified
+        }
         if unavailable { return .unavailable }
+        noteClockDisagreement(clockDisagreement, otherRejection: otherRejection)
         return .unverified
+    }
+
+    /// `true` when `responseDate` is inside the signature and more than
+    /// ``SecurityConfiguration/maxAllowedTimeSkew`` from the device clock.
+    ///
+    /// ``DNSSECCrypto/signatureIsCurrent(inception:expiration:now:)`` is the same
+    /// inclusive window used for acceptance. A missing date, or a date outside
+    /// that window, is not a clock disagreement.
+    private static func deviceClockDisagrees(
+        inception: UInt32,
+        expiration: UInt32,
+        responseDate: Date?,
+        now: TimeInterval
+    ) -> Bool {
+        guard let responseDate else { return false }
+        let header = responseDate.timeIntervalSince1970
+        guard DNSSECCrypto.signatureIsCurrent(inception: inception, expiration: expiration, now: header) else {
+            return false
+        }
+        return abs(now - header) > SecurityConfiguration.current.maxAllowedTimeSkew
+    }
+
+    /// Records the disagreement only when no other rejection of this RRset happened.
+    private func noteClockDisagreement(_ clockDisagreement: Bool, otherRejection: Bool) {
+        if clockDisagreement && !otherRejection {
+            deviceClockDisagreesWithSignature = true
+        }
     }
 
     /// Authenticates the DNSKEY RRset at `zone` and returns the zone keys that may sign other RRsets.
@@ -810,10 +959,11 @@ actor DNSSECWalk {
         if let cached = zones[cacheKey] {
             return cached
         }
-        guard let message = await fetch(name: zone, type: DNSType.dnskey) else {
+        guard let fetched = await fetch(name: zone, type: DNSType.dnskey) else {
             zones[cacheKey] = .unavailable
             return .unavailable
         }
+        let message = fetched.message
         guard message.rcode == 0 else {
             zones[cacheKey] = .unverified
             return .unverified
@@ -849,10 +999,11 @@ actor DNSSECWalk {
                 zones[cacheKey] = .unavailable
                 return .unavailable
             }
-            guard let dsMessage = await fetch(name: zone, type: DNSType.ds) else {
+            guard let dsFetched = await fetch(name: zone, type: DNSType.ds) else {
                 zones[cacheKey] = .unavailable
                 return .unavailable
             }
+            let dsMessage = dsFetched.message
             guard dsMessage.rcode == 0 else {
                 zones[cacheKey] = .unverified
                 return .unverified
@@ -1098,15 +1249,22 @@ actor DNSSECWalk {
         return left.constantTimeMatches(right)
     }
 
-    private func fetch(name: DNSName, type: UInt16) async -> DNSMessage? {
+    private struct FetchedDNS {
+        var message: DNSMessage
+        var responseDate: Date?
+    }
+
+    private func fetch(name: DNSName, type: UInt16) async -> FetchedDNS? {
         let key = "\(name.presentation)|\(type)"
-        if let cached = messages[key] { return cached }
+        if let cached = messages[key] {
+            return FetchedDNS(message: cached, responseDate: responseDates[key])
+        }
         guard fetches < fetchCap else { return nil }
         fetches += 1
         let id = UInt16.random(in: UInt16.min...UInt16.max)
         let query = DNSMessage.query(id: id, name: name, type: type)
-        guard let bytes = await fetcher.response(toQuery: query),
-              let message = DNSMessage.parse(bytes),
+        guard let delivery = await fetcher.response(toQuery: query),
+              let message = DNSMessage.parse(delivery.message),
               message.isResponse,
               message.id == id,
               !message.truncated,
@@ -1114,7 +1272,10 @@ actor DNSSECWalk {
             return nil
         }
         messages[key] = message
-        return message
+        if let responseDate = delivery.responseDate {
+            responseDates[key] = responseDate
+        }
+        return FetchedDNS(message: message, responseDate: delivery.responseDate)
     }
 
     private func answers(_ message: DNSMessage, name: DNSName, type: UInt16) -> [DNSRR] {
@@ -1142,6 +1303,13 @@ actor DNSSECWalk {
         guard IPv6Address(presentation) != nil else { return nil }
         return VerifiedSocketAddress(family: .v6, raw: rdata, presentation: presentation)
     }
+}
+
+/// TXT outcome plus whether a failed walk saw a device clock outside a signature
+/// the response `Date` still accepts. A verified ``text`` always has the flag clear.
+struct DNSSECTXTVerification: Sendable, Equatable {
+    var text: DNSSECVerifiedTXT
+    var deviceClockDisagreesWithSignature: Bool
 }
 
 /// Runs one fresh ``DNSSECWalk`` per fetcher until a verified answer stops it.
@@ -1181,6 +1349,32 @@ enum DNSSECResolverWalk {
         now: Date,
         retiredAnchors: RetiredRootAnchorStore
     ) async -> DNSSECVerifiedTXT {
+        await txtVerification(
+            name: name,
+            fetchers: fetchers,
+            anchors: anchors,
+            now: now,
+            retiredAnchors: retiredAnchors
+        ).text
+    }
+
+    /// TXT verification plus the device-clock disagreement recorded by a failed walk.
+    ///
+    /// ``deviceClockDisagreesWithSignature`` is `true` only when verification
+    /// failed and at least one walk rejected a well-formed RRSIG solely because
+    /// the device clock was outside it, while that response's `Date` was inside.
+    /// A verified answer reports `false`. The signature is not accepted.
+    ///
+    /// - SeeAlso: ``DNSSECWalk/deviceClockDisagreesWithSignature``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    static func txtVerification(
+        name: DNSName,
+        fetchers: [any DNSWireFetching],
+        anchors: [DNSSECTrustAnchor],
+        now: Date,
+        retiredAnchors: RetiredRootAnchorStore
+    ) async -> DNSSECTXTVerification {
+        var clockDisagreement = false
         for (index, fetcher) in fetchers.enumerated() {
             // Production sessions end with this attempt, including on return.
             defer { invalidateProductionSessions(fetcher) }
@@ -1192,17 +1386,34 @@ enum DNSSECResolverWalk {
             )
             switch await walk.txtAttempt(name: name) {
             case .verified(let models):
-                return .verified(models)
+                #if DEBUG
+                DoHWalkDebug.record("fetcher \(index) attempt=verified names=\(models.count)")
+                #endif
+                return DNSSECTXTVerification(text: .verified(models), deviceClockDisagreesWithSignature: false)
             case .unverified:
+                #if DEBUG
+                DoHWalkDebug.record("fetcher \(index) attempt=unverified")
+                #endif
+                if await walk.deviceClockDisagreesWithSignature {
+                    clockDisagreement = true
+                }
                 continue
             case .unavailable:
+                #if DEBUG
+                DoHWalkDebug.record("fetcher \(index) attempt=unavailable")
+                #endif
                 // The first fetcher already skipped resolvers for pin, transport, and shape.
                 // A later fetcher exists for a signature failure, not for a repeated transport miss.
-                if index == 0 { return .failed }
+                if index == 0 {
+                    return DNSSECTXTVerification(
+                        text: .failed,
+                        deviceClockDisagreesWithSignature: clockDisagreement
+                    )
+                }
                 continue
             }
         }
-        return .failed
+        return DNSSECTXTVerification(text: .failed, deviceClockDisagreesWithSignature: clockDisagreement)
     }
 
     /// Verifies A and AAAA for `name`.

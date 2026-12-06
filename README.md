@@ -510,6 +510,8 @@ See also: [`CODING_AGENT.md`](CODING_AGENT.md) (Strict Memory Safety (SE-0458) +
 3. **Does not contain it** → permanent fail; **stop** (no fall-through).
 4. **Transient** (error, timeout, no validate bit, etc.) → next host; that host is **fully trusted** if it returns an authoritative allow-list containing the expected model.
 
+An RRSIG is accepted only while the device clock is inside its inception and expiration, inclusive. The five-minute certificate skew does not extend that window. When a well-formed signature is rejected only for that reason, and the `Date` header on the same DNS-over-HTTPS response is inside the signature and more than five minutes from the device clock, verification still fails and the listening screen can ask the user to check the clock. A missing `Date`, or a `Date` outside the signature, keeps the ordinary offline status. The signature is not accepted.
+
 The app performs security model validation to confirm that the version in use matches an approved security implementation before streaming content. This protects against compromised or obsolete app versions.
 
 1. **Primary domain:** `securitymodels.siikkari.net` (live operational allow-list)
