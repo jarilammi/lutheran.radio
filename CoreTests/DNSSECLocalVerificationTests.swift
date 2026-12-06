@@ -1337,7 +1337,12 @@ struct DNSSECLocalVerificationTests {
         #expect(anchors[0].trustUntil == 1_805_673_600)
         #expect(anchors[1].trustUntil == nil)
         let resolvers = SecurityConfiguration.current.pinnedDoHResolvers
-        #expect(resolvers.map(\.host) == ["cloudflare-dns.com", "dns.google"])
+        #expect(resolvers.map(\.host) == ["cloudflare-dns.com", "dns.google", "dns.quad9.net"])
+        #expect(resolvers.map(\.spkiSHA256Base64) == [
+            "ltQ6aXy3tqpNZKJdnevMD7oR+IsI5rNWbOssFDrl+Ew=",
+            "brCdcsbs5h1F3m0aUhDyIRdOt0FDYnjYNgWGTOroIGg=",
+            "i2kObfz0qIKCGNWt7MjBUeSrh0Dyjb0/zWINImZES+I=",
+        ])
     }
 
     /// A compiled end rejects that anchor when the retirement store is empty.
@@ -1933,13 +1938,14 @@ struct DNSSECLocalVerificationTests {
         #expect(paired.second.queries.withLock { $0 }.isEmpty)
     }
 
-    /// Production order is the full pinned list, then `dns.google` alone.
+    /// Production order is the full pinned list, then `dns.google` alone, then `dns.quad9.net` alone.
     @Test("The resolver walk binds the later fetcher to one resolver")
     func resolverWalkBindsLaterFetcher() {
         let fetchers = PinnedDoHFetcher.resolverWalkFetchers()
         #expect(fetchers.map { $0.resolvers?.map(\.host) } == [
-            ["cloudflare-dns.com", "dns.google"],
+            ["cloudflare-dns.com", "dns.google", "dns.quad9.net"],
             ["dns.google"],
+            ["dns.quad9.net"],
         ])
     }
 

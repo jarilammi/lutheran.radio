@@ -642,13 +642,21 @@ public struct SecurityConfiguration: Sendable {
 
     /// Pinned DNS-over-HTTPS resolvers used when the system TXT query produces zero callbacks.
     ///
+    /// Order is the walk order. The first fetcher posts to every host. Each later
+    /// fetcher is that one host alone, so ``dns.quad9.net`` is the last walk.
     /// SPKI values are SHA-256 of SubjectPublicKeyInfo, base64, measured the same way as
     /// ``pinnedMediaLeafSPKISHA256Base64``. They are not that media pin and not a
     /// substitute for ``pinnedFingerprintDigests``. One pin per host. A leaf that
     /// keeps its key does not change the pin. A new key fails that resolver's
     /// handshake, and the walk continues with the next host.
     ///
-    /// - SeeAlso: ``PinnedDoHResolver``, ``<doc:Security-Invariants>`` Invariant 1
+    /// The Quad9 pin is the leaf `dns.quad9.net` presented on 6 December 2026
+    /// (notAfter 31 January 2027 23:59:59 GMT). That hostname is Quad9's
+    /// threat-blocking resolver. A policy block is a well-formed DNS message, so
+    /// the walk verifies it instead of skipping that host inside the same query.
+    ///
+    /// - SeeAlso: ``PinnedDoHResolver``, ``PinnedDoHFetcher/resolverWalkFetchers()``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
     public let pinnedDoHResolvers: [PinnedDoHResolver] = [
         PinnedDoHResolver(
             host: "cloudflare-dns.com",
@@ -657,6 +665,10 @@ public struct SecurityConfiguration: Sendable {
         PinnedDoHResolver(
             host: "dns.google",
             spkiSHA256Base64: "brCdcsbs5h1F3m0aUhDyIRdOt0FDYnjYNgWGTOroIGg="
+        ),
+        PinnedDoHResolver(
+            host: "dns.quad9.net",
+            spkiSHA256Base64: "i2kObfz0qIKCGNWt7MjBUeSrh0Dyjb0/zWINImZES+I="
         ),
     ]
 

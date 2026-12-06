@@ -38,7 +38,8 @@
 //  ``DNSSECResolverWalk`` abandons the walk when the signature or the chain
 //  does not verify, and starts a new walk bound to the next pinned resolver
 //  alone. A verified RRset stops, including one that omits the expected model.
-//  The two resolvers' RRsets are not merged. The AD bit is not an input.
+//  The resolvers' RRsets are not merged. The last walk is ``dns.quad9.net``
+//  alone. The AD bit is not an input.
 //  Each ``PinnedDoHFetcher`` reuses one ephemeral URLSession per resolver host
 //  for that walk. ``DNSSECResolverWalk`` finishes those sessions when the
 //  attempt returns, before the next fetcher runs. `requiresDNSSECValidation`
@@ -584,9 +585,9 @@ actor RetiredRootAnchorStore {
 ///
 /// The actor owns the message cache and the fetch budget for one fetcher.
 /// It does not switch resolvers after a signature or chain failure: that
-/// cache would mix the two answers. ``DNSSECResolverWalk`` drops the actor
-/// and starts another. A re-entrant fetch may repeat a query. That costs a
-/// budget slot and does not deadlock. Root-anchor retirement lives in
+/// cache would mix answers from separate resolvers. ``DNSSECResolverWalk``
+/// drops the actor and starts another. A re-entrant fetch may repeat a query.
+/// That costs a budget slot and does not deadlock. Root-anchor retirement lives in
 /// ``RetiredRootAnchorStore``, which this walk awaits and which does not call
 /// back into the walk. An anchor `trustUntil` also stops a match at that
 /// instant and is not written to the store. An RRSIG key tag is not unique.
@@ -1320,7 +1321,8 @@ struct DNSSECTXTVerification: Sendable, Equatable {
 /// every cached message, and the next fetcher is one later resolver alone.
 /// A verified answer stops. A TXT set that omits
 /// ``SecurityConfiguration/expectedSecurityModel`` is still verified, so the
-/// later resolver is not asked. RRsets from two resolvers are not merged.
+/// later resolver is not asked. RRsets from separate resolvers are not merged.
+/// The last walk is ``dns.quad9.net`` alone.
 /// The AD bit is not read. ``retiredAnchors`` is shared so a self-revocation
 /// observed on an earlier walk stays suppressed. It is not a message cache.
 /// When the attempt returns, ``invalidateProductionSessions(_:)`` finishes a
@@ -1463,7 +1465,7 @@ enum DNSSECResolverWalk {
     /// Called when a walk attempt returns, before the next fetcher runs and
     /// before ``txtModels(name:fetchers:anchors:now:retiredAnchors:)`` or
     /// ``addresses(for:fetchers:anchors:now:retiredAnchors:)`` returns.
-    /// The two resolvers do not share a session, and the next fetcher does not
+    /// Resolver hosts do not share a session, and the next fetcher does not
     /// inherit this one. ``requiresDNSSECValidation`` was never set.
     ///
     /// - Parameter fetcher: The fetcher whose attempt just returned.

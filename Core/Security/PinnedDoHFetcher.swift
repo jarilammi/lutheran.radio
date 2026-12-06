@@ -4,17 +4,17 @@
 //
 //  Created by Jari Lammi on 30.10.2026.
 //
-//  RFC 8484 DNS wire transport over HTTPS. Two resolvers, each authenticated by
+//  RFC 8484 DNS wire transport over HTTPS. Each resolver is authenticated by
 //  its own SPKI pin plus the system trust store. This session does not set
 //  `requiresDNSSECValidation`: that flag is what stalls when the system
 //  validator never calls back. The AD bit on the DNS message is not read.
 //
 //  One ``PinnedDoHFetcher`` keeps one ephemeral `URLSession` per resolver host
-//  and reuses it for every query that fetcher posts. `cloudflare-dns.com` and
-//  `dns.google` do not share a session. ``resolverWalkFetchers()`` gives the
-//  next fetcher its own sessions. ``DNSSECResolverWalk`` finishes them when
-//  that walk attempt returns, before the next fetcher runs. A later walk does
-//  not inherit the connection or cookies.
+//  and reuses it for every query that fetcher posts. Resolver hosts do not
+//  share a session. ``resolverWalkFetchers()`` gives the next fetcher its own
+//  sessions, and ``dns.quad9.net`` is the last of those walks.
+//  ``DNSSECResolverWalk`` finishes them when that walk attempt returns, before
+//  the next fetcher runs. A later walk does not inherit the connection or cookies.
 //
 //  Pin failure, a redirect, a truncated message, or any rcode other than
 //  NOERROR / NXDOMAIN skips that resolver inside this one query. The first
@@ -51,7 +51,7 @@ public struct PinnedDoHResolver: Sendable, Equatable {
 /// Posts DNS queries to pinned resolvers in order.
 ///
 /// One value keeps one ephemeral `URLSession` per resolver host and reuses it
-/// across the queries that value makes. The two hosts do not share a session.
+/// across the queries that value makes. Resolver hosts do not share a session.
 /// ``resolverWalkFetchers()`` gives the next fetcher a new session owner, so a
 /// later walk does not inherit the connection or cookies.
 /// ``DNSSECResolverWalk`` calls ``invalidateSessions()`` when that walk attempt
