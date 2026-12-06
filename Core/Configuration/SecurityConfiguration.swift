@@ -644,7 +644,9 @@ public struct SecurityConfiguration: Sendable {
     ///
     /// SPKI values are SHA-256 of SubjectPublicKeyInfo, base64, measured the same way as
     /// ``pinnedMediaLeafSPKISHA256Base64``. They are not that media pin and not a
-    /// substitute for ``pinnedFingerprintDigests``.
+    /// substitute for ``pinnedFingerprintDigests``. One pin per host. A leaf that
+    /// keeps its key does not change the pin. A new key fails that resolver's
+    /// handshake, and the walk continues with the next host.
     ///
     /// - SeeAlso: ``PinnedDoHResolver``, ``<doc:Security-Invariants>`` Invariant 1
     public let pinnedDoHResolvers: [PinnedDoHResolver] = [
@@ -654,7 +656,7 @@ public struct SecurityConfiguration: Sendable {
         ),
         PinnedDoHResolver(
             host: "dns.google",
-            spkiSHA256Base64: "KqNGxFS8iQhImgoezWO+m52yL9fynH7xlDuIGRSq+h8="
+            spkiSHA256Base64: "brCdcsbs5h1F3m0aUhDyIRdOt0FDYnjYNgWGTOroIGg="
         ),
     ]
 
