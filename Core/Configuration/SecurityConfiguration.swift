@@ -671,10 +671,6 @@ public struct SecurityConfiguration: Sendable {
             spkiSHA256Base64: "Su51ohCrlXwuCq9mOfGiEyEpqQnUbmRy3putgs3+Iys="
         ),
         PinnedDoHResolver(
-            host: "dns.google",
-            spkiSHA256Base64: "brCdcsbs5h1F3m0aUhDyIRdOt0FDYnjYNgWGTOroIGg="
-        ),
-        PinnedDoHResolver(
             host: "dns.quad9.net",
             spkiSHA256Base64: "i2kObfz0qIKCGNWt7MjBUeSrh0Dyjb0/zWINImZES+I="
         ),

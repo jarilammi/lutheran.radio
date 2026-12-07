@@ -1326,7 +1326,7 @@ struct DNSSECLocalVerificationTests {
     /// `validFrom`, not the 11 October 2026 signing change and not the retirement signal.
     /// 20326 also has `trustUntil` at 2027-03-22 00:00:00 UTC. 38696 has no compiled end.
     /// The same test locks ``pinnedDoHResolvers``: malware-blocking
-    /// `security.cloudflare-dns.com`, then `dns.google`, then `dns.quad9.net`.
+    /// `security.cloudflare-dns.com`, then `dns.quad9.net`.
     /// The first pin is the leaf measured on 6 December 2026.
     ///
     /// - SeeAlso: ``SecurityConfiguration/ianaRootTrustAnchors``, ``SecurityConfiguration/pinnedDoHResolvers``
@@ -1340,10 +1340,9 @@ struct DNSSECLocalVerificationTests {
         #expect(anchors[0].trustUntil == 1_805_673_600)
         #expect(anchors[1].trustUntil == nil)
         let resolvers = SecurityConfiguration.current.pinnedDoHResolvers
-        #expect(resolvers.map(\.host) == ["security.cloudflare-dns.com", "dns.google", "dns.quad9.net"])
+        #expect(resolvers.map(\.host) == ["security.cloudflare-dns.com", "dns.quad9.net"])
         #expect(resolvers.map(\.spkiSHA256Base64) == [
             "Su51ohCrlXwuCq9mOfGiEyEpqQnUbmRy3putgs3+Iys=",
-            "brCdcsbs5h1F3m0aUhDyIRdOt0FDYnjYNgWGTOroIGg=",
             "i2kObfz0qIKCGNWt7MjBUeSrh0Dyjb0/zWINImZES+I=",
         ])
     }
@@ -1941,13 +1940,12 @@ struct DNSSECLocalVerificationTests {
         #expect(paired.second.queries.withLock { $0 }.isEmpty)
     }
 
-    /// Production order is the full pinned list, then `dns.google` alone, then `dns.quad9.net` alone.
+    /// Production order is the full pinned list, then `dns.quad9.net` alone.
     @Test("The resolver walk binds the later fetcher to one resolver")
     func resolverWalkBindsLaterFetcher() {
         let fetchers = PinnedDoHFetcher.resolverWalkFetchers()
         #expect(fetchers.map { $0.resolvers?.map(\.host) } == [
-            ["security.cloudflare-dns.com", "dns.google", "dns.quad9.net"],
-            ["dns.google"],
+            ["security.cloudflare-dns.com", "dns.quad9.net"],
             ["dns.quad9.net"],
         ])
     }
@@ -1973,8 +1971,8 @@ struct DNSSECLocalVerificationTests {
 
         let pin = Data(repeating: 0xAB, count: CertificateFingerprint.byteCount).base64EncodedString()
         let security = PinnedDoHResolver(host: "security.cloudflare-dns.com", spkiSHA256Base64: pin)
-        let google = PinnedDoHResolver(host: "dns.google", spkiSHA256Base64: pin)
-        let first = PinnedDoHFetcher(resolvers: [security, google])
+        let quad9 = PinnedDoHResolver(host: "dns.quad9.net", spkiSHA256Base64: pin)
+        let first = PinnedDoHFetcher(resolvers: [security, quad9])
         let second = PinnedDoHFetcher(resolvers: [security])
         defer {
             DNSSECResolverWalk.invalidateProductionSessions(first)
@@ -1983,13 +1981,13 @@ struct DNSSECLocalVerificationTests {
 
         let securityFirst = first._test_sessionIdentifier(for: security)
         let securityAgain = first._test_sessionIdentifier(for: security)
-        let googleSession = first._test_sessionIdentifier(for: google)
+        let quad9Session = first._test_sessionIdentifier(for: quad9)
         let otherFetcher = second._test_sessionIdentifier(for: security)
         let badPin = PinnedDoHResolver(host: "bad.example", spkiSHA256Base64: "aaaa")
         #expect(securityFirst != nil)
         #expect(securityFirst == securityAgain)
-        #expect(googleSession != nil)
-        #expect(googleSession != securityFirst)
+        #expect(quad9Session != nil)
+        #expect(quad9Session != securityFirst)
         #expect(otherFetcher != nil)
         #expect(otherFetcher != securityFirst)
         #expect(first._test_sessionIdentifier(for: badPin) == nil)

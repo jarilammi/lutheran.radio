@@ -186,6 +186,8 @@ openssl s_client -connect livestream.siikkari.net:443 -servername livestream.sii
 # Note: The authoritative runtime pin list is pinnedFingerprintDigests in SecurityConfiguration (see snapshot above). Colon-hex is for docs only.
 ```
 
+**3a. Re-measure pinned DoH leaves** before the earliest date in [Pinned DNS-over-HTTPS certificates](#pinned-dns-over-https-certificates). Update that table when a date changes. Update `pinnedDoHResolvers` only when the SPKI changes.
+
 **4. Run the mandatory build & test gates (execute sequentially; see CODING_AGENT.md for mechanical-work exceptions):**
 
 First discover available simulators (use only a destination the listing actually prints; if the `OS=` and name pair is ambiguous, use `id=`). The gate SDK is the iOS 27.2 simulator (`-sdk iphonesimulator27.2`). `OS=` is the runtime that listing prints:
@@ -363,6 +365,7 @@ Those `simctl` commands do not erase the available simulator you still run tests
 | Time-skew protection          | `maxAllowedTimeSkew = 300` seconds. Any device vs. server `Date` header skew > 5 min disables leniency even inside the window.                                                                               | `SecurityConfiguration`                                                            |
 | Model validation cache        | 1 hour (3600 s), success-only, in `UserDefaults` (`modelCacheDuration`). A hit requires `lastSecurityValidationModel` to equal the embedded name. Failures always re-query. Distinct from certificate pin-result caching. | `SecurityConfiguration` + `SecurityModelValidator`                                 |
 | Certificate validation cache  | 10 minutes (600 s) in `CertificateValidator` (`certificateValidationCacheDuration`). A hit skips system trust evaluation only when the leaf just presented matches `pinnedFingerprintDigests`. A different leaf is evaluated again. Periodic HEAD revalidation in `DirectStreamingPlayer` uses the same constant. | `SecurityConfiguration` + `CertificateValidator`                                   |
+| Pinned DoH certificates       | Leaf valid-from and expiry for `security.cloudflare-dns.com` and `dns.quad9.net`. Refresh [Pinned DNS-over-HTTPS certificates](#pinned-dns-over-https-certificates) when a leaf is reissued. The pin changes only when the public key changes. | `pinnedDoHResolvers`                                                               |
 
 **AGENT NOTE:** Obtain everything via `SecurityConfiguration.current`. Before editing any file listed in the "Single Sources of Truth" table below (or touching DNS TXT / certificate logic), re-run the `find` command from the AI checklist above and confirm results are inside `./Core/`. The embedded name is `expectedSecurityModel`. Older names stay in Security Model History and must not be reused. That table is the only record of which cells are `(pending)` and which are published. Do not restate the current row here. Valid From and Valid Until stay `(pending)` until that name's App Store publication commit. App Version Introduced may already show the marketing version. A DNS listing is not a Valid From date.
 
@@ -549,11 +552,39 @@ The app performs the TXT query via `DNSServiceQueryRecord` **with `kDNSServiceFl
 
 This provides data integrity and authenticity protection for the security model allow-list using the zone's existing DNSSEC signatures (RRSIG) and Apple's resolver.
 
-When the 5 s watchdog fires and **no callback arrived**, `SecurityModelValidator` verifies the same TXT RRset locally (`DNSSECWalk`) from DNS wire data fetched over pinned HTTPS (`pinnedDoHResolvers`: `security.cloudflare-dns.com`, then `dns.google`, then `dns.quad9.net`). A signature or chain failure drops that walk, including every cached message, and starts a new walk bound to the next pinned resolver alone (`dns.google` after `security.cloudflare-dns.com`, then `dns.quad9.net` alone). A verified RRset stops, including one that omits the expected model. The resolvers' answers are not merged. Each production fetcher reuses one ephemeral URLSession per resolver host for that walk and finishes it when the attempt returns, before the next fetcher runs. The hosts do not share a session. `requiresDNSSECValidation` stays unset. Cache and credential storage are nil. A pin, transport, or message-shape failure still skips to the next resolver inside one query. The root is checked against `ianaRootTrustAnchors` (current IANA KeyDigests only). KSK-2024, key tag 38696, signs the root DNSKEY set as of 11 October 2026. An RSA modulus shorter than 2048 bits verifies only when the RRSIG signer is `eu` (the 1024-bit `.eu` zone-signing key, which signs the `lutheranradio.eu` DS). A modulus shorter than 1024 bits fails for every signer. When more than one key in the set being checked shares an RRSIG key tag and algorithm, each of those keys is tried. The RRset fails only after every one of them fails. A key that was not in that set is not added. The root-anchor retirement check still passes the revoked key alone. A stored root digest stays trusted until `DNSSECWalk` observes that key's self-signed revoked DNSKEY. An anchor `trustUntil` also rejects that key at 2027-03-22 00:00:00 UTC and after, including when the store is empty. The revoked rdata does not match the digest, both digests remain in `ianaRootTrustAnchors`, and 11 January 2027 is not the signal. A present, signed RRset is an authoritative answer for steps 2 and 3 above, including one whose text parses to no names. A missing TXT RRset is not a verified empty set: `txtModels` returns failure, there is no NSEC or NSEC3 proof of absence, and that failure stays temporary so the next host is tried. Failed local verification is transient and the next host is tried. The DoH `AD` bit is not trusted. A callback that already delivered Insecure, Bogus, Indeterminate, expired, or Validate-without-a-status-code is not replaced. The watchdog is not lengthened, and `kDNSServiceFlagsValidateOptional` is not used.
+When the 5 s watchdog fires and **no callback arrived**, `SecurityModelValidator` verifies the same TXT RRset locally (`DNSSECWalk`) from DNS wire data fetched over pinned HTTPS (`pinnedDoHResolvers`: `security.cloudflare-dns.com`, then `dns.quad9.net`). A signature or chain failure drops that walk, including every cached message, and starts a new walk bound to the next pinned resolver alone (`dns.quad9.net` alone after `security.cloudflare-dns.com`). A verified RRset stops, including one that omits the expected model. The resolvers' answers are not merged. Each production fetcher reuses one ephemeral URLSession per resolver host for that walk and finishes it when the attempt returns, before the next fetcher runs. The hosts do not share a session. `requiresDNSSECValidation` stays unset. Cache and credential storage are nil. A pin, transport, or message-shape failure still skips to the next resolver inside one query. The root is checked against `ianaRootTrustAnchors` (current IANA KeyDigests only). KSK-2024, key tag 38696, signs the root DNSKEY set as of 11 October 2026. An RSA modulus shorter than 2048 bits verifies only when the RRSIG signer is `eu` (the 1024-bit `.eu` zone-signing key, which signs the `lutheranradio.eu` DS). A modulus shorter than 1024 bits fails for every signer. When more than one key in the set being checked shares an RRSIG key tag and algorithm, each of those keys is tried. The RRset fails only after every one of them fails. A key that was not in that set is not added. The root-anchor retirement check still passes the revoked key alone. A stored root digest stays trusted until `DNSSECWalk` observes that key's self-signed revoked DNSKEY. An anchor `trustUntil` also rejects that key at 2027-03-22 00:00:00 UTC and after, including when the store is empty. The revoked rdata does not match the digest, both digests remain in `ianaRootTrustAnchors`, and 11 January 2027 is not the signal. A present, signed RRset is an authoritative answer for steps 2 and 3 above, including one whose text parses to no names. A missing TXT RRset is not a verified empty set: `txtModels` returns failure, there is no NSEC or NSEC3 proof of absence, and that failure stays temporary so the next host is tried. Failed local verification is transient and the next host is tried. The DoH `AD` bit is not trusted. A callback that already delivered Insecure, Bogus, Indeterminate, expired, or Validate-without-a-status-code is not replaced. The watchdog is not lengthened, and `kDNSServiceFlagsValidateOptional` is not used.
 
 Unvalidated (or validation-failing) responses never result in a successful model list. Permanent failure only occurs when the expected model is provably absent from a validated response.
 
 See also: ``<doc:Security-Invariants>`` (Invariant 1), [`CODING_AGENT.md`](CODING_AGENT.md) (DNS TXT Validation Specifics), and the implementation in `Core/Actors/SecurityModelValidator.swift`.
+
+#### Pinned DNS-over-HTTPS certificates
+
+The phone’s resolver sometimes never returns a DNSSEC answer. These two hosts are pinned so the check still happens: the app downloads the DNS message over HTTPS and verifies the signatures locally. The pin accepts only the leaf that host presented. Walk order is the table order.
+
+The dates are the leaf each host presented on 7 December 2026. They are TLS certificate lifetimes, not DNSSEC signature lifetimes. Refresh the row when the leaf is reissued. Replace the `pinnedDoHResolvers` pin only when the public key changes; a renewal that keeps the key does not. Quad9’s leaf expires first, on 31 January 2027.
+
+| Resolver                      | Host                          | Valid from              | Expires                 | Leaf SPKI (SHA-256, base64)                    |
+|-------------------------------|-------------------------------|-------------------------|-------------------------|------------------------------------------------|
+| Cloudflare (malware-blocking) | `security.cloudflare-dns.com` | 2026-09-23 00:12:36 GMT | 2027-04-09 00:12:36 GMT | `Su51ohCrlXwuCq9mOfGiEyEpqQnUbmRy3putgs3+Iys=` |
+| Quad9 (threat-blocking)       | `dns.quad9.net`               | 2026-07-17 00:00:00 GMT | 2027-01-31 23:59:59 GMT | `i2kObfz0qIKCGNWt7MjBUeSrh0Dyjb0/zWINImZES+I=` |
+
+Re-measure the hosts named in the table (`pinnedDoHResolvers` lists only those two names):
+
+```bash
+for host in security.cloudflare-dns.com dns.quad9.net; do
+  echo "===== $host ====="
+  openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null \
+    | openssl x509 -noout -dates
+  openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null \
+    | openssl x509 -pubkey -noout \
+    | openssl pkey -pubin -outform der \
+    | openssl dgst -sha256 -binary \
+    | base64
+done
+```
+
+On 7 December 2026 each SPKI matched the table and `pinnedDoHResolvers`.
 
 **DNSSEC for streaming host resolution (in addition to TXT)**
 
