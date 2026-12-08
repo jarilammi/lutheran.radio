@@ -324,16 +324,20 @@ final class PlayerViewModel {
         didSet { recomputePresentation() }
     }
 
-    /// Replaces the paused pill word when the device clock rejected a signature
-    /// the server `Date` still accepts.
+    /// Replaces the paused pill word with `status_check_date_time`.
     ///
-    /// Colors and the pause glyph stay the user-paused presentation. The word
-    /// shows only while ``visualState`` is ``PlayerVisualState/userPaused``.
-    /// Widget and Live Activity chrome do not read this. Playing, an explicit
-    /// pause, security lock, thermal pause, and privacy clear remove it.
+    /// Two refusals share that word. The device clock is outside a DNS signature
+    /// the response `Date` still accepts. Or an unpinned media leaf was refused
+    /// inside the certificate transition window because a clock observation
+    /// latched transition leniency off. Colors and the pause glyph stay the
+    /// user-paused presentation. The word shows only while ``visualState`` is
+    /// ``PlayerVisualState/userPaused``. Widget and Live Activity chrome do not
+    /// read this. Playing, an explicit pause, security lock, thermal pause, and
+    /// privacy clear remove it.
     ///
     /// - SeeAlso: ``noteDeviceClockStatus()``, ``shouldClearDeviceClockStatus(reasonKey:visualState:)``,
-    ///   ``DirectStreamingPlayer/listeningStatusKey(permanentlyInvalid:deviceClockDisagreesWithSignature:)``
+    ///   ``DirectStreamingPlayer/listeningStatusKey(permanentlyInvalid:deviceClockDisagreesWithSignature:)``,
+    ///   ``DirectStreamingPlayer/certificateRefusalListeningStatusKey(unpinnedLeafRefusedForLatchedTransitionLeniency:)``
     var showsDeviceClockStatus = false {
         didSet { recomputePresentation() }
     }

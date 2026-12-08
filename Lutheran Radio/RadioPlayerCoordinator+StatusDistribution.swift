@@ -653,6 +653,9 @@ extension RadioPlayerCoordinator {
             viewModel?.noteStationTerminalStatusReason(reasonKey)
             announceStationTerminalStatus(reasonKey: reasonKey)
         }
+        // DNS signature skew and the certificate grace-period refusal share this
+        // key. The grey `.userPaused` pill shows the word. This branch does not
+        // move chrome to `.securityLocked` or present the security-model alert.
         if reasonKey == "status_check_date_time" {
             viewModel?.noteDeviceClockStatus()
             if viewModel?.visualState == .userPaused,

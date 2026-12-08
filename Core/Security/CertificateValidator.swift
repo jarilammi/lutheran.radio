@@ -32,6 +32,11 @@ import Foundation
 /// - Enforces the certificate transition window with device/server time-skew protection
 ///   (see ``<doc:Security-Invariants>``). ``allowTransitionLeniency`` starts `true` and
 ///   latches `false` for the rest of the process; a later `Date` header must not turn it back on.
+///   ``transitionLeniencyLatchedOffByClockObservation`` records that latch.
+///   ``unpinnedLeafRefusedForLatchedTransitionLeniency`` is set only when the next
+///   in-window refusal of an unpinned leaf is that latch. The listening screen
+///   reuses `status_check_date_time` for that refusal. This is not
+///   ``SecurityModelValidator/deviceClockDisagreesWithSignature``.
 ///
 /// ## Concurrency
 /// The validator is an `actor`, making all state mutations (cache, leniency flag) isolated.
@@ -57,6 +62,53 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
     /// or the device clock is inside the window while the server clock is not.
     /// Nothing sets it back to `true`. Invariant 4 in ``<doc:Security-Invariants>``.
     var allowTransitionLeniency: Bool = true
+
+    /// Process-lifetime record that a clock observation latched transition leniency off.
+    ///
+    /// Set in the same turn as ``allowTransitionLeniency`` becomes `false`.
+    /// Both latch reasons count: skew greater than
+    /// ``SecurityConfiguration/maxAllowedTimeSkew``, and the device clock inside
+    /// the transition window while the server `Date` is outside. A later in-skew
+    /// `Date` does not clear this and does not turn leniency back on.
+    ///
+    /// This is not ``SecurityModelValidator/deviceClockDisagreesWithSignature``.
+    /// The listening-screen word is chosen from
+    /// ``unpinnedLeafRefusedForLatchedTransitionLeniency``, which is the next
+    /// refusal of an unpinned leaf, not this record by itself.
+    ///
+    /// - SeeAlso: ``noteServerDateForTransitionLeniency(serverDate:)``,
+    ///   ``unpinnedLeafRefusedForLatchedTransitionLeniency``,
+    ///   ``<doc:Security-Invariants>`` Invariant 4
+    private(set) var transitionLeniencyLatchedOffByClockObservation = false
+
+    /// Whether the latest trust evaluation refused an unpinned leaf for the clock latch.
+    ///
+    /// `true` only when ``validateServerTrust(_:)`` is inside
+    /// ``SecurityConfiguration/transitionWindowStart``…
+    /// ``SecurityConfiguration/transitionWindowEnd``, system trust already
+    /// accepted the leaf, the leaf digest is not on
+    /// ``SecurityConfiguration/pinnedFingerprintDigests``, and
+    /// ``transitionLeniencyLatchedOffByClockObservation`` is set so
+    /// ``allowTransitionLeniency`` is off. That is the branch where the unpinned
+    /// leaf would have used transition leniency.
+    ///
+    /// ``validateStreamingServerTrust(_:host:)`` checks
+    /// ``SecurityConfiguration/pinnedMediaLeafSPKISHA256Base64`` before that
+    /// branch. An SPKI miss, a system-trust failure (including not-yet-valid or
+    /// expired), a pin miss outside the window, and a pinned leaf leave this
+    /// `false`. A pinned leaf is still accepted after the latch.
+    ///
+    /// Cleared at the start of each trust evaluation. The caller reads it with
+    /// that call's `false` result, before another validation runs. The HEAD that
+    /// first observes the skewed `Date` still returns the challenge result it
+    /// already accepted; this fact belongs to the next refusal.
+    ///
+    /// The listening screen reuses `status_check_date_time`. The handshake stays
+    /// rejected. Home-screen widgets and Live Activities do not read that key.
+    ///
+    /// - SeeAlso: ``transitionLeniencyLatchedOffByClockObservation``,
+    ///   ``validateServerTrust(_:)``, ``<doc:Security-Invariants>`` Invariant 4
+    public private(set) var unpinnedLeafRefusedForLatchedTransitionLeniency = false
     
     /// Timestamp of the last **pin-match** cache entry (or of a hard failure).
     ///
@@ -170,15 +222,27 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
     /// ``SecurityConfiguration/isInTransitionWindow(at:)``. The method is safe to call
     /// from any context; all state access is actor-isolated.
     ///
+    /// When the device clock is inside the transition window, system trust has
+    /// accepted the leaf, the digest is not pinned, and
+    /// ``transitionLeniencyLatchedOffByClockObservation`` is set, the leaf is
+    /// rejected and ``unpinnedLeafRefusedForLatchedTransitionLeniency`` is set
+    /// for that `false` result. A pinned leaf stays accepted. The media SPKI
+    /// check is ``validateStreamingServerTrust(_:host:)``, which returns before
+    /// this method on a miss.
+    ///
     /// - Parameter serverTrust: The `SecTrust` from an `NSURLAuthenticationMethodServerTrust` challenge.
     /// - Returns: `true` if the server should be trusted, `false` if the connection must be rejected.
     ///
     /// - SeeAlso: ``validateCertificateChain(serverTrust:)``, ``validateServerCertificate(for:)``,
-    ///   ``<doc:Security-Invariants>`` Invariant 3, ``SecurityConfiguration/certificateValidationCacheDuration``
+    ///   ``unpinnedLeafRefusedForLatchedTransitionLeniency``,
+    ///   ``<doc:Security-Invariants>`` Invariant 3 and 4, ``SecurityConfiguration/certificateValidationCacheDuration``
     public func validateServerTrust(_ serverTrust: SecTrust) async -> Bool {
         #if DEBUG
         _test_lastChallengeServedFromPinCache = false
         #endif
+        // The caller reads the refusal fact with this call's result. A previous
+        // refusal must not survive a pin hit, a trust failure, or a different leaf.
+        unpinnedLeafRefusedForLatchedTransitionLeniency = false
         // `currentDate` is the device clock for this actor (production: `Date()`).
         // A negative age means the cached instant is ahead of that clock; reusing it
         // would stretch the 10-minute pin cache until the clock catches up.
@@ -232,6 +296,13 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
                       "Leniency: \(allowTransitionLeniency ? "allowed (ATS fallback)" : "disabled")")
                 #endif
                 isValid = allowTransitionLeniency
+                // System trust already succeeded. The digest is not pinned.
+                // The media SPKI, when this call came from
+                // validateStreamingServerTrust, already matched. The handshake
+                // stays rejected. The listening screen reads the fact below.
+                if !isValid && transitionLeniencyLatchedOffByClockObservation {
+                    unpinnedLeafRefusedForLatchedTransitionLeniency = true
+                }
             } else {
                 isValid = true
             }
@@ -287,8 +358,16 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
     ///     trust object of a path that still owns it for the whole call.
     ///   - host: TLS peer name. The SSL policy is bound to this name.
     /// - Returns: `true` when the SPKI pin matches and ``validateServerTrust(_:)`` accepts the leaf.
-    /// - SeeAlso: ``validateServerTrust(_:)``, ``<doc:Security-Invariants>`` Invariant 2 and 3
+    ///
+    /// An SPKI miss clears ``unpinnedLeafRefusedForLatchedTransitionLeniency``
+    /// and returns before the leaf pin. That refusal is not the grace-period
+    /// clock word.
+    ///
+    /// - SeeAlso: ``validateServerTrust(_:)``, ``unpinnedLeafRefusedForLatchedTransitionLeniency``,
+    ///   ``<doc:Security-Invariants>`` Invariant 2, 3, and 4
     public func validateStreamingServerTrust(_ serverTrust: SecTrust, host: String) async -> Bool {
+        // An SPKI miss must not inherit a previous grace-period refusal.
+        unpinnedLeafRefusedForLatchedTransitionLeniency = false
         let policy = SecPolicyCreateSSL(true, host as CFString)
         // SAFETY: SecTrustSetPolicies replaces the policy set on this trust object
         // before evaluation. The verified-address caller passes a private copy.
@@ -318,6 +397,10 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
     /// When the response carries an HTTP `Date` header, that instant is applied to the
     /// one-way leniency latch. The returned bool is the challenge outcome. A latched-off
     /// flag does not by itself reject a leaf that matched ``pinnedFingerprintDigests``.
+    /// The `Date` that latches leniency off does not change that outcome.
+    /// ``unpinnedLeafRefusedForLatchedTransitionLeniency`` is the next refusal of
+    /// an unpinned leaf, read with a `false` return before another validation runs.
+    /// A failure that never presents a trust object leaves that fact `false`.
     ///
     /// - Parameter url: The HTTPS URL of the audio stream (must use HTTPS).
     /// - Returns: `true` if the server certificate is acceptable under current policy.
@@ -326,6 +409,10 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
     ///   ``SecurityConfiguration/applySecureNetworkingRequirements(to:)``,
     ///   ``SecurityConfiguration/certificateValidationCacheDuration``
     public func validateServerCertificate(for url: URL) async -> Bool {
+        // A transport failure before any challenge must not reuse the previous
+        // grace-period refusal. The challenge handler sets the fact again when
+        // this request's leaf is the latched unpinned refusal.
+        unpinnedLeafRefusedForLatchedTransitionLeniency = false
         // Apple 2026 non-main delegate queue (utility QoS + serial for strict concurrency)
         // This is the exact pattern used in Music/Podcasts 2026 betas for async delegates.
         let delegateQueue = OperationQueue()
@@ -417,16 +504,24 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
     ///
     /// Leniency starts enabled. Skew above ``SecurityConfiguration/maxAllowedTimeSkew``,
     /// or a device clock inside the transition window while the server clock is
-    /// outside, sets ``allowTransitionLeniency`` to `false`. Later observations
-    /// never set it back to `true` (Invariant 4).
+    /// outside, sets ``allowTransitionLeniency`` to `false` and
+    /// ``transitionLeniencyLatchedOffByClockObservation`` to `true`. Later
+    /// observations never set leniency back to `true` and never clear that
+    /// record (Invariant 4). This method does not set
+    /// ``unpinnedLeafRefusedForLatchedTransitionLeniency``: the challenge result
+    /// already accepted is unchanged. The next unpinned refusal inside the
+    /// window records that fact.
     ///
     /// The device instant is ``currentDate``, not a second `Date()` call, so the
     /// skew comparison and ``SecurityConfiguration/isInTransitionWindow(at:)``
     /// share one clock.
     ///
+    /// This does not set ``SecurityModelValidator/deviceClockDisagreesWithSignature``.
+    ///
     /// - Parameter serverDate: Parsed HTTP `Date` header.
     /// - Returns: `allowTransitionLeniency` after this observation.
-    /// - SeeAlso: ``<doc:Security-Invariants>`` Invariant 4, ``validateServerCertificate(for:)``
+    /// - SeeAlso: ``transitionLeniencyLatchedOffByClockObservation``,
+    ///   ``<doc:Security-Invariants>`` Invariant 4, ``validateServerCertificate(for:)``
     func noteServerDateForTransitionLeniency(serverDate: Date) -> Bool {
         guard allowTransitionLeniency else { return false }
         
@@ -438,6 +533,7 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
             print("[CertificateValidator] Device time manipulation suspected (diff: \(skew)s)...")
             #endif
             allowTransitionLeniency = false
+            transitionLeniencyLatchedOffByClockObservation = true
             return false
         }
         
@@ -449,6 +545,7 @@ public actor CertificateValidator: NSObject, URLSessionTaskDelegate {
                   "(device in window, server not) → disabling leniency")
             #endif
             allowTransitionLeniency = false
+            transitionLeniencyLatchedOffByClockObservation = true
         }
         return allowTransitionLeniency
     }

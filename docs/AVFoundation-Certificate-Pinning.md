@@ -55,16 +55,17 @@ Authoritative dates: `SecurityConfiguration.transitionWindowStart` / `transition
 - End aligns with live `*.siikkari.net` leaf `notAfter` on `livestream.siikkari.net`; start is a deliberate calendar lead-in.
 - The instants are Gregorian GMT. They are not derived from `Calendar.current`.
 - During the window, if the runtime pin list rejects the leaf, the validator may still trust ATS evaluation **only when** `allowTransitionLeniency` remains true **and** device vs HTTP `Date` skew is ≤ 5 minutes (`maxAllowedTimeSkew`).
-- Any detected time manipulation or window mismatch permanently disables leniency for the remainder of the process. A later in-skew `Date` header does not turn the latch back on.
+- Any detected time manipulation or window mismatch permanently disables leniency for the remainder of the process. A later in-skew `Date` header does not turn the latch back on and does not clear the record of that clock observation. Both reasons count: skew greater than five minutes, and the device clock inside the window while the server `Date` is outside.
+- The HEAD that first observes that `Date` still returns the challenge result it already accepted. The next refusal of an unpinned leaf inside the window, after system trust and the media SPKI match, shows the existing listening-screen word `status_check_date_time`. The handshake stays rejected. A pinned leaf still plays. System trust failure, an SPKI miss, and a pin miss outside the window stay `status_security_failed`. Home-screen widgets and Live Activities do not read that key. This is not the DNS-signature clock flag.
 - A leniency accept is not a 10-minute pin-cache hit. The next challenge re-checks the leaf.
-- Outside the window, fingerprint mismatches are hard failures regardless of ATS.
+- Outside the window, fingerprint mismatches are hard failures regardless of ATS. That failure does not use the clock word.
 
 Review and update the window on each leaf rotation via app release.
 
 ## Stream control
 
 - Initial runtime validation runs before playback.
-- Periodic HEAD checks reuse `certificateValidationCacheDuration`. Outside the transition window, a pin failure stops the stream and notifies via `onStatusChange`. Transient connection issues (server reboot, DNSSEC name-resolution failure) remain classified as non-security errors with recovery / alternate-server fallback.
+- Periodic HEAD checks reuse `certificateValidationCacheDuration`. A failed HEAD still stops the stream. Inside the window, the latched unpinned-leaf refusal notifies with `status_check_date_time`. Every other certificate refusal, including a pin failure outside the window, notifies with `status_security_failed`. Transient connection issues (server reboot, DNSSEC name-resolution failure) remain classified as non-security errors with recovery / alternate-server fallback.
 - Streaming hosts use `preferredStreamingDomainSuffixes` (`siikkari.net` only). Media apex and DNS TXT hosts (`securityModelDomains`) are independent lists.
 
 ## What this is not

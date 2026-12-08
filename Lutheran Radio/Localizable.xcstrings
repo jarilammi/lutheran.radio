@@ -31074,7 +31074,7 @@
       }
     },
     "status_check_date_time" : {
-      "comment" : "One short word. The phone clock is outside a DNS signature the server date still accepts.",
+      "comment" : "One short word. The phone clock is outside a DNS signature the server date still accepts, or an unpinned certificate was refused in the grace period after a clock observation turned transition leniency off.",
       "localizations" : {
         "af" : {
           "stringUnit" : {

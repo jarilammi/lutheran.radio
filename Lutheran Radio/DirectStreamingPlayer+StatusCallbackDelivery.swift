@@ -163,16 +163,23 @@ extension DirectStreamingPlayer {
     /// Listening-screen status key after a security-model validation result.
     ///
     /// Permanent rejection stays `status_security_failed`. A transient failure
-    /// with the device-clock flag uses `status_check_date_time`. Every other
-    /// transient failure stays `status_no_internet`. Grey
-    /// ``PlayerVisualState/userPaused`` and the play intent are unchanged.
-    /// Home-widget and Live Activity presentation do not read this key.
+    /// with ``SecurityModelValidator/deviceClockDisagreesWithSignature`` uses
+    /// `status_check_date_time`. Every other transient failure stays
+    /// `status_no_internet`, including a DoH SPKI mismatch or a trust failure
+    /// that never returns a `Date`. Grey ``PlayerVisualState/userPaused`` and
+    /// the play intent are unchanged. Home-widget and Live Activity presentation
+    /// do not read this key.
+    ///
+    /// The same clock word is also the certificate grace-period refusal. That
+    /// path is ``certificateRefusalListeningStatusKey(unpinnedLeafRefusedForLatchedTransitionLeniency:)``
+    /// and does not set this DNS flag.
     ///
     /// - Parameters:
     ///   - permanentlyInvalid: ``SecurityValidationFacade/isPermanentlyInvalid()``.
     ///   - deviceClockDisagreesWithSignature: ``SecurityValidationFacade/deviceClockDisagreesWithSignature()``.
     /// - Returns: A `Localizable` status key. No new visual state.
-    /// - SeeAlso: ``SecurityValidationFacade``, ``PlayerViewModel/noteDeviceClockStatus()``,
+    /// - SeeAlso: ``certificateRefusalListeningStatusKey(unpinnedLeafRefusedForLatchedTransitionLeniency:)``,
+    ///   ``SecurityValidationFacade``, ``PlayerViewModel/noteDeviceClockStatus()``,
     ///   ``<doc:Security-Invariants>`` Invariant 1
     static func listeningStatusKey(
         permanentlyInvalid: Bool,
@@ -185,6 +192,38 @@ extension DirectStreamingPlayer {
             return "status_check_date_time"
         }
         return "status_no_internet"
+    }
+
+    /// Listening-screen status key after a certificate refusal.
+    ///
+    /// `status_check_date_time` only when ``CertificateValidator`` just refused
+    /// an unpinned leaf inside the transition window because a clock observation
+    /// had latched transition leniency off. Every other certificate refusal
+    /// stays `status_security_failed`: system trust failure, an SPKI miss, a
+    /// pin miss outside the window, and any refusal that is not that latch.
+    /// The handshake stays rejected. Grey ``PlayerVisualState/userPaused`` is
+    /// unchanged. This does not select ``PlayerVisualState/securityLocked`` or
+    /// ``PlaybackIntent/securityLocked``, and it does not present the
+    /// security-model alert or `status_ssl_transition`.
+    ///
+    /// This is not ``SecurityModelValidator/deviceClockDisagreesWithSignature``.
+    /// Home-widget and Live Activity presentation do not read this key.
+    ///
+    /// - Parameter unpinnedLeafRefusedForLatchedTransitionLeniency: Read from
+    ///   ``CertificateValidator/unpinnedLeafRefusedForLatchedTransitionLeniency``
+    ///   with that call's `false` result, before another validation runs.
+    /// - Returns: A `Localizable` status key. No new visual state.
+    /// - SeeAlso: ``listeningStatusKey(permanentlyInvalid:deviceClockDisagreesWithSignature:)``,
+    ///   ``CertificateValidator/unpinnedLeafRefusedForLatchedTransitionLeniency``,
+    ///   ``PlayerViewModel/noteDeviceClockStatus()``,
+    ///   ``<doc:Security-Invariants>`` Invariant 4
+    static func certificateRefusalListeningStatusKey(
+        unpinnedLeafRefusedForLatchedTransitionLeniency: Bool
+    ) -> String {
+        if unpinnedLeafRefusedForLatchedTransitionLeniency {
+            return "status_check_date_time"
+        }
+        return "status_security_failed"
     }
 
     @MainActor

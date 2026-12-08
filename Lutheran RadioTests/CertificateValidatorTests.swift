@@ -163,16 +163,24 @@ struct CertificateValidatorTests {
             serverDate: start.addingTimeInterval(-30)
         )
         #expect(mismatchLatched == false, "Device inside the window and server outside latches leniency off")
+        let mismatchRecorded = await mismatchValidator.transitionLeniencyLatchedOffByClockObservation
+        #expect(mismatchRecorded, "A window mismatch is a clock observation")
         let mismatchStaysOff = await mismatchValidator.noteServerDateForTransitionLeniency(serverDate: inside)
         #expect(mismatchStaysOff == false)
+        let mismatchRecordStays = await mismatchValidator.transitionLeniencyLatchedOffByClockObservation
+        #expect(mismatchRecordStays, "A later in-skew Date does not clear the clock observation")
 
         let skewValidator = CertificateValidator(currentDate: { inside })
         let skewLatched = await skewValidator.noteServerDateForTransitionLeniency(
             serverDate: inside.addingTimeInterval(301)
         )
         #expect(skewLatched == false)
+        let skewRecorded = await skewValidator.transitionLeniencyLatchedOffByClockObservation
+        #expect(skewRecorded, "Skew above five minutes is a clock observation")
         let skewStaysOff = await skewValidator.noteServerDateForTransitionLeniency(serverDate: inside)
         #expect(skewStaysOff == false)
+        let skewRecordStays = await skewValidator.transitionLeniencyLatchedOffByClockObservation
+        #expect(skewRecordStays, "A later in-skew Date does not clear the clock observation")
 
         let beforeWindow = start.addingTimeInterval(-3_600)
         let stillLenient = CertificateValidator(currentDate: { beforeWindow })
@@ -180,6 +188,152 @@ struct CertificateValidatorTests {
             serverDate: beforeWindow.addingTimeInterval(20)
         )
         #expect(allowed == true, "Skew inside 5 minutes and both clocks outside the window leaves the latch on")
+        let notRecorded = await stillLenient.transitionLeniencyLatchedOffByClockObservation
+        #expect(notRecorded == false)
+    }
+
+    /// Invariant 4: the HEAD that observes the skewed Date keeps the challenge
+    /// it already accepted. The next unpinned refusal inside the window records
+    /// the listening-screen fact. A pinned leaf still matches, and that success
+    /// clears the refusal fact without turning leniency back on.
+    @Test("Latched leniency records the next unpinned refusal inside the window")
+    func latchedLeniencyRecordsNextUnpinnedRefusal() async {
+        let inside = SecurityConfiguration.current.transitionWindowStart.addingTimeInterval(3_600)
+        let validator = CertificateValidator(currentDate: { inside })
+
+        let accepted = await validator.validateServerTrust(createUnpinnedSecTrust())
+        #expect(accepted == true, "Leniency still accepts the unpinned leaf before the latch")
+        let notYetARefusal = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(notYetARefusal == false)
+
+        let latched = await validator.noteServerDateForTransitionLeniency(
+            serverDate: inside.addingTimeInterval(301)
+        )
+        #expect(latched == false)
+        let recorded = await validator.transitionLeniencyLatchedOffByClockObservation
+        #expect(recorded)
+        let observationIsNotTheRefusal = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(observationIsNotTheRefusal == false, "The accepting challenge is not the Clock refusal")
+
+        let refused = await validator.validateServerTrust(createUnpinnedSecTrust())
+        #expect(refused == false)
+        let clockRefusal = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(clockRefusal)
+
+        let pinned = await validator.validateServerTrust(createMockSecTrust())
+        #expect(pinned == true, "A pinned leaf still plays after the latch drops")
+        let clearedByPin = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(clearedByPin == false)
+        let stillLatched = await validator.allowTransitionLeniency
+        #expect(stillLatched == false)
+        let recordStays = await validator.transitionLeniencyLatchedOffByClockObservation
+        #expect(recordStays)
+
+        let refusedAgain = await validator.validateServerTrust(createUnpinnedSecTrust())
+        #expect(refusedAgain == false)
+        let clockRefusalAgain = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(clockRefusalAgain)
+    }
+
+    /// Invariant 4: a device-in-window / server-outside latch is the same clock
+    /// record. The next unpinned leaf inside the window is the refusal fact.
+    @Test("Window mismatch latch refuses the next unpinned leaf")
+    func windowMismatchLatchRefusesNextUnpinnedLeaf() async {
+        let start = SecurityConfiguration.current.transitionWindowStart
+        let inside = start.addingTimeInterval(30)
+        let validator = CertificateValidator(currentDate: { inside })
+        let latched = await validator.noteServerDateForTransitionLeniency(
+            serverDate: start.addingTimeInterval(-30)
+        )
+        #expect(latched == false)
+        let recorded = await validator.transitionLeniencyLatchedOffByClockObservation
+        #expect(recorded)
+        let stays = await validator.noteServerDateForTransitionLeniency(serverDate: inside)
+        #expect(stays == false)
+        let refused = await validator.validateServerTrust(createUnpinnedSecTrust())
+        #expect(refused == false)
+        let clockRefusal = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(clockRefusal)
+    }
+
+    /// Invariant 4: outside the window an unpinned leaf is a hard failure even
+    /// after the clock observation. That refusal is not the listening-screen fact.
+    @Test("Pin miss outside the window is not the grace-period clock refusal")
+    func pinMissOutsideWindowIsNotClockRefusal() async {
+        let outsideDates = [
+            SecurityConfiguration.current.transitionWindowStart.addingTimeInterval(-86_400),
+            SecurityConfiguration.current.transitionWindowEnd.addingTimeInterval(86_400)
+        ]
+        for deviceDate in outsideDates {
+            let validator = CertificateValidator(currentDate: { deviceDate })
+            let latched = await validator.noteServerDateForTransitionLeniency(
+                serverDate: deviceDate.addingTimeInterval(301)
+            )
+            #expect(latched == false)
+            let recorded = await validator.transitionLeniencyLatchedOffByClockObservation
+            #expect(recorded)
+            let refused = await validator.validateServerTrust(createUnpinnedSecTrust())
+            #expect(refused == false)
+            let clockRefusal = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+            #expect(clockRefusal == false)
+        }
+    }
+
+    /// Invariant 4: an SPKI miss returns before the leaf branch, so it does not
+    /// set the grace-period refusal even when the clock latch is already off.
+    /// A pinned leaf on the media host still matches.
+    @Test("SPKI miss is not the grace-period clock refusal")
+    func spkiMissIsNotClockRefusal() async {
+        let inside = SecurityConfiguration.current.transitionWindowStart.addingTimeInterval(3_600)
+        let validator = CertificateValidator(currentDate: { inside })
+        let latched = await validator.noteServerDateForTransitionLeniency(
+            serverDate: inside.addingTimeInterval(301)
+        )
+        #expect(latched == false)
+
+        let spkiMiss = await validator.validateStreamingServerTrust(
+            createUnpinnedSecTrust(),
+            host: "livestream.siikkari.net"
+        )
+        #expect(spkiMiss == false)
+        let notClock = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(notClock == false)
+
+        let pinned = await validator.validateStreamingServerTrust(
+            createMockSecTrust(),
+            host: "livestream.siikkari.net"
+        )
+        #expect(pinned == true, "A pinned leaf still plays after the latch drops")
+        let stillNotClock = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(stillNotClock == false)
+    }
+
+    /// Invariant 4: not-yet-valid and expired leaves fail system trust. They do
+    /// not use the grace-period refusal, even inside the window after the latch.
+    @Test("System trust date failure is not the grace-period clock refusal")
+    func systemTrustDateFailureIsNotClockRefusal() async {
+        let inside = SecurityConfiguration.current.transitionWindowStart.addingTimeInterval(3_600)
+        let validator = CertificateValidator(currentDate: { inside })
+        let latched = await validator.noteServerDateForTransitionLeniency(
+            serverDate: inside.addingTimeInterval(301)
+        )
+        #expect(latched == false)
+
+        let notYetValid = Date(timeIntervalSince1970: 1_546_300_800)
+        let beforeValidity = await validator.validateServerTrust(
+            createUnpinnedSecTrust(verifyDate: notYetValid)
+        )
+        #expect(beforeValidity == false)
+        let notClockBefore = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(notClockBefore == false)
+
+        let expired = Date(timeIntervalSince1970: 2_145_916_800)
+        let afterValidity = await validator.validateServerTrust(
+            createUnpinnedSecTrust(verifyDate: expired)
+        )
+        #expect(afterValidity == false)
+        let notClockAfter = await validator.unpinnedLeafRefusedForLatchedTransitionLeniency
+        #expect(notClockAfter == false)
     }
     
     // MARK: - Helpers
@@ -217,7 +371,11 @@ struct CertificateValidatorTests {
     /// certificate as a trust anchor. Validity is 2020-01-01 through 2036-01-01 GMT
     /// so the system clock, not the transition window, is what the trust evaluation sees.
     /// ``StreamingSessionDelegateTests`` reuses this fixture and does not open a stream.
-    func createUnpinnedSecTrust() -> SecTrust {
+    /// - Parameters:
+    ///   - verifyDate: Optional instant for ``SecTrustSetVerifyDate``. Used to
+    ///     force a not-yet-valid or expired system-trust failure without moving
+    ///     the validator's device clock out of the transition window.
+    func createUnpinnedSecTrust(verifyDate: Date? = nil) -> SecTrust {
         let unpinnedDERHex = "308201573081ffa003020102021412b1fc2cbbb59f804f114f22940b299505a0ce3b300a06082a8648ce3d040302301b3119301706035504030c10756e70696e6e65642e6578616d706c65301e170d3230303130313030303030305a170d3336303130313030303030305a301b3119301706035504030c10756e70696e6e65642e6578616d706c653059301306072a8648ce3d020106082a8648ce3d03010703420004f412bb1f6ced16551cc21240b88b96694a7ab0f15c81307a95535f0b2e912121a6a049cc120df6ab1872a7006968f8683819cc66fdef483c72ced1290f91931ca321301f301d0603551d0e041604141b7d4bc13886be706bbd1a6a4d22a0056acc13f6300a06082a8648ce3d040302034700304402207bdac94c3923bdd5c44ab314455022b4b6ecf080e9607b1833ea9a4823f39b50022056280733f1df43c126f2d3baa9409f42dede3910cb846a13b4e95912ea6acab8"
         guard let der = Data(hexString: unpinnedDERHex) else {
             fatalError("Invalid unpinned DER data in test helper")
@@ -232,6 +390,9 @@ struct CertificateValidatorTests {
             fatalError("Failed to create unpinned SecTrust: \(status)")
         }
         SecTrustSetAnchorCertificates(mockTrust, [cert] as CFArray)
+        if let verifyDate {
+            SecTrustSetVerifyDate(mockTrust, verifyDate as CFDate)
+        }
         return mockTrust
     }
 }

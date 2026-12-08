@@ -32,6 +32,12 @@
 //  - Cadence must read ``SecurityConfiguration/certificateValidationCacheDuration`` —
 //    never hard-code 600, never reuse ``modelCacheDuration`` (DNS TXT 1-hour cache).
 //  - Never bypass Core pins, SPKI ATS, or DNS TXT validation from this domain.
+//  - A failed HEAD still calls ``stop()``. The listening-screen word is
+//    `status_check_date_time` only when ``CertificateValidator`` just refused an
+//    unpinned leaf inside the transition window because a clock observation
+//    latched leniency off. Every other certificate refusal stays
+//    `status_security_failed`. That word does not move chrome to
+//    ``PlayerVisualState/securityLocked``.
 //
 //  Process invariants:
 //  - Playback continues optimistically while a background validation Task runs; only
@@ -88,9 +94,17 @@ extension DirectStreamingPlayer {
 
                 guard !isValid else { return }
 
+                // Read with this false result, before stop() or another validation.
+                // The HEAD that first observed the skewed Date already returned the
+                // challenge it accepted. This word is the next unpinned refusal.
+                let clockRefusal = await CertificateValidator.shared.unpinnedLeafRefusedForLatchedTransitionLeniency
+                let reasonKey = Self.certificateRefusalListeningStatusKey(
+                    unpinnedLeafRefusedForLatchedTransitionLeniency: clockRefusal
+                )
+
                 await MainActor.run {
                     self.stop()
-                    self.safeOnStatusChange(isPlaying: false, reasonKey: "status_security_failed")
+                    self.safeOnStatusChange(isPlaying: false, reasonKey: reasonKey)
                 }
 
                 #if DEBUG

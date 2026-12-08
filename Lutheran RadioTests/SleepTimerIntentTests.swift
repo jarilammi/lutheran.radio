@@ -247,6 +247,10 @@ final class SleepTimerIntentTests: XCTestCase {
     /// Sleep-timer intent chrome must not add, remove, or edit a catalog key.
     /// The station capacity words are already in that catalog, so they are not
     /// an allowed working-tree addition.
+    ///
+    /// `status_check_date_time` may widen its extraction comment so it covers
+    /// both the DNS-signature case and the certificate grace-period case.
+    /// Its translated values stay equal to HEAD. No new key.
     func testLocalizableCatalogMatchesHEAD() throws {
         let working = try loadLocalizableCatalog()
         let head = try HeadStringCatalog.strings(
@@ -260,11 +264,38 @@ final class SleepTimerIntentTests: XCTestCase {
         XCTAssertTrue(removed.isEmpty, "Localizable.xcstrings removed keys: \(removed)")
         var edited: [String] = []
         for key in head.keys.sorted() {
+            if key == "status_check_date_time" {
+                try assertClockStatusCommentWidenedWithoutNewTranslations(
+                    working: workingStrings[key],
+                    head: head[key]
+                )
+                continue
+            }
             if !jsonObjectsEqual(workingStrings[key], head[key]) {
                 edited.append(key)
             }
         }
         XCTAssertTrue(edited.isEmpty, "Localizable.xcstrings edited keys: \(edited)")
+    }
+
+    /// The Clock word keeps every HEAD translation. Only the comment may grow.
+    private func assertClockStatusCommentWidenedWithoutNewTranslations(
+        working: Any?,
+        head: Any?
+    ) throws {
+        let workingObject = try XCTUnwrap(working as? [String: Any])
+        let headObject = try XCTUnwrap(head as? [String: Any])
+        let workingLocals = try XCTUnwrap(workingObject["localizations"] as? [String: Any])
+        let headLocals = try XCTUnwrap(headObject["localizations"] as? [String: Any])
+        XCTAssertEqual(workingLocals.count, 62, "status_check_date_time must keep 62 translations")
+        XCTAssertTrue(
+            jsonObjectsEqual(workingLocals, headLocals),
+            "status_check_date_time translations must stay equal to HEAD"
+        )
+        XCTAssertEqual(
+            workingObject["comment"] as? String,
+            "One short word. The phone clock is outside a DNS signature the server date still accepts, or an unpinned certificate was refused in the grace period after a clock observation turned transition leniency off."
+        )
     }
 
     private func repoRoot() -> URL {

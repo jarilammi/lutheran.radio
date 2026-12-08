@@ -707,7 +707,14 @@ extension DirectStreamingPlayer {
                 #if DEBUG
                 print("[DirectStreamingPlayer] [Loading Error] SSL/Certificate error detected")
                 #endif
-                safeOnStatusChange(isPlaying: false, reasonKey: "status_security_failed")
+                // Clock only when this refusal is the latched unpinned leaf inside
+                // the transition window. Other certificate failures stay
+                // status_security_failed. stop() below still runs.
+                let clockRefusal = await CertificateValidator.shared.unpinnedLeafRefusedForLatchedTransitionLeniency
+                let reasonKey = Self.certificateRefusalListeningStatusKey(
+                    unpinnedLeafRefusedForLatchedTransitionLeniency: clockRefusal
+                )
+                safeOnStatusChange(isPlaying: false, reasonKey: reasonKey)
                 
             case .cannotFindHost, .dnsLookupFailed:
                 #if DEBUG
