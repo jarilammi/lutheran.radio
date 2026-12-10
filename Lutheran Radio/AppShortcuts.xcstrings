@@ -237,6 +237,12 @@
             "value" : "Паузирај ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -614,6 +620,12 @@
             "value" : "Пушти ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mainkan ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -989,6 +1001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти ${applicationName} на јазикот ${language}"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mainkan ${applicationName} dalam bahasa ${language}"
           }
         },
         "nb" : {
@@ -1403,6 +1421,12 @@
             "value" : "Започни ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulakan ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1780,6 +1804,12 @@
             "value" : "Запри ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hentikan ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2155,6 +2185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Префрли ${applicationName} на јазикот ${language}"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar ${applicationName} kepada bahasa ${language}"
           }
         },
         "nb" : {

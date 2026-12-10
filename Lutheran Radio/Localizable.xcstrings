@@ -201,6 +201,12 @@
             "value" : "%1$@ %2$@"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1004,6 +1010,18 @@
             }
           }
         },
+        "ms" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bahasa"
+                }
+              }
+            }
+          }
+        },
         "nb" : {
           "variations" : {
             "plural" : {
@@ -1776,6 +1794,12 @@
             "value" : "Допрете двапати за да изберете уред за аудиоизлез"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketik dua kali untuk memilih peranti keluaran audio"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2150,6 +2174,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прикажува информации за тековната радиопрограма"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memaparkan maklumat tentang program radio semasa"
           }
         },
         "nb" : {
@@ -2528,6 +2558,12 @@
             "value" : "Ја пушта или ја паузира репродукцијата на радиопреносот"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memainkan atau menjeda strim radio"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2902,6 +2938,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Изберете по колку време ќе запре репродукцијата"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih berapa lama sehingga main balik berhenti"
           }
         },
         "nb" : {
@@ -3280,6 +3322,12 @@
             "value" : "Ја прилагодува јачината на звукот на репродукцијата"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melaraskan kelantangan main balik"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3651,6 +3699,12 @@
           }
         },
         "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "ms" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -4033,6 +4087,12 @@
             "value" : "Лого на Lutheran Radio"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logo Lutheran Radio"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4407,6 +4467,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пауза"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda"
           }
         },
         "nb" : {
@@ -4786,6 +4852,12 @@
             "value" : "Фотографија од %@"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto bagi %@"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5160,6 +5232,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main"
           }
         },
         "nb" : {
@@ -5538,6 +5616,12 @@
             "value" : "Тајмер за спиење"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemasa tidur"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5912,6 +5996,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Јачина на звук"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelantangan"
           }
         },
         "nb" : {
@@ -6717,6 +6807,18 @@
             }
           }
         },
+        "ms" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld peratus"
+                }
+              }
+            }
+          }
+        },
         "nb" : {
           "variations" : {
             "plural" : {
@@ -7489,6 +7591,12 @@
             "value" : "Продолжи"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teruskan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7863,6 +7971,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Повтори"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuba lagi"
           }
         },
         "nb" : {
@@ -8241,6 +8355,12 @@
             "value" : "Дозволи за оваа сесија"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benarkan untuk sesi ini"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8615,6 +8735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Секогаш дозволи"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentiasa benarkan"
           }
         },
         "nb" : {
@@ -8993,6 +9119,12 @@
             "value" : "Не сега"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bukan sekarang"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9367,6 +9499,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Исчисти"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosongkan"
           }
         },
         "nb" : {
@@ -9745,6 +9883,12 @@
             "value" : "Исчистено"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikosongkan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10119,6 +10263,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ова ќе ја запре репродукцијата, ќе ги отстрани податоците за Widget и Live Activity и ќе ја исчисти неодамнешната состојба на слушање од овој уред. Дејството не може да се поништи."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini akan menghentikan main balik, memadam data Widget dan Live Activity, serta mengosongkan keadaan mendengar terbaru daripada peranti ini. Tindakan ini tidak boleh dibuat asal."
           }
         },
         "nb" : {
@@ -10497,6 +10647,12 @@
             "value" : "Исчисти ја локалната состојба на репродукција"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosongkan keadaan main balik setempat"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10871,6 +11027,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конфигурација за Widget на Lutheran Radio."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurasi untuk Widget Lutheran Radio."
           }
         },
         "nb" : {
@@ -11250,6 +11412,12 @@
             "value" : "Грешка во врската"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ralat sambungan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11625,6 +11793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Управувајте со репродукцијата на Lutheran Radio и видете ја тековната станица."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kawal main balik Lutheran Radio dan lihat stesen semasa."
           }
         },
         "nb" : {
@@ -12003,6 +12177,12 @@
             "value" : "Управувајте со репродукцијата и префрлајте меѓу јазичните преноси."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kawal main balik dan tukar antara strim bahasa."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12379,6 +12559,12 @@
             "value" : "Станицата е полна со луѓе што сега слушаат заедно. За неколку минути ќе има место за вас."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesen ini penuh dengan orang yang mendengar bersama-sama pada masa ini. Akan ada tempat untuk anda dalam beberapa minit."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12753,6 +12939,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Станицата е полна"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesen penuh"
           }
         },
         "nb" : {
@@ -13132,6 +13324,12 @@
             "value" : "Намали ја јачината на звукот"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurangkan kelantangan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13509,6 +13707,12 @@
             "value" : "Зголеми ја јачината на звукот"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tingkatkan kelantangan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13883,6 +14087,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Се репродуцира"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang dimainkan"
           }
         },
         "nb" : {
@@ -14262,6 +14472,12 @@
             "value" : "Јазик"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14636,6 +14852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Јазичен код"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod bahasa"
           }
         },
         "nb" : {
@@ -15015,6 +15237,12 @@
             "value" : "Англиски"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inggeris"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15390,6 +15618,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Естонски"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estonia"
           }
         },
         "nb" : {
@@ -15769,6 +16003,12 @@
             "value" : "Фински"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finland"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16144,6 +16384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Германски"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jerman"
           }
         },
         "nb" : {
@@ -16523,6 +16769,12 @@
             "value" : "Шведски"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sweden"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16898,6 +17150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Пренос во живо"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Strim langsung"
           }
         },
         "nb" : {
@@ -17277,6 +17535,12 @@
             "value" : "Само локално"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setempat sahaja"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17649,6 +17913,12 @@
           }
         },
         "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
+        "ms" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio"
@@ -18031,6 +18301,12 @@
             "value" : "Следен јазик"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa seterusnya"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18406,6 +18682,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти/Пауза"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main/Jeda"
           }
         },
         "nb" : {
@@ -18785,6 +19067,12 @@
             "value" : "Репродукција"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main balik"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19160,6 +19448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Претходен јазик"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa sebelumnya"
           }
         },
         "nb" : {
@@ -19538,6 +19832,12 @@
             "value" : "Апликацијата користи мобилни податоци, што може да предизвика трошоци во зависност од вашиот пакет за податоци."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi ini menggunakan data mudah alih dan bayaran mungkin dikenakan bergantung pada pelan data anda."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19912,6 +20212,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Користење мобилни податоци"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penggunaan data mudah alih"
           }
         },
         "nb" : {
@@ -20290,6 +20596,12 @@
             "value" : "Нема информации за нумерата"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiada maklumat lagu"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20666,6 +20978,12 @@
             "value" : "Сега се репродуцира"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kini dimainkan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21037,6 +21355,12 @@
           }
         },
         "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "ms" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -21419,6 +21743,12 @@
             "value" : "Прво отворете ја апликацијата"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka aplikasi dahulu"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21795,6 +22125,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Паузирај Lutheran Radio"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda Lutheran Radio"
           }
         },
         "nb" : {
@@ -22174,6 +22510,12 @@
             "value" : "Паузирај ја репродукцијата на Lutheran Radio."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda main balik Lutheran Radio."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22548,6 +22890,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main"
           }
         },
         "nb" : {
@@ -22927,6 +23275,12 @@
             "value" : "Пушти Lutheran Radio"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main Lutheran Radio"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23301,6 +23655,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти или паузирај Lutheran Radio."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main atau jeda Lutheran Radio."
           }
         },
         "nb" : {
@@ -23680,6 +24040,12 @@
             "value" : "Пушти или продолжи Lutheran Radio."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main atau sambung semula Lutheran Radio."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24054,6 +24420,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оваа станица моментално не се испраќа од серверот. Обидете се повторно подоцна."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesen ini tidak dihantar daripada pelayan buat masa ini. Sila cuba lagi kemudian."
           }
         },
         "nb" : {
@@ -24432,6 +24804,12 @@
             "value" : "Станицата не е достапна"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesen tidak tersedia"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24806,6 +25184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Репродукцијата не може да започне поради неуспешна безбедносна проверка. Проверете ја интернет-врската и уверете се дека апликацијата е ажурирана. Ако проблемот продолжи, рестартирајте ја апликацијата и обидете се повторно."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat memulakan main balik kerana pengesahan keselamatan gagal. Sila periksa sambungan internet anda dan pastikan aplikasi ini terkini. Jika masalah berterusan, mulakan semula aplikasi dan cuba lagi."
           }
         },
         "nb" : {
@@ -25184,6 +25568,12 @@
             "value" : "Неуспешна безбедносна проверка"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengesahan keselamatan gagal"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25559,6 +25949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Изберете %@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih %@"
           }
         },
         "nb" : {
@@ -26364,6 +26760,18 @@
             }
           }
         },
+        "ms" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Berbaki %lld minit"
+                }
+              }
+            }
+          }
+        },
         "nb" : {
           "variations" : {
             "plural" : {
@@ -27136,6 +27544,12 @@
             "value" : "Откажи го тајмерот"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batal pemasa"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27510,6 +27924,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 минути"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minit"
           }
         },
         "nb" : {
@@ -27888,6 +28308,12 @@
             "value" : "30 минути"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 minit"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28262,6 +28688,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "45 минути"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "45 minit"
           }
         },
         "nb" : {
@@ -28640,6 +29072,12 @@
             "value" : "60 минути"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 minit"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29014,6 +29452,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тајмер за спиење"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemasa tidur"
           }
         },
         "nb" : {
@@ -29392,6 +29836,12 @@
             "value" : "Серверите за пренос ги обновија своите SSL сертификати. Апликацијата работи во режим на компатибилност. Ажурирајте на најновата верзија штом биде достапна, за оптимална безбедност."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pelayan strim telah memperbaharui sijil SSL mereka. Aplikasi sedang berjalan dalam mod keserasian. Sila kemas kini kepada versi terkini apabila tersedia untuk keselamatan yang optimum."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29766,6 +30216,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сертификатот е ажуриран"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sijil dikemas kini"
           }
         },
         "nb" : {
@@ -30145,6 +30601,12 @@
             "value" : "Започни или продолжи ја репродукцијата на Lutheran Radio."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulakan atau sambung semula main balik Lutheran Radio."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30521,6 +30983,12 @@
             "value" : "Започни или запри ја репродукцијата на Lutheran Radio."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulakan atau hentikan main balik Lutheran Radio."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30895,6 +31363,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бафер"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penimbal"
           }
         },
         "nb" : {
@@ -31274,6 +31748,12 @@
             "value" : "Часовник"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jam"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31648,6 +32128,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поврзи"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung"
           }
         },
         "nb" : {
@@ -32026,6 +32512,12 @@
             "value" : "Полно"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penuh"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32400,6 +32892,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Неуспешно"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal"
           }
         },
         "nb" : {
@@ -32778,6 +33276,12 @@
             "value" : "Офлајн"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luar talian"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33152,6 +33656,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пауза"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda"
           }
         },
         "nb" : {
@@ -33531,6 +34041,12 @@
             "value" : "Паузирано – Активен повик"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijeda – Panggilan aktif"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33906,6 +34422,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Репродукцијата не успеа: %@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main balik gagal: %@"
           }
         },
         "nb" : {
@@ -34285,6 +34807,12 @@
             "value" : "Пушти"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34659,6 +35187,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нема"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiada"
           }
         },
         "nb" : {
@@ -35037,6 +35571,12 @@
             "value" : "Безбедност"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keselamatan"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35411,6 +35951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSL сертификатот е обновен - ажурирајте ја апликацијата наскоро"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sijil SSL diperbaharui - kemas kini aplikasi tidak lama lagi"
           }
         },
         "nb" : {
@@ -35789,6 +36335,12 @@
             "value" : "Запрено"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36163,6 +36715,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Исклучено"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mati"
           }
         },
         "nb" : {
@@ -36541,6 +37099,12 @@
             "value" : "Уредот е жежок"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peranti panas"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36917,6 +37481,12 @@
             "value" : "Емитувањето привремено не е достапно. Обидете се повторно подоцна."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siaran ini tidak tersedia buat sementara waktu. Sila cuba lagi kemudian."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37291,6 +37861,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Емитувањето не е достапно"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siaran tidak tersedia"
           }
         },
         "nb" : {
@@ -37670,6 +38246,12 @@
             "value" : "Смени го јазичниот пренос на Lutheran Radio."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar strim bahasa Lutheran Radio."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38044,6 +38626,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Смени пренос"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar strim"
           }
         },
         "nb" : {
@@ -38423,6 +39011,12 @@
             "value" : "Префрли на %@"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar kepada %@"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38797,6 +39391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Префрли на друг јазичен пренос од Live Activity."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar kepada strim bahasa lain daripada Live Activity."
           }
         },
         "nb" : {
@@ -39175,6 +39775,12 @@
             "value" : "Префрли на друг јазичен пренос."
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar kepada strim bahasa lain."
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39550,6 +40156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Префрлено на %@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditukar kepada %@"
           }
         },
         "nb" : {
@@ -39930,6 +40542,12 @@
             "value" : "Допрете за да отворите"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketik untuk membuka"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40305,6 +40923,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вклучи или исклучи Lutheran Radio"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar Lutheran Radio"
           }
         },
         "nb" : {
@@ -40683,6 +41307,12 @@
             "value" : "Пушти или паузирај ја репродукцијата на Lutheran Radio"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar main balik Lutheran Radio"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41057,6 +41687,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти или паузирај ја репродукцијата од Live Activity."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar main/jeda daripada Live Activity."
           }
         },
         "nb" : {
@@ -41434,6 +42070,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пушти или паузирај ја репродукцијата"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar main balik"
           }
         },
         "nb" : {
@@ -42239,6 +42881,18 @@
             }
           }
         },
+        "ms" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kelantangan ditetapkan kepada %lld peratus"
+                }
+              }
+            }
+          }
+        },
         "nb" : {
           "variations" : {
             "plural" : {
@@ -43009,6 +43663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конфигурација на Widget"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurasi Widget"
           }
         },
         "nb" : {
