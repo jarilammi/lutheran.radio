@@ -333,6 +333,12 @@
             "value" : "%1$@ %2$@"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1466,6 +1472,18 @@
             }
           }
         },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ภาษา"
+                }
+              }
+            }
+          }
+        },
         "ti" : {
           "variations" : {
             "plural" : {
@@ -1944,6 +1962,12 @@
             "value" : "ఆడియో అవుట్‌పుట్ పరికరాన్ని ఎంచుకోవడానికి రెండుసార్లు నొక్కండి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะสองครั้งเพื่อเลือกอุปกรณ์เอาต์พุตเสียง"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2330,6 +2354,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్రస్తుత రేడియో కార్యక్రమం గురించిన సమాచారాన్ని చూపిస్తుంది"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงข้อมูลเกี่ยวกับรายการวิทยุปัจจุบัน"
           }
         },
         "ti" : {
@@ -2720,6 +2750,12 @@
             "value" : "రేడియో స్ట్రీమ్ ప్లేబ్యాక్‌ని టోగుల్ చేస్తుంది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือหยุดชั่วคราวการออกอากาศวิทยุ"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3106,6 +3142,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లేబ్యాక్ ఎంతసేపటి తర్వాత ఆగాలో ఎంచుకోండి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกว่าจะหยุดเล่นในอีกนานเท่าใด"
           }
         },
         "ti" : {
@@ -3496,6 +3538,12 @@
             "value" : "ప్లేబ్యాక్ వాల్యూమ్‌ని సర్దుబాటు చేస్తుంది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปรับระดับเสียงการเล่น"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3879,6 +3927,12 @@
           }
         },
         "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -4273,6 +4327,12 @@
             "value" : "Lutheran Radio లోగో"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โลโก้ Lutheran Radio"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4659,6 +4719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "పాజ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว"
           }
         },
         "ti" : {
@@ -5050,6 +5116,12 @@
             "value" : "%@ ఫోటో"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปของ %@"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5436,6 +5508,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లే"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น"
           }
         },
         "ti" : {
@@ -5826,6 +5904,12 @@
             "value" : "స్లీప్ టైమర్"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวตั้งเวลาปิด"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6212,6 +6296,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "వాల్యూమ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับเสียง"
           }
         },
         "ti" : {
@@ -7347,6 +7437,18 @@
             }
           }
         },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld เปอร์เซ็นต์"
+                }
+              }
+            }
+          }
+        },
         "ti" : {
           "variations" : {
             "plural" : {
@@ -7825,6 +7927,12 @@
             "value" : "కొనసాగించు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดำเนินการต่อ"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8211,6 +8319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "మళ్లీ ప్రయత్నించు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองอีกครั้ง"
           }
         },
         "ti" : {
@@ -8601,6 +8715,12 @@
             "value" : "ఈ సెషన్‌కి అనుమతించు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตสำหรับเซสชันนี้"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8987,6 +9107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ఎల్లప్పుడూ అనుమతించు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตเสมอ"
           }
         },
         "ti" : {
@@ -9377,6 +9503,12 @@
             "value" : "ఇప్పుడు కాదు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ใช่ตอนนี้"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9763,6 +9895,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "క్లియర్ చేయి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้าง"
           }
         },
         "ti" : {
@@ -10153,6 +10291,12 @@
             "value" : "క్లియర్ చేయబడింది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างแล้ว"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10539,6 +10683,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ఇది ప్లేబ్యాక్‌ని ఆపి, విడ్జెట్ మరియు Live Activity డేటాను తొలగించి, ఈ పరికరం నుండి ఇటీవలి వినికిడి స్థితిని క్లియర్ చేస్తుంది. ఈ చర్యను రద్దు చేయలేరు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การดำเนินการนี้จะหยุดการเล่น ลบข้อมูล Widget และ Live Activity และล้างสถานะการฟังล่าสุดออกจากอุปกรณ์นี้. ไม่สามารถเลิกทำได้."
           }
         },
         "ti" : {
@@ -10929,6 +11079,12 @@
             "value" : "స్థానిక ప్లేబ్యాక్ స్థితిని క్లియర్ చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างสถานะการเล่นบนเครื่อง"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11315,6 +11471,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio విడ్జెట్ కాన్ఫిగరేషన్."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การกำหนดค่าสำหรับ Widget Lutheran Radio."
           }
         },
         "ti" : {
@@ -11706,6 +11868,12 @@
             "value" : "కనెక్షన్ లోపం"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อผิดพลาดในการเชื่อมต่อ"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12093,6 +12261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio ప్లేబ్యాక్‌ని నియంత్రించి ప్రస్తుత స్టేషన్‌ని చూడండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ควบคุมการเล่น Lutheran Radio และดูสถานีปัจจุบัน."
           }
         },
         "ti" : {
@@ -12483,6 +12657,12 @@
             "value" : "ప్లేబ్యాక్‌ని నియంత్రించి భాషా స్ట్రీమ్‌ల మధ్య మారండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ควบคุมการเล่นและสลับระหว่างสตรีมภาษา."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12871,6 +13051,12 @@
             "value" : "స్టేషన్ ఇప్పుడు కలిసి వింటున్న వారితో నిండి ఉంది. కొన్ని నిమిషాల్లో మీకు చోటు దొరుకుతుంది."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนนี้มีผู้ฟังพร้อมกันจนสถานีเต็ม. อีกไม่กี่นาทีจะมีที่ว่างให้คุณ."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13257,6 +13443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "స్టేషన్ నిండింది"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีเต็ม"
           }
         },
         "ti" : {
@@ -13648,6 +13840,12 @@
             "value" : "వాల్యూమ్ తగ్గించు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลดระดับเสียง"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14037,6 +14235,12 @@
             "value" : "వాల్యూమ్ పెంచు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มระดับเสียง"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14423,6 +14627,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లే అవుతోంది"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเล่น"
           }
         },
         "ti" : {
@@ -14814,6 +15024,12 @@
             "value" : "భాష"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษา"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15200,6 +15416,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "భాషా కోడ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสภาษา"
           }
         },
         "ti" : {
@@ -15591,6 +15813,12 @@
             "value" : "ఆంగ్లం"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาอังกฤษ"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15978,6 +16206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ఎస్టోనియన్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาเอสโตเนีย"
           }
         },
         "ti" : {
@@ -16369,6 +16603,12 @@
             "value" : "ఫిన్నిష్"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาฟินแลนด์"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16756,6 +16996,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "జర్మన్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาเยอรมัน"
           }
         },
         "ti" : {
@@ -17147,6 +17393,12 @@
             "value" : "స్వీడిష్"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาสวีเดน"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17534,6 +17786,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · లైవ్ స్ట్రీమ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · ถ่ายทอดสด"
           }
         },
         "ti" : {
@@ -17925,6 +18183,12 @@
             "value" : "స్థానికం మాత్రమే"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะในเครื่อง"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18309,6 +18573,12 @@
           }
         },
         "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
+        "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio"
@@ -18703,6 +18973,12 @@
             "value" : "తదుపరి భాష"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาถัดไป"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19090,6 +19366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లే/పాజ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น/หยุดชั่วคราว"
           }
         },
         "ti" : {
@@ -19481,6 +19763,12 @@
             "value" : "ప్లేబ్యాక్"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเล่น"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19868,6 +20156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "మునుపటి భాష"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาษาก่อนหน้า"
           }
         },
         "ti" : {
@@ -20258,6 +20552,12 @@
             "value" : "యాప్ మొబైల్ డేటాను ఉపయోగిస్తోంది, మీ డేటా ప్లాన్‌ను బట్టి ఛార్జీలు రావచ్చు."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปกำลังใช้ข้อมูลมือถือ ซึ่งอาจมีค่าใช้จ่ายตามแพ็กเกจข้อมูลของคุณ."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20644,6 +20944,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "మొబైల్ డేటా వినియోగం"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การใช้ข้อมูลมือถือ"
           }
         },
         "ti" : {
@@ -21034,6 +21340,12 @@
             "value" : "ట్రాక్ సమాచారం లేదు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีข้อมูลรายการ"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21422,6 +21734,12 @@
             "value" : "ఇప్పుడు ప్లే అవుతోంది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเล่น"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21805,6 +22123,12 @@
           }
         },
         "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -22199,6 +22523,12 @@
             "value" : "ముందుగా యాప్ తెరవండి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดแอปก่อน"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22587,6 +22917,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio పాజ్ చేయి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว Lutheran Radio"
           }
         },
         "ti" : {
@@ -22978,6 +23314,12 @@
             "value" : "Lutheran Radio ప్లేబ్యాక్‌ని పాజ్ చేయండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราวการเล่น Lutheran Radio."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23364,6 +23706,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లే"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น"
           }
         },
         "ti" : {
@@ -23755,6 +24103,12 @@
             "value" : "Lutheran Radio ప్లే చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น Lutheran Radio"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24141,6 +24495,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio ప్లే చేయండి లేదా పాజ్ చేయండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือหยุดชั่วคราว Lutheran Radio."
           }
         },
         "ti" : {
@@ -24532,6 +24892,12 @@
             "value" : "Lutheran Radio ప్లే చేయండి లేదా కొనసాగించండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือเล่นต่อ Lutheran Radio."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24918,6 +25284,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ఈ స్టేషన్ ఇప్పుడు సర్వర్ నుండి పంపబడటం లేదు. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะนี้เซิร์ฟเวอร์ไม่ได้ส่งสถานีนี้. โปรดลองอีกครั้งในภายหลัง."
           }
         },
         "ti" : {
@@ -25308,6 +25680,12 @@
             "value" : "స్టేషన్ లేదు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีไม่พร้อมใช้งาน"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25694,6 +26072,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "భద్రతా ధృవీకరణ వైఫల్యం కారణంగా ప్లేబ్యాక్ ప్రారంభించలేకపోయాం. దయచేసి మీ ఇంటర్నెట్ కనెక్షన్‌ని తనిఖీ చేసి, యాప్ తాజాగా ఉందని నిర్ధారించుకోండి. సమస్య కొనసాగితే, యాప్‌ని పునఃప్రారంభించి మళ్లీ ప్రయత్నించండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถเริ่มเล่นได้เนื่องจากการตรวจสอบความปลอดภัยไม่สำเร็จ. โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและตรวจว่าแอปเป็นเวอร์ชันล่าสุด. หากปัญหายังคงอยู่ ให้เริ่มแอปใหม่แล้วลองอีกครั้ง."
           }
         },
         "ti" : {
@@ -26084,6 +26468,12 @@
             "value" : "భద్రతా ధృవీకరణ విఫలమైంది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตรวจสอบความปลอดภัยไม่สำเร็จ"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26471,6 +26861,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ని ఎంచుకోండి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %@"
           }
         },
         "ti" : {
@@ -27606,6 +28002,18 @@
             }
           }
         },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "เหลือ %lld นาที"
+                }
+              }
+            }
+          }
+        },
         "ti" : {
           "variations" : {
             "plural" : {
@@ -28084,6 +28492,12 @@
             "value" : "టైమర్ రద్దు చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกตัวตั้งเวลา"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28470,6 +28884,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 నిమిషాలు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 นาที"
           }
         },
         "ti" : {
@@ -28860,6 +29280,12 @@
             "value" : "30 నిమిషాలు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 นาที"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29246,6 +29672,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "45 నిమిషాలు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "45 นาที"
           }
         },
         "ti" : {
@@ -29636,6 +30068,12 @@
             "value" : "60 నిమిషాలు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 นาที"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30022,6 +30460,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "స్లీప్ టైమర్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวตั้งเวลาปิด"
           }
         },
         "ti" : {
@@ -30412,6 +30856,12 @@
             "value" : "స్ట్రీమింగ్ సర్వర్‌లు తమ SSL సర్టిఫికేట్‌లను పునరుద్ధరించాయి. యాప్ అనుకూలత మోడ్‌లో పనిచేస్తోంది. ఉత్తమ భద్రత కోసం అందుబాటులోకి వచ్చినప్పుడు తాజా వెర్షన్‌కి అప్‌డేట్ చేయండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์สตรีมได้ต่ออายุใบรับรอง SSL แล้ว. แอปกำลังทำงานในโหมดความเข้ากันได้. เมื่อมีเวอร์ชันล่าสุด โปรดอัปเดตเพื่อความปลอดภัยที่ดีที่สุด."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30798,6 +31248,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "సర్టిఫికేట్ అప్‌డేట్ అయింది"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตใบรับรองแล้ว"
           }
         },
         "ti" : {
@@ -31189,6 +31645,12 @@
             "value" : "Lutheran Radio ప్లేబ్యాక్‌ని ప్రారంభించండి లేదా కొనసాగించండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มเล่นหรือเล่นต่อ Lutheran Radio."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31577,6 +32039,12 @@
             "value" : "Lutheran Radio ప్లేబ్యాక్‌ని ప్రారంభించండి లేదా ఆపండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มหรือหยุดการเล่น Lutheran Radio."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31963,6 +32431,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "బఫర్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัฟเฟอร์"
           }
         },
         "ti" : {
@@ -32354,6 +32828,12 @@
             "value" : "గడియారం"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นาฬิกา"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32740,6 +33220,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "కనెక్ట్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อ"
           }
         },
         "ti" : {
@@ -33130,6 +33616,12 @@
             "value" : "నిండు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เต็ม"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33516,6 +34008,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "విఫలం"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้มเหลว"
           }
         },
         "ti" : {
@@ -33906,6 +34404,12 @@
             "value" : "ఆఫ్‌లైన్"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออฟไลน์"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34292,6 +34796,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "పాజ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว"
           }
         },
         "ti" : {
@@ -34683,6 +35193,12 @@
             "value" : "పాజ్ – కాల్ జరుగుతోంది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว – กำลังโทร"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35070,6 +35586,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లేబ్యాక్ విఫలమైంది: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นไม่สำเร็จ: %@"
           }
         },
         "ti" : {
@@ -35461,6 +35983,12 @@
             "value" : "ప్లే"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35847,6 +36375,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "లేదు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มี"
           }
         },
         "ti" : {
@@ -36237,6 +36771,12 @@
             "value" : "భద్రత"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความปลอดภัย"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36623,6 +37163,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSL సర్టిఫికేట్ పునరుద్ధరించబడింది - త్వరలో యాప్ అప్‌డేట్ చేయండి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต่ออายุใบรับรอง SSL แล้ว - อัปเดตแอปโดยเร็ว"
           }
         },
         "ti" : {
@@ -37013,6 +37559,12 @@
             "value" : "ఆపబడింది"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดแล้ว"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37399,6 +37951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ఆఫ్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิด"
           }
         },
         "ti" : {
@@ -37789,6 +38347,12 @@
             "value" : "పరికరం వేడి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องร้อน"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38177,6 +38741,12 @@
             "value" : "ప్రసారం తాత్కాలికంగా అందుబాటులో లేదు. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การออกอากาศไม่พร้อมใช้งานชั่วคราว. โปรดลองอีกครั้งในภายหลัง."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38563,6 +39133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్రసారం అందుబాటులో లేదు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การออกอากาศไม่พร้อมใช้งาน"
           }
         },
         "ti" : {
@@ -38954,6 +39530,12 @@
             "value" : "Lutheran Radio భాషా స్ట్రీమ్‌ని మార్చండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับสตรีมภาษาของ Lutheran Radio."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39340,6 +39922,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "స్ట్రీమ్ మార్చు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับสตรีม"
           }
         },
         "ti" : {
@@ -39731,6 +40319,12 @@
             "value" : "%@కి మార్చు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับเป็น %@"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40117,6 +40711,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live Activity నుండి వేరే భాషా స్ట్రీమ్‌కి మారండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปยังสตรีมภาษาอื่นจาก Live Activity."
           }
         },
         "ti" : {
@@ -40507,6 +41107,12 @@
             "value" : "వేరే భాషా స్ట్రీమ్‌కి మారండి."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปยังสตรีมภาษาอื่น."
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40894,6 +41500,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@కి మార్చబడింది"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับเป็น %@ แล้ว"
           }
         },
         "ti" : {
@@ -41286,6 +41898,12 @@
             "value" : "తెరవడానికి నొక్కండి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะเพื่อเปิด"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41673,6 +42291,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio టోగుల్ చేయి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือหยุดชั่วคราว Lutheran Radio"
           }
         },
         "ti" : {
@@ -42063,6 +42687,12 @@
             "value" : "Lutheran Radio ప్లేబ్యాక్ టోగుల్ చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือหยุดชั่วคราวการเล่น Lutheran Radio"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42449,6 +43079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live Activity నుండి ప్లే/పాజ్ టోగుల్ చేయండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือหยุดชั่วคราวจาก Live Activity."
           }
         },
         "ti" : {
@@ -42838,6 +43474,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ప్లేబ్యాక్ టోగుల్ చేయి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่นหรือหยุดชั่วคราว"
           }
         },
         "ti" : {
@@ -43973,6 +44615,18 @@
             }
           }
         },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ตั้งระดับเสียงไว้ที่ %lld เปอร์เซ็นต์"
+                }
+              }
+            }
+          }
+        },
         "ti" : {
           "variations" : {
             "plural" : {
@@ -44449,6 +45103,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "విడ్జెట్ కాన్ఫిగరేషన్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การกำหนดค่า Widget"
           }
         },
         "ti" : {

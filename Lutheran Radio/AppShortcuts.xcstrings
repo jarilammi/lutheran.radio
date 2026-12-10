@@ -369,6 +369,12 @@
             "value" : "${applicationName} పాజ్ చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -758,6 +764,12 @@
             "value" : "${applicationName} ప్లే చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1145,6 +1157,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName}ని ${language}లో ప్లే చేయి"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น ${applicationName} เป็น ${language}"
           }
         },
         "ti" : {
@@ -1571,6 +1589,12 @@
             "value" : "${applicationName} ప్రారంభించు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่ม ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1960,6 +1984,12 @@
             "value" : "${applicationName} ఆపు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุด ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2347,6 +2377,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName}ని ${language}కి మార్చు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับ ${applicationName} เป็น ${language}"
           }
         },
         "ti" : {
