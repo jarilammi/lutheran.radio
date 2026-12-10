@@ -9,7 +9,7 @@
 //  interpolation so Foundation can select the CLDR category.
 //
 //  Coverage is both catalog structure and compiled runtime for every language
-//  this gate lists (62 codes, including Odia), not a 10-locale subset. A missing or
+//  this gate lists (66 codes, including Catalan), not a 10-locale subset. A missing or
 //  wrong Slovak `few` string, a dropped Northern Sami `two`, or a missing
 //  Latvian `zero` must fail CI. Integer-unreachable `many` (cs, sk, lt) and
 //  decimal-only `other` (be, pl, ru, uk) are catalog-gated; integer probes skip them.
@@ -36,13 +36,13 @@ final class CatalogPluralizationTests: XCTestCase {
     /// a Polish `.lproj` without `locale: "pl"` still applies Finnish one/other rules.
     private let appBundle = Bundle(for: PlayerViewModel.self)
 
-    /// UI catalog languages this plural gate checks (62 codes, including `or`).
+    /// UI catalog languages this plural gate checks (66 codes, including `ca`).
     /// Playback catalog remains the five radio streams.
     private let supportedLanguages: [String] = [
-        "af", "am", "be", "bem", "bg", "bn", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
+        "af", "am", "be", "bem", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
         "fo", "fr", "gag", "ha", "haw", "hi", "hr", "hu", "id", "is", "it", "ja", "kl", "ko", "lt",
-        "lv", "mg", "mk", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
-        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "ti", "to", "tr", "uk", "yo", "zu",
+        "lv", "mg", "mk", "ms", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
+        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
         "zh-Hans", "zh-Hant",
     ]
 
@@ -67,6 +67,7 @@ final class CatalogPluralizationTests: XCTestCase {
         "bem": ["one", "other"],
         "bg": ["one", "other"],
         "bn": ["one", "other"],
+        "ca": ["one", "other"],
         "cs": ["one", "few", "many", "other"],
         "da": ["one", "other"],
         "de": ["one", "other"],
@@ -94,6 +95,7 @@ final class CatalogPluralizationTests: XCTestCase {
         "lv": ["zero", "one", "other"],
         "mg": ["one", "other"],
         "mk": ["one", "other"],
+        "ms": ["other"],
         "nb": ["one", "other"],
         "ng": ["other"],
         "nl": ["one", "other"],
@@ -115,10 +117,12 @@ final class CatalogPluralizationTests: XCTestCase {
         "sw": ["one", "other"],
         "ta": ["one", "other"],
         "te": ["one", "other"],
+        "th": ["other"],
         "ti": ["one", "other"],
         "to": ["other"],
         "tr": ["one", "other"],
         "uk": ["one", "few", "many", "other"],
+        "vi": ["other"],
         "yo": ["other"],
         "zu": ["one", "other"],
         "zh-Hans": ["other"],
@@ -143,7 +147,7 @@ final class CatalogPluralizationTests: XCTestCase {
         XCTAssertEqual(
             Set(requiredCatalogCategories.keys),
             Set(supportedLanguages),
-            "requiredCatalogCategories must list exactly the 62 plural-gate languages"
+            "requiredCatalogCategories must list exactly the 66 plural-gate languages"
         )
 
         let catalog = try loadLocalizableCatalog()
@@ -404,6 +408,10 @@ final class CatalogPluralizationTests: XCTestCase {
     /// Macedonian (`mk`) `one` is integers ending in 1 except 11; 2 and 11 are `other`.
     /// Odia (`or`) `one` is exactly 1; 0, 2, and 11 are `other`. Counted nouns stay
     /// in the base form, so both slots share wording.
+    /// Malay (`ms`), Vietnamese (`vi`), and Thai (`th`) are `other` only, same
+    /// slot as `id` and `ko`. They have no `one`; the probe is count 2. Malay
+    /// uses `minit`, `peratus`, and `Kelantangan`.
+    /// Catalan (`ca`) `one` is exactly 1; 0, 2, and 11 are `other`.
     private struct PluralCase {
         let locale: String
         let count: Int
@@ -434,6 +442,8 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("bg", 2, "other", "Остават 2 минути"),
         .init("bn", 1, "one", "1 মিনিট বাকি"),
         .init("bn", 2, "other", "2 মিনিট বাকি"),
+        .init("ca", 1, "one", "Resta 1 minut"),
+        .init("ca", 2, "other", "Resten 2 minuts"),
         .init("cs", 1, "one", "Zbývá 1 minuta"),
         .init("cs", 3, "few", "Zbývají 3 minuty"),
         .init("cs", 5, "other", "Zbývá 5 minut"),
@@ -498,6 +508,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("mk", 2, "other", "Преостануваат 2 минути"),
         .init("mk", 11, "other", "Преостануваат 11 минути"),
         .init("mk", 21, "one", "Преостанува 21 минута"),
+        .init("ms", 2, "other", "Berbaki 2 minit"),
         .init("nb", 1, "one", "1 minutt igjen"),
         .init("nb", 2, "other", "2 minutter igjen"),
         .init("ng", 2, "other", "2 oominute dha shala"),
@@ -553,6 +564,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("ta", 2, "other", "2 நிமிடங்கள் மீதமுள்ளன"),
         .init("te", 1, "one", "1 నిమిషం మిగిలింది"),
         .init("te", 2, "other", "2 నిమిషాలు మిగిలాయి"),
+        .init("th", 2, "other", "เหลือ 2 นาที"),
         .init("ti", 1, "one", "1 ደቒቕ ተሪፉ"),
         .init("ti", 2, "other", "2 ደቓይቕ ተሪፎም"),
         .init("to", 2, "other", "miniti ʻe 2 ʻoku toe"),
@@ -562,6 +574,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("uk", 2, "few", "Залишилося 2 хвилини"),
         .init("uk", 5, "many", "Залишилося 5 хвилин"),
         .init("uk", 21, "one", "Залишилася 21 хвилина"),
+        .init("vi", 2, "other", "Còn 2 phút"),
         .init("yo", 2, "other", "2 ìṣẹ́jú ló kù"),
         .init("zu", 1, "one", "Kusele umzuzu ongu-1"),
         .init("zu", 2, "other", "Kusele imizuzu engu-2"),
@@ -585,6 +598,8 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("bg", 2, "other", "2 езика"),
         .init("bn", 1, "one", "1টি ভাষা"),
         .init("bn", 2, "other", "2টি ভাষা"),
+        .init("ca", 1, "one", "1 idioma"),
+        .init("ca", 2, "other", "2 idiomes"),
         .init("cs", 1, "one", "1 jazyk"),
         .init("cs", 3, "few", "3 jazyky"),
         .init("cs", 5, "other", "5 jazyků"),
@@ -648,6 +663,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("mk", 2, "other", "2 јазика"),
         .init("mk", 11, "other", "11 јазика"),
         .init("mk", 21, "one", "21 јазик"),
+        .init("ms", 2, "other", "2 bahasa"),
         .init("nb", 1, "one", "1 språk"),
         .init("nb", 2, "other", "2 språk"),
         .init("ng", 2, "other", "2 omalaka"),
@@ -703,6 +719,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("ta", 2, "other", "2 மொழிகள்"),
         .init("te", 1, "one", "1 భాష"),
         .init("te", 2, "other", "2 భాషలు"),
+        .init("th", 2, "other", "2 ภาษา"),
         .init("ti", 1, "one", "1 ቋንቋ"),
         .init("ti", 2, "other", "2 ቋንቋታት"),
         .init("to", 2, "other", "lea ʻe 2"),
@@ -712,6 +729,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("uk", 2, "few", "2 мови"),
         .init("uk", 5, "many", "5 мов"),
         .init("uk", 21, "one", "21 мова"),
+        .init("vi", 2, "other", "2 ngôn ngữ"),
         .init("yo", 2, "other", "2 èdè"),
         .init("zu", 1, "one", "1 ulimi"),
         .init("zu", 2, "other", "2 izilimi"),
@@ -735,6 +753,8 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("bg", 2, "other", "2 процента"),
         .init("bn", 1, "one", "1 শতাংশ"),
         .init("bn", 2, "other", "2 শতাংশ"),
+        .init("ca", 1, "one", "1 per cent"),
+        .init("ca", 2, "other", "2 per cent"),
         .init("cs", 1, "one", "1 procento"),
         .init("cs", 3, "few", "3 procenta"),
         .init("cs", 5, "other", "5 procent"),
@@ -799,6 +819,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("mk", 2, "other", "2 проценти"),
         .init("mk", 11, "other", "11 проценти"),
         .init("mk", 21, "one", "21 процент"),
+        .init("ms", 2, "other", "2 peratus"),
         .init("nb", 1, "one", "1 prosent"),
         .init("nb", 2, "other", "2 prosent"),
         .init("ng", 2, "other", "2 opercent"),
@@ -854,6 +875,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("ta", 2, "other", "2 சதவீதம்"),
         .init("te", 1, "one", "1 శాతం"),
         .init("te", 2, "other", "2 శాతం"),
+        .init("th", 2, "other", "2 เปอร์เซ็นต์"),
         .init("ti", 1, "one", "1 ብመቶ"),
         .init("ti", 2, "other", "2 ብመቶ"),
         .init("to", 2, "other", "pēseti ʻe 2"),
@@ -863,6 +885,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("uk", 2, "few", "2 відсотки"),
         .init("uk", 5, "many", "5 відсотків"),
         .init("uk", 21, "one", "21 відсоток"),
+        .init("vi", 2, "other", "2 phần trắm"),
         .init("yo", 2, "other", "2 ìdá ọgọ́rùn-ún"),
         .init("zu", 1, "one", "iphesenti elingu-1"),
         .init("zu", 2, "other", "amaphesenti angu-2"),
@@ -886,6 +909,8 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("bg", 2, "other", "Силата на звука е зададена на 2 процента"),
         .init("bn", 1, "one", "ভলিউম 1 শতাংশে নির্ধারিত হয়েছে"),
         .init("bn", 2, "other", "ভলিউম 2 শতাংশে নির্ধারিত হয়েছে"),
+        .init("ca", 1, "one", "Volum ajustat al 1 per cent"),
+        .init("ca", 2, "other", "Volum ajustat al 2 per cent"),
         .init("cs", 1, "one", "Hlasitost nastavena na 1 procento"),
         .init("cs", 3, "few", "Hlasitost nastavena na 3 procenta"),
         .init("cs", 5, "other", "Hlasitost nastavena na 5 procent"),
@@ -950,6 +975,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("mk", 2, "other", "Јачината на звукот е поставена на 2 проценти"),
         .init("mk", 11, "other", "Јачината на звукот е поставена на 11 проценти"),
         .init("mk", 21, "one", "Јачината на звукот е поставена на 21 процент"),
+        .init("ms", 2, "other", "Kelantangan ditetapkan kepada 2 peratus"),
         .init("nb", 1, "one", "Volum satt til 1 prosent"),
         .init("nb", 2, "other", "Volum satt til 2 prosent"),
         .init("ng", 2, "other", "Volume ya tulwa ko 2 opercent"),
@@ -1005,6 +1031,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("ta", 2, "other", "வால்யூம் 2 சதவீதத்திற்கு செட் செய்யப்பட்டது"),
         .init("te", 1, "one", "వాల్యూమ్ 1 శాతానికి సెట్ చేయబడింది"),
         .init("te", 2, "other", "వాల్యూమ్ 2 శాతానికి సెట్ చేయబడింది"),
+        .init("th", 2, "other", "ตั้งระดับเสียงไว้ที่ 2 เปอร์เซ็นต์"),
         .init("ti", 1, "one", "ድምጺ ናብ 1 ብመቶ ተቐኒዑ"),
         .init("ti", 2, "other", "ድምጺ ናብ 2 ብመቶ ተቐኒዑ"),
         .init("to", 2, "other", "Kuo fokotuʻu ʻa e leʻo ki he pēseti ʻe 2"),
@@ -1014,6 +1041,7 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("uk", 2, "few", "Гучність встановлено на 2 відсотки"),
         .init("uk", 5, "many", "Гучність встановлено на 5 відсотків"),
         .init("uk", 21, "one", "Гучність встановлено на 21 відсоток"),
+        .init("vi", 2, "other", "Đã đặt âm lượng ở mức 2 phần trắm"),
         .init("yo", 2, "other", "A ti ṣètò ohùn sí 2 ìdá ọgọ́rùn-ún"),
         .init("zu", 1, "one", "Ivolumu ibekwe ku-iphesenti elingu-1"),
         .init("zu", 2, "other", "Ivolumu ibekwe kumaphesenti angu-2"),
