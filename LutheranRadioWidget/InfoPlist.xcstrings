@@ -40,6 +40,12 @@
             "value" : "Lutheran Radio"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -436,6 +442,12 @@
             "value" : "Lutheran Radio"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -827,6 +839,12 @@
           }
         },
         "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© 2025-2026 Jari Lammi"
+          }
+        },
+        "ca" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "© 2025-2026 Jari Lammi"

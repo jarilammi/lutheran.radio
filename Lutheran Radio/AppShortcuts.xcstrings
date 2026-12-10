@@ -75,6 +75,12 @@
             "value" : "${applicationName} বিরতি দিন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posa ${applicationName} en pausa"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -470,6 +476,12 @@
             "value" : "${applicationName} চালান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix ${applicationName}"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -863,6 +875,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} ${language} ভাষায় চালান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix ${applicationName} en ${language}"
           }
         },
         "cs" : {
@@ -1295,6 +1313,12 @@
             "value" : "${applicationName} শুরু করুন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia ${applicationName}"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1690,6 +1714,12 @@
             "value" : "${applicationName} থামান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atura ${applicationName}"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2083,6 +2113,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} ${language} ভাষায় বদলান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia ${applicationName} a l’idioma ${language}"
           }
         },
         "cs" : {

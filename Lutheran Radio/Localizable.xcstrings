@@ -39,6 +39,12 @@
             "value" : "%1$@ %2$@"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -513,6 +519,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lldটি ভাষা"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idioma"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idiomes"
                 }
               }
             }
@@ -1668,6 +1692,12 @@
             "value" : "শব্দ শোনানোর ডিভাইস নির্বাচন করতে দুইবার চাপুন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca dues vegades per seleccionar el dispositiu de sortida d’àudio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2060,6 +2090,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বর্তমান রেডিও অনুষ্ঠানের তথ্য দেখায়"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra informació sobre el programa de ràdio actual"
           }
         },
         "cs" : {
@@ -2456,6 +2492,12 @@
             "value" : "রেডিও স্ট্রিমের চালানো চালু করে বা বিরতি দেয়"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix o posa en pausa el flux de ràdio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2848,6 +2890,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালানো কতক্ষণ পর থামবে, তা বেছে নিন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria quant de temps falta fins que s’aturi la reproducció"
           }
         },
         "cs" : {
@@ -3244,6 +3292,12 @@
             "value" : "চালানোর ভলিউম সমন্বয় করে"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajusta el volum de reproducció"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3633,6 +3687,12 @@
           }
         },
         "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "ca" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -4033,6 +4093,12 @@
             "value" : "Lutheran Radio লোগো"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logotip de Lutheran Radio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4425,6 +4491,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বিরতি"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa"
           }
         },
         "cs" : {
@@ -4822,6 +4894,12 @@
             "value" : "%@-এর ছবি"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto de %@"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5214,6 +5292,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix"
           }
         },
         "cs" : {
@@ -5610,6 +5694,12 @@
             "value" : "ঘুমের টাইমার"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporitzador de repòs"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6002,6 +6092,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ভলিউম"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volum"
           }
         },
         "cs" : {
@@ -6478,6 +6574,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld শতাংশ"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld per cent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld per cent"
                 }
               }
             }
@@ -7633,6 +7747,12 @@
             "value" : "চালিয়ে যান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8025,6 +8145,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আবার চেষ্টা করুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna-ho a provar"
           }
         },
         "cs" : {
@@ -8421,6 +8547,12 @@
             "value" : "এই সেশনের জন্য অনুমতি দিন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet per a aquesta sessió"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8813,6 +8945,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সবসময় অনুমতি দিন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet sempre"
           }
         },
         "cs" : {
@@ -9209,6 +9347,12 @@
             "value" : "এখন নয়"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ara no"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9601,6 +9745,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "মুছুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esborra"
           }
         },
         "cs" : {
@@ -9997,6 +10147,12 @@
             "value" : "মুছা হয়েছে"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esborrat"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10389,6 +10545,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এতে চালানো বন্ধ হবে, Widget-এর ও Live Activity-এর ডেটা মুছে যাবে, এবং এই ডিভাইস থেকে সাম্প্রতিক শোনার অবস্থা মুছে যাবে। এই কাজ আর আগের অবস্থায় ফেরানো যাবে না।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Això aturarà la reproducció, eliminarà les dades del Widget i de Live Activity i esborrarà l’estat d’escolta recent d’aquest dispositiu. L’acció no es pot desfer."
           }
         },
         "cs" : {
@@ -10785,6 +10947,12 @@
             "value" : "স্থানীয় চালানোর অবস্থা মুছুন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esborra l’estat de reproducció local"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11177,6 +11345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio Widget-এর কনফিগারেশন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuració per al Widget de Lutheran Radio."
           }
         },
         "cs" : {
@@ -11574,6 +11748,12 @@
             "value" : "সংযোগে ত্রুটি"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error de connexió"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11967,6 +12147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio-এর চালানো নিয়ন্ত্রণ করুন এবং বর্তমান স্টেশন দেখুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controla la reproducció de Lutheran Radio i consulta l’emissora actual."
           }
         },
         "cs" : {
@@ -12363,6 +12549,12 @@
             "value" : "চালানো নিয়ন্ত্রণ করুন এবং ভাষার স্ট্রিমের মধ্যে বদলান।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controla la reproducció i canvia entre els fluxos d’idioma."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12757,6 +12949,12 @@
             "value" : "স্টেশনটি এখন একসঙ্গে শুনছেন এমন মানুষে ভর্তি। কয়েক মিনিটের মধ্যে আপনার জন্য জায়গা হবে।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’emissora és plena de persones que escolten juntes ara mateix. D’aquí a uns minuts hi haurà lloc per a tu."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13149,6 +13347,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "স্টেশন ভর্তি"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’emissora és plena"
           }
         },
         "cs" : {
@@ -13546,6 +13750,12 @@
             "value" : "ভলিউম কমান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abaixa el volum"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13941,6 +14151,12 @@
             "value" : "ভলিউম বাড়ান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apuja el volum"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14333,6 +14549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চলছে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En reproducció"
           }
         },
         "cs" : {
@@ -14730,6 +14952,12 @@
             "value" : "ভাষা"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15122,6 +15350,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ভাষার কোড"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codi d’idioma"
           }
         },
         "cs" : {
@@ -15519,6 +15753,12 @@
             "value" : "ইংরেজি"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anglès"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15912,6 +16152,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এস্তোনীয়"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estonià"
           }
         },
         "cs" : {
@@ -16309,6 +16555,12 @@
             "value" : "ফিনিশ"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finès"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16702,6 +16954,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "জার্মান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alemany"
           }
         },
         "cs" : {
@@ -17099,6 +17357,12 @@
             "value" : "সুইডিশ"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suec"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17492,6 +17756,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · সরাসরি সম্প্রচার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Emissió en directe"
           }
         },
         "cs" : {
@@ -17889,6 +18159,12 @@
             "value" : "শুধু স্থানীয়"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només local"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18279,6 +18555,12 @@
           }
         },
         "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
+        "ca" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio"
@@ -18679,6 +18961,12 @@
             "value" : "পরের ভাষা"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma següent"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19072,6 +19360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালান/বিরতি"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix/Pausa"
           }
         },
         "cs" : {
@@ -19469,6 +19763,12 @@
             "value" : "চালানো"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducció"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19862,6 +20162,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আগের ভাষা"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma anterior"
           }
         },
         "cs" : {
@@ -20258,6 +20564,12 @@
             "value" : "অ্যাপটি মোবাইল ডেটা ব্যবহার করছে, তাই আপনার ডেটা প্যাকেজ অনুযায়ী খরচ হতে পারে।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app està fent servir dades mòbils, i això pot comportar costos segons el teu pla de dades."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20650,6 +20962,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "মোবাইল ডেটা ব্যবহার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ús de dades mòbils"
           }
         },
         "cs" : {
@@ -21046,6 +21364,12 @@
             "value" : "ট্র্যাকের তথ্য নেই"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sense informació del programa"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21440,6 +21764,12 @@
             "value" : "এখন চলছে"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’està reproduint"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21829,6 +22159,12 @@
           }
         },
         "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "ca" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -22229,6 +22565,12 @@
             "value" : "আগে অ্যাপ খুলুন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre primer l’app"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22623,6 +22965,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio বিরতি দিন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posa en pausa Lutheran Radio"
           }
         },
         "cs" : {
@@ -23020,6 +23368,12 @@
             "value" : "Lutheran Radio-এর চালানোতে বিরতি দিন।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posa en pausa la reproducció de Lutheran Radio."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23412,6 +23766,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix"
           }
         },
         "cs" : {
@@ -23809,6 +24169,12 @@
             "value" : "Lutheran Radio চালান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix Lutheran Radio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24201,6 +24567,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio চালান বা বিরতি দিন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix o posa en pausa Lutheran Radio."
           }
         },
         "cs" : {
@@ -24598,6 +24970,12 @@
             "value" : "Lutheran Radio চালান বা চালিয়ে যান।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix o reprèn Lutheran Radio."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24990,6 +25368,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই স্টেশনটি এখন সার্ভার থেকে পাঠানো হচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta emissora no s’està emetent des del servidor ara mateix. Torna-ho a provar més tard."
           }
         },
         "cs" : {
@@ -25386,6 +25770,12 @@
             "value" : "স্টেশন নেই"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emissora no disponible"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25778,6 +26168,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিরাপত্তা যাচাই ব্যর্থ হওয়ায় চালানো শুরু করা যায়নি। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন এবং অ্যাপটি হালনাগাদ আছে কি না দেখে নিন। সমস্যা থেকে গেলে অ্যাপটি বন্ধ করে আবার চালু করুন এবং আবার চেষ্টা করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot iniciar la reproducció a causa d’un error de validació de seguretat. Comprova la connexió a Internet i assegura’t que l’app estigui actualitzada. Si el problema continua, reinicia l’app i torna-ho a provar."
           }
         },
         "cs" : {
@@ -26174,6 +26570,12 @@
             "value" : "নিরাপত্তা যাচাই ব্যর্থ হয়েছে"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La validació de seguretat ha fallat"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26567,6 +26969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ নির্বাচন করুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona %@"
           }
         },
         "cs" : {
@@ -27043,6 +27451,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld মিনিট বাকি"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Resta %lld minut"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Resten %lld minuts"
                 }
               }
             }
@@ -28198,6 +28624,12 @@
             "value" : "টাইমার বাতিল করুন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel·la el temporitzador"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28590,6 +29022,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 মিনিট"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minuts"
           }
         },
         "cs" : {
@@ -28986,6 +29424,12 @@
             "value" : "30 মিনিট"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 minuts"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29378,6 +29822,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "45 মিনিট"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "45 minuts"
           }
         },
         "cs" : {
@@ -29774,6 +30224,12 @@
             "value" : "60 মিনিট"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 minuts"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30166,6 +30622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ঘুমের টাইমার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporitzador de repòs"
           }
         },
         "cs" : {
@@ -30562,6 +31024,12 @@
             "value" : "স্ট্রিমিং সার্ভারগুলো তাদের SSL সার্টিফিকেটগুলো নবায়ন করেছে। অ্যাপটি সামঞ্জস্য অবস্থায় চলছে। সর্বোত্তম নিরাপত্তার জন্য নতুন সংস্করণ পাওয়া গেলে হালনাগাদ করুন।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els servidors de transmissió han renovat els certificats SSL. L’app funciona en mode de compatibilitat. Actualitza a la versió més recent quan estigui disponible per a una seguretat òptima."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30954,6 +31422,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সার্টিফিকেট হালনাগাদ হয়েছে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificat actualitzat"
           }
         },
         "cs" : {
@@ -31351,6 +31825,12 @@
             "value" : "Lutheran Radio-এর চালানো শুরু করুন বা চালিয়ে যান।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia o reprèn la reproducció de Lutheran Radio."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31745,6 +32225,12 @@
             "value" : "Lutheran Radio-এর চালানো শুরু করুন বা থামান।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia o atura la reproducció de Lutheran Radio."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32137,6 +32623,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বাফার"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memòria intermèdia"
           }
         },
         "cs" : {
@@ -32534,6 +33026,12 @@
             "value" : "ঘড়ি"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rellotge"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32926,6 +33424,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সংযোগ"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecta"
           }
         },
         "cs" : {
@@ -33322,6 +33826,12 @@
             "value" : "ভর্তি"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ple"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33714,6 +34224,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ব্যর্থ"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
           }
         },
         "cs" : {
@@ -34110,6 +34626,12 @@
             "value" : "অফলাইন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fora de línia"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34502,6 +35024,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বিরতি"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa"
           }
         },
         "cs" : {
@@ -34899,6 +35427,12 @@
             "value" : "বিরতি – কল চলছে"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa – Trucada activa"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35292,6 +35826,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালানো ব্যর্থ: %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reproducció ha fallat: %@"
           }
         },
         "cs" : {
@@ -35689,6 +36229,12 @@
             "value" : "চালান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36081,6 +36627,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নেই"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absent"
           }
         },
         "cs" : {
@@ -36477,6 +37029,12 @@
             "value" : "নিরাপত্তা"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguretat"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36869,6 +37427,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSL সার্টিফিকেট নবায়িত - শীঘ্র অ্যাপ হালনাগাদ করুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificat SSL renovat – actualitza l’app aviat"
           }
         },
         "cs" : {
@@ -37265,6 +37829,12 @@
             "value" : "থেমেছে"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aturat"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37657,6 +38227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বন্ধ"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagat"
           }
         },
         "cs" : {
@@ -38053,6 +38629,12 @@
             "value" : "ডিভাইস গরম"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositiu calent"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38447,6 +39029,12 @@
             "value" : "সম্প্রচার সাময়িকভাবে পাওয়া যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’emissió no està disponible ara mateix. Torna-ho a provar més tard."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38839,6 +39427,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সম্প্রচার পাওয়া যাচ্ছে না"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emissió no disponible"
           }
         },
         "cs" : {
@@ -39236,6 +39830,12 @@
             "value" : "Lutheran Radio-এর ভাষার স্ট্রিম বদলান।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia el flux d’idioma de Lutheran Radio."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39628,6 +40228,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "স্ট্রিম বদলান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia el flux"
           }
         },
         "cs" : {
@@ -40025,6 +40631,12 @@
             "value" : "%@ ভাষায় বদলান"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia a %@"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40417,6 +41029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live Activity থেকে অন্য ভাষার স্ট্রিমে বদলান।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia a un altre flux d’idioma des de Live Activity."
           }
         },
         "cs" : {
@@ -40813,6 +41431,12 @@
             "value" : "অন্য ভাষার স্ট্রিমে বদলান।"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia a un altre flux d’idioma."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41206,6 +41830,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ভাষায় বদলানো হয়েছে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’ha canviat a %@"
           }
         },
         "cs" : {
@@ -41604,6 +42234,12 @@
             "value" : "খুলতে চাপুন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca per obrir"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41997,6 +42633,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio চালান বা বিরতি দিন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa o desactiva Lutheran Radio"
           }
         },
         "cs" : {
@@ -42393,6 +43035,12 @@
             "value" : "Lutheran Radio-এর চালানো চালু করুন বা বিরতি দিন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix o posa en pausa Lutheran Radio"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42785,6 +43433,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live Activity থেকে চালান বা বিরতি দিন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix o posa en pausa des de Live Activity."
           }
         },
         "cs" : {
@@ -43180,6 +43834,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালানো চালু করুন বা বিরতি দিন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix o posa en pausa"
           }
         },
         "cs" : {
@@ -43656,6 +44316,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "ভলিউম %lld শতাংশে নির্ধারিত হয়েছে"
+                }
+              }
+            }
+          }
+        },
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Volum ajustat al %lld per cent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Volum ajustat al %lld per cent"
                 }
               }
             }
@@ -44809,6 +45487,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Widget কনফিগারেশন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuració del Widget"
           }
         },
         "cs" : {
