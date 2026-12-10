@@ -393,6 +393,12 @@
             "value" : "Призупини ${applicationName}"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng ${applicationName}"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -776,6 +782,12 @@
             "value" : "Увімкни ${applicationName}"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát ${applicationName}"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1157,6 +1169,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увімкни ${applicationName} мовою ${language}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát ${applicationName} bằng ${language}"
           }
         },
         "yo" : {
@@ -1577,6 +1595,12 @@
             "value" : "Запусти ${applicationName}"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu ${applicationName}"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1960,6 +1984,12 @@
             "value" : "Зупини ${applicationName}"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng ${applicationName}"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2341,6 +2371,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкни ${applicationName} на ${language}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển ${applicationName} sang ${language}"
           }
         },
         "yo" : {

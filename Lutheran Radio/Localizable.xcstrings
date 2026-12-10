@@ -357,6 +357,12 @@
             "value" : "%1$@ %2$@"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1538,6 +1544,18 @@
             }
           }
         },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ngôn ngữ"
+                }
+              }
+            }
+          }
+        },
         "yo" : {
           "variations" : {
             "plural" : {
@@ -1950,6 +1968,12 @@
             "value" : "Двічі торкніться, щоб вибрати пристрій виведення звуку"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm đúp để chọn thiết bị xuất âm thanh"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2330,6 +2354,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показує інформацію про поточну радіопрограму"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị thông tin về chương trình radio hiện tại"
           }
         },
         "yo" : {
@@ -2714,6 +2744,12 @@
             "value" : "Перемикає відтворення радіопотоку"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng luồng radio"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3094,6 +3130,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Виберіть, через скільки зупиниться відтворення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn thời gian cho đến khi dừng phát"
           }
         },
         "yo" : {
@@ -3478,6 +3520,12 @@
             "value" : "Регулює гучність відтворення"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều chỉnh âm lượng phát"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3855,6 +3903,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -4243,6 +4297,12 @@
             "value" : "Логотип Lutheran Radio"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logo Lutheran Radio"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4623,6 +4683,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пауза"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng"
           }
         },
         "yo" : {
@@ -5008,6 +5074,12 @@
             "value" : "Фото %@"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ảnh của %@"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5388,6 +5460,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Відтворити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát"
           }
         },
         "yo" : {
@@ -5772,6 +5850,12 @@
             "value" : "Таймер сну"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hẹn giờ ngủ"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6152,6 +6236,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Гучність"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âm lượng"
           }
         },
         "yo" : {
@@ -7335,6 +7425,18 @@
             }
           }
         },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld phần trắm"
+                }
+              }
+            }
+          }
+        },
         "yo" : {
           "variations" : {
             "plural" : {
@@ -7747,6 +7849,12 @@
             "value" : "Продовжити"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8127,6 +8235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Повторити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử lại"
           }
         },
         "yo" : {
@@ -8511,6 +8625,12 @@
             "value" : "Дозволити для цього сеансу"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép trong phiên này"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8891,6 +9011,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завжди дозволяти"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luôn cho phép"
           }
         },
         "yo" : {
@@ -9275,6 +9401,12 @@
             "value" : "Не зараз"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không phải bây giờ"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9655,6 +9787,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Очистити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xớa"
           }
         },
         "yo" : {
@@ -10039,6 +10177,12 @@
             "value" : "Очищено"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xớa"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10419,6 +10563,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Це зупинить відтворення, видалить дані віджета та Live Activity і очистить недавній стан прослуховування з цього пристрою. Дію не можна скасувати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác này sẽ dừng phát, gỡ dữ liệu Widget và Live Activity, đồng thời xớa trạng thái nghe gần đây khỏi thiết bị này. Không thể hoàn tác."
           }
         },
         "yo" : {
@@ -10803,6 +10953,12 @@
             "value" : "Очистити локальний стан відтворення"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xớa trạng thái phát trên máy"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11183,6 +11339,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конфігурація віджета Lutheran Radio."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấu hình cho Widget Lutheran Radio."
           }
         },
         "yo" : {
@@ -11568,6 +11730,12 @@
             "value" : "Помилка з’єднання"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lỗi kết nối"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11949,6 +12117,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Керуйте відтворенням Lutheran Radio і переглядайте поточну станцію."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển phát Lutheran Radio và xem đài hiện tại."
           }
         },
         "yo" : {
@@ -12333,6 +12507,12 @@
             "value" : "Керуйте відтворенням і перемикайтеся між мовними потоками."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển phát và chuyển giữa các luồng ngôn ngữ."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12715,6 +12895,12 @@
             "value" : "Станція повна людей, які зараз слухають разом. За кілька хвилин для вас буде місце."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đài lúc này đã đầy người cùng nghe. Vài phút nữa sẽ có chổ cho bạn."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13095,6 +13281,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Станція повна"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đài đã đầy"
           }
         },
         "yo" : {
@@ -13480,6 +13672,12 @@
             "value" : "Зменшити гучність"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giảm âm lượng"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13863,6 +14061,12 @@
             "value" : "Збільшити гучність"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắng âm lượng"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14243,6 +14447,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Грає"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang phát"
           }
         },
         "yo" : {
@@ -14628,6 +14838,12 @@
             "value" : "Мова"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngôn ngữ"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15008,6 +15224,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Код мови"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mã ngôn ngữ"
           }
         },
         "yo" : {
@@ -15393,6 +15615,12 @@
             "value" : "Англійська"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếng Anh"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15774,6 +16002,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Естонська"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếng Estonia"
           }
         },
         "yo" : {
@@ -16159,6 +16393,12 @@
             "value" : "Фінська"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếng Phần Lan"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16540,6 +16780,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Німецька"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếng Đức"
           }
         },
         "yo" : {
@@ -16925,6 +17171,12 @@
             "value" : "Шведська"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếng Thụy Điển"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17306,6 +17558,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Прямий ефір"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Luồng trực tiếp"
           }
         },
         "yo" : {
@@ -17691,6 +17949,12 @@
             "value" : "Лише локально"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ trên máy"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18069,6 +18333,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
+        "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio"
@@ -18457,6 +18727,12 @@
             "value" : "Наступна мова"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngôn ngữ tiếp theo"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18838,6 +19114,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Відтворення/Пауза"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát/Tạm dừng"
           }
         },
         "yo" : {
@@ -19223,6 +19505,12 @@
             "value" : "Відтворення"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19604,6 +19892,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Попередня мова"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngôn ngữ trước đó"
           }
         },
         "yo" : {
@@ -19988,6 +20282,12 @@
             "value" : "Програма використовує мобільні дані, що може призвести до додаткових витрат залежно від вашого тарифного плану."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng đang dùng dữ liệu di động và có thể phát sinh cước, tùy gói dữ liệu của bạn."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20368,6 +20668,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Використання мобільних даних"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mức sử dụng dữ liệu di động"
           }
         },
         "yo" : {
@@ -20752,6 +21058,12 @@
             "value" : "Немає інформації про трек"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có thông tin bài hát"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21134,6 +21446,12 @@
             "value" : "Зараз грає"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang phát"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21511,6 +21829,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -21899,6 +22223,12 @@
             "value" : "Спочатку відкрийте програму"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở ứng dụng trước"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22281,6 +22611,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Призупинити Lutheran Radio"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng Lutheran Radio"
           }
         },
         "yo" : {
@@ -22666,6 +23002,12 @@
             "value" : "Призупинити відтворення Lutheran Radio."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng phát Lutheran Radio."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23046,6 +23388,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Відтворити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát"
           }
         },
         "yo" : {
@@ -23431,6 +23779,12 @@
             "value" : "Відтворити Lutheran Radio"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát Lutheran Radio"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23811,6 +24165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Відтворити або призупинити Lutheran Radio."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng Lutheran Radio."
           }
         },
         "yo" : {
@@ -24196,6 +24556,12 @@
             "value" : "Відтворити або відновити Lutheran Radio."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tiếp tục Lutheran Radio."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24576,6 +24942,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цю станцію зараз не передають із сервера. Спробуйте знову пізніше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chủ hiện không gửi đài này. Vui lòng thử lại sau."
           }
         },
         "yo" : {
@@ -24960,6 +25332,12 @@
             "value" : "Станція недоступна"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đài không khả dụng"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25340,6 +25718,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не вдається почати відтворення через збій перевірки безпеки. Будь ласка, перевірте підключення до інтернету та переконайтеся, що програму оновлено. Якщо проблема не зникає, перезапустіть програму й спробуйте знову."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể bắt đầu phát vì kiểm tra bảo mật không thành công. Vui lòng kiểm tra kết nối Internet và đảm bảo ứng dụng là bản mới nhất. Nếu sự cố vẫn tiếp diễn, hãy khởi động lại ứng dụng rồi thử lại."
           }
         },
         "yo" : {
@@ -25724,6 +26108,12 @@
             "value" : "Перевірка безпеки не вдалася"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra bảo mật không thành công"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26105,6 +26495,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вибрати %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn %@"
           }
         },
         "yo" : {
@@ -27288,6 +27684,18 @@
             }
           }
         },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Còn %lld phút"
+                }
+              }
+            }
+          }
+        },
         "yo" : {
           "variations" : {
             "plural" : {
@@ -27700,6 +28108,12 @@
             "value" : "Скасувати таймер"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hủy hẹn giờ"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28080,6 +28494,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 хвилин"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 phút"
           }
         },
         "yo" : {
@@ -28464,6 +28884,12 @@
             "value" : "30 хвилин"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 phút"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28844,6 +29270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "45 хвилин"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "45 phút"
           }
         },
         "yo" : {
@@ -29228,6 +29660,12 @@
             "value" : "60 хвилин"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 phút"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29608,6 +30046,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Таймер сну"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hẹn giờ ngủ"
           }
         },
         "yo" : {
@@ -29992,6 +30436,12 @@
             "value" : "Потокові сервери оновили свої SSL-сертифікати. Програма працює в режимі сумісності. Будь ласка, оновіть до останньої версії, коли вона буде доступна, для оптимальної безпеки."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các máy chủ phát đã gia hạn chứng chỉ SSL. Ứng dụng đang chạy ở chế độ tương thích. Vui lòng cập nhật lên phiên bản mới nhất khi có, để bảo mật tốt nhất."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30372,6 +30822,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сертифікат оновлено"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cập nhật chứng chỉ"
           }
         },
         "yo" : {
@@ -30757,6 +31213,12 @@
             "value" : "Запустіть або відновіть відтворення Lutheran Radio."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu hoặc tiếp tục phát Lutheran Radio."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31139,6 +31601,12 @@
             "value" : "Запустіть або зупиніть відтворення Lutheran Radio."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu hoặc dừng phát Lutheran Radio."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31519,6 +31987,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Буфер"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ đệm"
           }
         },
         "yo" : {
@@ -31904,6 +32378,12 @@
             "value" : "Годинник"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng hồ"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32284,6 +32764,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Підключає"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối"
           }
         },
         "yo" : {
@@ -32668,6 +33154,12 @@
             "value" : "Повно"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đầy"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33048,6 +33540,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Помилка"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thất bại"
           }
         },
         "yo" : {
@@ -33432,6 +33930,12 @@
             "value" : "Офлайн"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngoại tuyến"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33812,6 +34316,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пауза"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng"
           }
         },
         "yo" : {
@@ -34197,6 +34707,12 @@
             "value" : "Призупинено — Триває виклик"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng – Đang gọi"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34578,6 +35094,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Помилка відтворення: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không phát được: %@"
           }
         },
         "yo" : {
@@ -34963,6 +35485,12 @@
             "value" : "Грає"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35343,6 +35871,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiếu"
           }
         },
         "yo" : {
@@ -35727,6 +36261,12 @@
             "value" : "Безпека"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảo mật"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36107,6 +36647,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSL-сертифікат оновлено - незабаром оновіть програму"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chứng chỉ SSL đã gia hạn - cập nhật ứng dụng sớm"
           }
         },
         "yo" : {
@@ -36491,6 +37037,12 @@
             "value" : "Зупинено"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dừng"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36871,6 +37423,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вимк"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt"
           }
         },
         "yo" : {
@@ -37255,6 +37813,12 @@
             "value" : "Гаряче"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiết bị nóng"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37637,6 +38201,12 @@
             "value" : "Трансляція тимчасово недоступна. Спробуйте знову пізніше."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chương trình phát tạm thời không khả dụng. Vui lòng thử lại sau."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38017,6 +38587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Трансляція недоступна"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chương trình phát không khả dụng"
           }
         },
         "yo" : {
@@ -38402,6 +38978,12 @@
             "value" : "Перемкнути мовний потік Lutheran Radio."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển luồng ngôn ngữ của Lutheran Radio."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38782,6 +39364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкнути потік"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển luồng"
           }
         },
         "yo" : {
@@ -39167,6 +39755,12 @@
             "value" : "Перемкнутися на %@"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang %@"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39547,6 +40141,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкнутися на інший мовний потік із Live Activity."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang luồng ngôn ngữ khác từ Live Activity."
           }
         },
         "yo" : {
@@ -39931,6 +40531,12 @@
             "value" : "Перемкнутися на інший мовний потік."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang luồng ngôn ngữ khác."
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40312,6 +40918,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкнено на %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chuyển sang %@"
           }
         },
         "yo" : {
@@ -40698,6 +41310,12 @@
             "value" : "Натисніть, щоб відкрити"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm để mở"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41079,6 +41697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкнути Lutheran Radio"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng Lutheran Radio"
           }
         },
         "yo" : {
@@ -41463,6 +42087,12 @@
             "value" : "Перемкнути відтворення Lutheran Radio"
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng việc phát Lutheran Radio"
+          }
+        },
         "yo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41843,6 +42473,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкнути відтворення/паузу з Live Activity."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng từ Live Activity."
           }
         },
         "yo" : {
@@ -42226,6 +42862,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкнути відтворення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng"
           }
         },
         "yo" : {
@@ -43409,6 +44051,18 @@
             }
           }
         },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Đã đặt âm lượng ở mức %lld phần trắm"
+                }
+              }
+            }
+          }
+        },
         "yo" : {
           "variations" : {
             "plural" : {
@@ -43819,6 +44473,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конфігурація віджета"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cấu hình Widget"
           }
         },
         "yo" : {
