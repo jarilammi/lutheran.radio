@@ -20,7 +20,7 @@
 //    stop/interrupt, AVAudioPlayerDelegate finish paths → TuningSoundCoordinator.
 //  - RadioPlayerCoordinator+StreamSwitch.swift — language / stream-switch orchestration
 //    (flag-tap completeStreamSwitch, extension/cold Darwin drain, in-process chip language
-//    chrome with no pendingAction/Darwin note, external deep-link switch,
+//    chrome with no pendingAction/Darwin note,
 //    updateUserDefaultsLanguage, VoiceOver language announce).
 //  - RadioPlayerCoordinator+StatusDistribution.swift — chrome / status distribution
 //    (updateUI, handleStatusChange, RadioPlayerChromeVisualResolver, VM metadata sync,
@@ -128,7 +128,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     // | Pending-action drain | RadioPlayerCoordinator+PendingActions.swift | App Group `pendingAction*` drain, play/pause debounce, UITestMode drain-without-execute, widget play/pause helpers + DEBUG seams |
     // | Sleep-timer UI glue | RadioPlayerCoordinator+SleepTimer.swift | Dialog settle windows, preset/cancel, local countdown Task + VM sync, SleepTimerNotification, metadata deferral window |
     // | Tuning sounds | RadioPlayerCoordinator+Tuning.swift | Cold-launch special clip, stream-switch delight (duration-sleep stop/nil, no coordinator notify), stop/interrupt, AVAudioPlayerDelegate finish → TuningSoundCoordinator |
-    // | Stream switch / language | RadioPlayerCoordinator+StreamSwitch.swift | Flag-tap completeStreamSwitch, extension/cold Darwin drain (`handleWidgetSwitchToLanguage`), in-process chip language chrome with no pendingAction/Darwin note (`syncLanguageChromeFromChosenStream`), external deep-link switch, keyboard/menu and Now Playing next/previous wrap (`handleAdjacentLanguageSelection`), updateUserDefaultsLanguage, language VoiceOver announce |
+    // | Stream switch / language | RadioPlayerCoordinator+StreamSwitch.swift | Flag-tap completeStreamSwitch, extension/cold Darwin drain (`handleWidgetSwitchToLanguage`), in-process chip language chrome with no pendingAction/Darwin note (`syncLanguageChromeFromChosenStream`), keyboard/menu and Now Playing next/previous wrap (`handleAdjacentLanguageSelection`), updateUserDefaultsLanguage, language VoiceOver announce |
     // | Status / chrome distribution | RadioPlayerCoordinator+StatusDistribution.swift | updateUI, handleStatusChange, SSOT visual chrome observation, RadioPlayerChromeVisualResolver, VM metadata/switch-flag sync, no-internet chrome, NP/widget save forwarders, thermal VoiceOver |
     // | Play / pause toggle | (this file) | handlePlayAction / handlePauseAction / handleTogglePlayback / handleUserTogglePlayback / pausePlayback / stopPlayback public shims |
     // | Privacy clear | (this file) | confirmAndClearLocalState + localStateCleared observer; UIAlert present timing is PlaybackControlsView ``SleepTimerPrivacyClearPresentation`` then ViewController ``presentCoordinatorAlertAfterOutgoingPresentationSettles`` (glass hosts gone) |
@@ -166,7 +166,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     nonisolated let streamingPlayer: DirectStreamingPlayer
 
     // Weak back-ref for presenting security/stream alerts that were previously implemented
-    // directly on VC. Persist after widget-action completion uses this type's
+    // directly on VC. Widget snapshot persist uses this type's
     // ``saveStateForWidget()`` (thin ``SharedPlayerManager/saveCurrentState()`` forwarder).
     // All heavy decision paths stay here.
     weak var viewController: ViewController?
@@ -263,7 +263,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
 
     // Widget switch work item (actionId dedup uses processedActionIds below).
     // `pendingWidgetSwitchWorkItem` / `processedActionIds` are internal so +PendingActions can
-    // cancel a deferred switch before mailbox play and bound the dedup set after drain.
+    // cancel a deferred switch before mailbox play and keep the last 10 action ids.
     // Stream-switch debounce stamp is `lastStreamSwitchTime` (owned by +StreamSwitch).
     var pendingWidgetSwitchWorkItem: DispatchWorkItem?
 
@@ -277,10 +277,16 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     var lastWidgetPlayPauseAction: String?
     let widgetActionDebounceInterval: TimeInterval = 0.65
 
-    /// Dedup set for widget-originated action IDs (switch path + drain bookkeeping).
-    /// The pending-action drain keeps the last 10. The registered `lutheranradio://`
-    /// link does not insert into this set.
-    var processedActionIds: Set<String> = []
+    /// Widget action ids in insertion order, oldest first.
+    ///
+    /// ``recordProcessedActionId(_:)`` ignores an id already in the list.
+    /// The pending-action drain keeps the last 10 and drops the oldest.
+    /// The registered `lutheranradio://` link does not insert into this list.
+    ///
+    /// - SeeAlso: ``recordProcessedActionId(_:)``,
+    ///   ``handleWidgetSwitchToLanguage(_:actionId:)``,
+    ///   ``checkForPendingWidgetActions()``
+    var processedActionIds: [String] = []
 
     /// Presentable owner of in-app language chrome for in-process Live Activity / home chip switch.
     ///
@@ -576,7 +582,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     }
 
     // MARK: - Public shims (in-app play/pause/toggle; not the registered link)
-    /// Thin public shim for explicit play from the in-app button and ``handleSwitchToLanguage(_:)``.
+    /// Thin public shim for explicit play from the in-app button.
     ///
     /// The registered `lutheranradio://` link does not call this. Widget, Control,
     /// Live Activity, and Siri play stay on App Intents and the pending-action drain.
@@ -585,8 +591,6 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     /// Previously duplicated the set+play sequence; now a one-line forward (semantics identical).
     ///
     /// - SeeAlso: ``SharedPlayerManager/userRequestedPlay()``,
-    ///   ViewController.handlePlayAction,
-    ///   RadioPlayerCoordinator.handleSwitchToLanguage,
     ///   CODING_AGENT.md (Single Source of Truth Principles).
     ///
     /// AGENT NOTE: Keep this shim thin. If ordering of configureNowPlaying vs. other
@@ -610,7 +614,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    // Language / stream-switch orchestration (handleSwitchToLanguage, handleWidgetSwitchToLanguage,
+    // Language / stream-switch orchestration (handleWidgetSwitchToLanguage,
     // switchToStreamFromWidget, handleLanguageSelection, completeStreamSwitch,
     // updateUserDefaultsLanguage, announceSwitchedToLanguage) lives in
     // RadioPlayerCoordinator+StreamSwitch.swift.

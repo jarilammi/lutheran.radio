@@ -11,8 +11,7 @@
 //  (`handleWidgetSwitchToLanguage` → `switchToStreamFromWidget`), in-process
 //  Live Activity / home chip language chrome
 //  (`syncLanguageChromeFromChosenStream` — no pendingAction, no Darwin, no
-//  tuning; chips do **not** leave a disk note for later drain), external
-//  language switch (`handleSwitchToLanguage` — not the registered link), session language
+//  tuning; chips do **not** leave a disk note for later drain), session language
 //  snapshot updates (`updateUserDefaultsLanguage`), and VoiceOver
 //  `announceSwitchedToLanguage`.
 //
@@ -35,7 +34,6 @@
 //  this file owns the behavior that mutates them.
 //
 //  Public/entry surfaces on the same type:
-//  - ``handleSwitchToLanguage(_:)`` — external language switch (not `lutheranradio://`)
 //  - ``handleWidgetSwitchToLanguage(_:actionId:)`` — widget/LA pending switch
 //  - ``syncLanguageChromeFromChosenStream(_:isAttaching:)`` — flags / needle /
 //    background / session language from an already-chosen stream
@@ -89,12 +87,9 @@ extension RadioPlayerCoordinator {
     //   - `syncLanguageChromeFromChosenStream` — paints in-app flags / needle / background
     //     from an already-chosen stream. Darwin drain and in-process chip switch share it.
     //     Does not play, write Darwin, or call ``completeStreamSwitch``.
-    //   - `handleWidgetSwitchToLanguage` — public Darwin-drain entry (with actionId dedup + debounce)
-    //     that delegates to the widget canonical.
-    //   - `handleSwitchToLanguage` — external (Siri/shortcut/deep-link) path. Uses the
-    //     engine SSOT + reset/play but is kept on a separate attach style for minimality;
-    //     does not go through completeStreamSwitch (no main-app tuning expected for external).
-    //   - `handleLanguageSelection` — entry from LanguageSelectorView taps (debounce +
+//   - `handleWidgetSwitchToLanguage` — public Darwin-drain entry (with actionId dedup)
+//     that delegates to the widget canonical.
+//   - `handleLanguageSelection` — entry from LanguageSelectorView taps (debounce +
     //     optimistic prePlay when appropriate, then delegates to completeStreamSwitch).
     //
     // - Playback initiation (separate SSOT from stream choice):
@@ -124,8 +119,9 @@ extension RadioPlayerCoordinator {
     // + stop + resetCounters" sequences anywhere. Route engine work exclusively through
     // `DirectStreamingPlayer.switchToStream`. Main-app flag UX lives in `completeStreamSwitch`.
     // Widget Darwin reconciliation lives in `switchToStreamFromWidget`. In-process chip
-    // chrome lives in `syncLanguageChromeFromChosenStream`. Siri/external use SPM.switchToStream
-    // + reset + userRequestedPlay (non-UI paths).
+    // chrome lives in `syncLanguageChromeFromChosenStream`. Siri and Shortcuts language
+    // play use ``PlayRadioIntent`` and ``SwitchToLanguageIntent`` (engine
+    // ``switchToStream`` + ``userRequestedPlay()``).
     // All explicit play initiation must use userRequestedPlay (or end at the permitted direct
     // `play()` sites after an active playback intent check). The two canonical switch resume
     // branches deliberately use direct `play()` (internal continuation of active intent).
@@ -136,96 +132,6 @@ extension RadioPlayerCoordinator {
     // `updateUI(for: .userPaused)` after suspension (a later explicit play can already
     // have painted Connecting). Update this block + the `///` docs on the four symbols
     // together on any architecture change.
-
-    // MARK: - External language switch (not the registered link)
-
-    /// External language switch. The registered `lutheranradio://` link does not call this.
-    /// Siri play-in-language uses ``PlayRadioIntent``, not this method.
-    ///
-    /// Performs engine prep via `DirectStreamingPlayer.switchToStream`, plays the
-    /// special tuning sound + needle animation (unlike pure widget reconciliation),
-    /// respects current playback intent, and ends by announcing the switch to
-    /// VoiceOver via `announceSwitchedToLanguage`.
-    ///
-    /// - Parameter languageCode: Target ISO code (must match one of the 5 streams).
-    ///
-    /// - SeeAlso: `completeStreamSwitch`, `switchToStreamFromWidget(to:index:actionId:)`,
-    ///   `announceSwitchedToLanguage(_:)`, ``PlayRadioIntent``,
-    ///   ``IncomingLutheranRadioLinkClassification``
-    func handleSwitchToLanguage(_ languageCode: String) {
-        Task { @MainActor in
-            #if DEBUG
-            print("[RadioPlayerCoordinator] handleSwitchToLanguage started for: \(languageCode)")
-            #endif
-
-            guard let targetStream = DirectStreamingPlayer.availableStreams.first(where: { $0.languageCode == languageCode }),
-                  let targetIndex = DirectStreamingPlayer.availableStreams.firstIndex(where: { $0.languageCode == languageCode }) else {
-                #if DEBUG
-                print("[RadioPlayerCoordinator] handleSwitchToLanguage: target stream not found for \(languageCode)")
-                #endif
-                return
-            }
-
-            selectedStreamIndex = targetIndex
-            viewModel?.selectedStreamIndex = targetIndex
-            backgroundImageController.update(for: targetStream)
-            setIsSwitchingStream(true)
-            defer { setIsSwitchingStream(false) }
-
-            // Destination language before engine prep (hold when intent allows play; stamp-only
-            // when sticky pause / locked so mid-switch saves cannot re-persist the prior code).
-            let mayResume = await SharedPlayerManager.shared.canProceedWithPlayback()
-            if mayResume {
-                let intent = await SharedPlayerManager.shared.currentPlaybackIntent
-                await SharedPlayerManager.shared.resetToPrePlayForNewStream(
-                    preserveActiveSleepTimer: intent == .sleepTimer,
-                    connectingLanguageCode: targetStream.languageCode
-                )
-                updateUI(for: .prePlay)
-            } else {
-                await SharedPlayerManager.shared.stampStreamSwitchDestinationLanguage(targetStream.languageCode)
-                await updateUserDefaultsLanguage(targetStream.languageCode)
-            }
-
-            #if DEBUG
-            print("[RadioPlayerCoordinator] handleSwitchToLanguage — engine prep via switchToStream")
-            #endif
-            await streamingPlayer.switchToStream(targetStream)
-
-            #if DEBUG
-            print("[RadioPlayerCoordinator] Playing tuning sound (external switch path)")
-            #endif
-            await playTuningSound(animateNeedleTo: targetIndex)
-
-            // Await destination language before further intent/UI work that can saveCurrentState.
-            await updateUserDefaultsLanguage(targetStream.languageCode)
-            SharedPlayerManager.persistLiveActivityLanguageMirror(targetStream.languageCode)
-
-            // SwiftUI selector observes viewModel.selectedStreamIndex (matchedGeometryEffect animates)
-
-            if await SharedPlayerManager.shared.canProceedWithPlayback() {
-                #if DEBUG
-                print("[RadioPlayerCoordinator] ▶ Starting playback after switch (intent allows)")
-                #endif
-
-                try? await Task.sleep(for: .seconds(0.5))
-
-                handlePlayAction()
-            } else {
-                #if DEBUG
-                print("[RadioPlayerCoordinator] ⏸ Intent blocks playback after switch (userPaused, securityLocked, or cleared)")
-                #endif
-                updateUI(for: .userPaused)
-                await SharedPlayerManager.shared.clearStreamSwitchDestinationLanguageIfNotHolding()
-            }
-
-            announceSwitchedToLanguage(targetStream)
-
-            #if DEBUG
-            print("[RadioPlayerCoordinator] handleSwitchToLanguage completed for \(languageCode)")
-            #endif
-        }
-    }
 
     // MARK: - Widget / Live Activity language switch
 
@@ -255,12 +161,11 @@ extension RadioPlayerCoordinator {
     /// (reset/switchToStream/play sequencing) lives in the private canonical below.
     /// Update this doc, the canonical, and the in-process chrome helper together.
     func handleWidgetSwitchToLanguage(_ languageCode: String, actionId: String) {
-        guard !processedActionIds.contains(actionId) else { return }
-        processedActionIds.insert(actionId)
+        guard recordProcessedActionId(actionId) else { return }
 
         // Always process the latest widget language selection (cancel any prior pending workItem).
         // The 2 s debounce is removed because:
-        // - processedActionIds already dedups exact re-deliveries of the same actionId
+        // - recordProcessedActionId already dedups an actionId still in the last 10
         // - workItem cancel + last dispatch wins for rapid different-lang selections (the
         //   exact "paused sv -> en" flow).
         // - For paused state a language choice must be applied so the subsequent play uses it
@@ -528,8 +433,8 @@ extension RadioPlayerCoordinator {
     /// Callers: keyboard / menu (⌘[ / ⌘]) and system next/previous track
     /// (``MediaTransportCommand/nextLanguage`` / ``previousLanguage`` →
     /// ``SharedPlayerManager/performMediaTransportCommand(_:generation:)``).
-    /// Same orchestration as a flag tap (tuning + needle + sticky-pause preserve). Not a
-    /// new play entry and not the external ``handleSwitchToLanguage(_:)`` path.
+    /// Same orchestration as a flag tap (tuning + needle + sticky-pause preserve).
+    /// Not a new play entry. Siri play-in-language uses ``PlayRadioIntent``.
     ///
     /// Stopped sessions follow the flag-tap rule inside ``completeStreamSwitch``:
     /// an already-active playback intent switches and continues (an idle
@@ -626,7 +531,7 @@ extension RadioPlayerCoordinator {
     /// - Parameter languageCode: The target stream language (e.g. "fi", "de").
     ///
     /// This is called on every user- or widget-driven language change (completeStreamSwitch,
-    /// switchToStreamFromWidget, syncLanguageChromeFromChosenStream, handleSwitchToLanguage,
+    /// switchToStreamFromWidget, syncLanguageChromeFromChosenStream,
     /// and early cold-launch seeding).
     ///
     /// **Why the visual must be preserved (not forced to .prePlay):**
@@ -744,15 +649,14 @@ extension RadioPlayerCoordinator {
     ///
     /// - Important: Widget and Live Activity reconciliation paths *must not* call this
     ///   method. They go through `handleWidgetSwitchToLanguage` → `switchToStreamFromWidget`
-    ///   (no tuning, no needle, different optimistic timing).
-    /// - Important: External Siri / shortcut / deep-link switch uses `handleSwitchToLanguage`
-    ///   (kept on a lighter attach style) which ends by calling through to `userRequestedPlay()`
-    ///   (because a Siri "switch to X" is treated as an imperative play request).
+    ///   (no tuning, no needle, different optimistic timing). Siri and Shortcuts language
+    ///   play use ``PlayRadioIntent`` and ``SwitchToLanguageIntent``, which end at
+    ///   ``userRequestedPlay()`` and do not enter this method.
     ///
     /// - SeeAlso: `handleLanguageSelection`,
     ///   `switchToStreamFromWidget(to:index:actionId:)`,
     ///   `handleWidgetSwitchToLanguage`,
-    ///   `handleSwitchToLanguage`,
+    ///   ``PlayRadioIntent``, ``SwitchToLanguageIntent``,
     ///   `DirectStreamingPlayer.switchToStream`,
     ///   ``SharedPlayerManager/play()``,
     ///   ``SharedPlayerManager/userRequestedPlay()``,
@@ -970,8 +874,9 @@ extension RadioPlayerCoordinator {
     ///
     /// Revives the previously stale `"switched_to_language %@"` catalog entry
     /// (introduced for a11y but orphaned during the RadioPlayerCoordinator extraction).
-    /// Called from the three canonical language-switch orchestration methods after the
-    /// target stream has been applied and the selection UI updated.
+    /// Called from flag-tap ``completeStreamSwitch`` and widget-drain
+    /// ``switchToStreamFromWidget`` after the target stream has been applied and the
+    /// selection UI updated.
     ///
     /// Uses the exact registered key with %@ placeholder + `String(format:)` so the
     /// extractor keeps the entry fresh and all 66 localizations remain active.
@@ -979,7 +884,7 @@ extension RadioPlayerCoordinator {
     /// - Parameter stream: The stream that was switched to. Its `.language` property
     ///   already holds the localized human-readable name (e.g. "English", "Suomi").
     /// - SeeAlso: `completeStreamSwitch`, `switchToStreamFromWidget(to:index:actionId:)`,
-    ///   `handleSwitchToLanguage`, `DirectStreamingPlayer.Stream.language`
+    ///   `DirectStreamingPlayer.Stream.language`
     private func announceSwitchedToLanguage(_ stream: DirectStreamingPlayer.Stream) {
         // SAFETY: UIAccessibility.post is the standard API for VoiceOver announcements.
         // The unsafe marker satisfies SWIFT_STRICT_MEMORY_SAFETY; this is the same

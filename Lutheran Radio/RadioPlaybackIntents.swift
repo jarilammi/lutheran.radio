@@ -139,7 +139,6 @@ struct RadioLanguageQuery: EntityQuery, EnumerableEntityQuery {
 /// - SeeAlso: ``SharedPlayerManager/userRequestedPlay()``, ``SharedPlayerManager/setUserIntentToPlay()``,
 ///   ``RadioLanguageQuery``, ``PauseRadioIntent``, ``ToggleRadioPlaybackIntent``,
 ///   ``LutheranRadioShortcuts``, ``AudioPlaybackIntent``,
-///   RadioPlayerCoordinator.handleSwitchToLanguage,
 ///   CODING_AGENT.md (Single Source of Truth Principles), <doc:Architecture>.
 struct PlayRadioIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Play Lutheran Radio" }

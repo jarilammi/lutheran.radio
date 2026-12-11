@@ -547,9 +547,10 @@ class ViewController: UIViewController {
         }
     }
     
-    // Persist after widget-action completion: ``RadioPlayerCoordinator/saveStateForWidget()``
-    // (thin ``SharedPlayerManager/saveCurrentState()`` forwarder). Debouncing lives in
-    // `WidgetRefreshManager`; that path does not apply its own throttle.
+    // Widget snapshot persist: ``RadioPlayerCoordinator/saveStateForWidget()``
+    // (thin ``SharedPlayerManager/saveCurrentState()`` forwarder). The host does not
+    // keep a second copy. Debouncing lives in `WidgetRefreshManager`; that path does
+    // not apply its own throttle.
 
     // setupFastWidgetActionChecking: ViewController+DarwinWidgetNotify.swift
     // Engine path observation + cellular alert + reconnect: ViewController+NetworkPathObservation.swift
@@ -569,7 +570,7 @@ class ViewController: UIViewController {
     ///
     /// Every play/pause action — whether it originates from the in-app button, remote commands,
     /// Control Center, lock screen, or widgets — must ultimately go through this method
-    /// (via `togglePlayback()` or the public `handle*Action` methods). The registered
+    /// (via `togglePlayback()` or ``handleTogglePlayback()``). The registered
     /// `lutheranradio://` link does not enter here.
     ///
     /// It reads the current `PlayerVisualState` from `SharedPlayerManager`, decides whether to call
@@ -578,7 +579,7 @@ class ViewController: UIViewController {
     /// Host retains this method only as a thin forwarder for `@objc` / public shims — no
     /// host-local playback bool is updated here (visual/intent SSOT is SPM; rate truth is engine).
     ///
-    /// - SeeAlso: `togglePlayback()`, `handlePlayAction()`, `handlePauseAction()`, `handleTogglePlayback()`, `updateUI(for:)`
+    /// - SeeAlso: `togglePlayback()`, ``handleTogglePlayback()``, `updateUI(for:)`
     @MainActor
     private func handleUserTogglePlayback() async {
         // Single implementation lives in RadioPlayerCoordinator (orchestration owner).
@@ -589,8 +590,8 @@ class ViewController: UIViewController {
     // MARK: - Playback Control Methods
     // pausePlayback / stopPlayback orchestration live on RadioPlayerCoordinator public shims.
     // Path-observation disconnect and cellular "Not Now" call the coordinator directly
-    // (ViewController+NetworkPathObservation). Public host handlePauseAction / toggle still go
-    // through coordinator via handleUserTogglePlayback.
+    // (ViewController+NetworkPathObservation). The keyboard and menu toggle still goes
+    // through the coordinator via handleUserTogglePlayback.
 
     /// Thin chrome forwarder for host-owned paths (interruption recovery, legacy widget).
     ///
@@ -653,16 +654,6 @@ class ViewController: UIViewController {
     // removed. Single source now in RadioPlayerCoordinator (wired via onSelectionChanged closure set in wireAndInitialSetup; no overwrite here).
     // The languageSelectorView.onSelectionChanged wiring that pointed here has been removed so the coordinator's handler is authoritative.
     
-    /// Forwards a pending widget language change to the coordinator.
-    ///
-    /// The registered `lutheranradio://` link does not call this. The pending-action
-    /// drain calls ``RadioPlayerCoordinator/handleWidgetSwitchToLanguage(_:actionId:)``
-    /// on the coordinator directly.
-    public func handleWidgetSwitchToLanguage(_ languageCode: String, actionId: String) {
-        // Full implementation (processed guard, workItem, stop/set/play flow, intent checks) lives in RadioPlayerCoordinator.
-        radioPlayerCoordinator.handleWidgetSwitchToLanguage(languageCode, actionId: actionId)
-    }
-    
     // MARK: - Widget and URL Scheme Handling
 
     /// Thin lifecycle / test entry for App Group pending-action drain.
@@ -681,46 +672,10 @@ class ViewController: UIViewController {
 }
 
 // MARK: - Public playback shims
-// The registered `lutheranradio://` link does not call these. Host `open` uses
-// ``handleOpenFromLiveActivity()`` only.
+// Keyboard and menu Play/Pause use ``handleTogglePlayback()``. Adjacent language
+// stays here. The registered `lutheranradio://` link does not start, pause, or
+// change the station. Host `open` uses ``handleOpenFromLiveActivity()`` only.
 extension ViewController {
-
-    /// Public method to start playback from an in-app caller.
-    ///
-    /// The registered `lutheranradio://` link does not call this. Play from widgets,
-    /// Control, Live Activity, and Siri stays on App Intents and the pending-action drain.
-    ///
-    /// Delegates to coordinator shim which now forwards to the designated
-    /// `SharedPlayerManager.userRequestedPlay()` (authoritative explicit-play entry).
-    ///
-    /// - SeeAlso: RadioPlayerCoordinator.handlePlayAction,
-    ///   ``SharedPlayerManager/userRequestedPlay()``,
-    ///   CODING_AGENT.md.
-    public func handlePlayAction() {
-        // Thin delegate (coordinator shim owns the forward to userRequestedPlay).
-        radioPlayerCoordinator.handlePlayAction()
-    }
-
-    /// Public method to pause playback from an in-app caller.
-    ///
-    /// The registered `lutheranradio://` link does not call this.
-    ///
-    /// Routes through SharedPlayerManager.stop() (the authoritative
-    /// path that immediately sets .userPaused + persists + refreshes widgets).
-    public func handlePauseAction() {
-        // Thin delegate.
-        radioPlayerCoordinator.handlePauseAction()
-    }
-
-    /// Public method to switch to a specific language stream from an in-app caller.
-    ///
-    /// The registered `lutheranradio://` link does not call this. Widget and Live Activity
-    /// language changes stay on the pending-action drain.
-    /// - Parameter languageCode: The ISO language code to switch to (e.g., "en", "de", "fi", "sv", "et").
-    public func handleSwitchToLanguage(_ languageCode: String) {
-        // Full external switch orchestration (stop + tuning + prepareStreamChoice / attachAndPlay + userDefaults + reset + play sequencing + UI) lives in RadioPlayerCoordinator.
-        radioPlayerCoordinator.handleSwitchToLanguage(languageCode)
-    }
 
     /// Public method to toggle play/pause state
     /// (callable from the keyboard menu, remote commands, Control Center, etc.)
@@ -751,7 +706,7 @@ extension ViewController {
     }
 
     /// Public method called when the user taps the Live Activity (Lock Screen or Dynamic Island)
-    /// or uses other "open" deep links from widgets.
+    /// or opens the app with the accepted `open` host.
     ///
     /// Simply foregrounds the app and runs the coordinator's resurrection / state sync check.
     /// Respects all sticky .userPaused / .securityLocked rules exactly like viewDidAppear.
@@ -786,7 +741,8 @@ extension ViewController {
     /// Status chrome VoiceOver is **not** host-owned — see
     /// ``RadioPlayerCoordinator/safeUpdateStatusLabel(text:backgroundColor:textColor:isPermanentError:)``.
     ///
-    /// - SeeAlso: `handleUserTogglePlayback()`, `handleTogglePlayback()` (public SceneDelegate wrapper),
+    /// - SeeAlso: `handleUserTogglePlayback()`, ``handleTogglePlayback()``,
+    ///   ``AppDelegate/menuTogglePlayback(_:)``,
     ///   ``HapticPlaybackPolicy``, ``HapticsController``, CODING_AGENT.md
     @objc private func togglePlayback() {
         // SwiftUI PlaybackControlsView owns pause press chrome (local token +

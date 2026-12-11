@@ -245,7 +245,7 @@ extension SharedPlayerManager {
     /// play entries cancel it on the main app. Every entry then restores `AVPlayer`
     /// relative gain to `1` so a sleep-timer fade cannot leak into the next start.
     /// That restore is the single pipeline site for user play, resume, stream switch,
-    /// widget / Live Activity / Siri intents, Control Center, deep links, and remote
+    /// widget / Live Activity / Siri intents, Control Center, and remote
     /// commands — they all reach ``play()``. Early ``userRequestedPlay()`` returns that
     /// never call ``play()`` use the same helper.
     private func preparePlayEntrySurfaces() async {

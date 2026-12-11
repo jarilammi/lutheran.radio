@@ -263,10 +263,39 @@ extension RadioPlayerCoordinator {
             #endif
         }
 
-        // Bound switch-path dedup memory (keep only last 10 action IDs).
-        if processedActionIds.count > 10 {
-            let sortedIds = Array(processedActionIds).suffix(10)
-            processedActionIds = Set(sortedIds)
+        // Bound switch-path dedup memory (keep only the last 10 action IDs).
+        boundProcessedActionIdsToNewest()
+    }
+
+    /// Records `actionId` unless it is already stored, then keeps the last 10.
+    ///
+    /// Insertion order is the list order. A repeat of an id still in the list is
+    /// ignored. Once more than 10 ids are stored, the oldest (front) ids are
+    /// dropped so a later replay of a forgotten id can run.
+    ///
+    /// - Parameter actionId: Pending-action identifier from the widget signal.
+    /// - Returns: `false` when `actionId` was already among the stored ids.
+    /// - SeeAlso: ``boundProcessedActionIdsToNewest()``,
+    ///   ``handleWidgetSwitchToLanguage(_:actionId:)``, ``processedActionIds``
+    @discardableResult
+    func recordProcessedActionId(_ actionId: String) -> Bool {
+        guard !processedActionIds.contains(actionId) else { return false }
+        processedActionIds.append(actionId)
+        boundProcessedActionIdsToNewest()
+        return true
+    }
+
+    /// Drops the oldest ids so ``processedActionIds`` holds at most the last 10.
+    ///
+    /// The front of the list is the oldest insertion. The last 10 are the ids
+    /// ``recordProcessedActionId(_:)`` appended most recently.
+    ///
+    /// - SeeAlso: ``recordProcessedActionId(_:)``, ``processedActionIds``,
+    ///   ``checkForPendingWidgetActions()``
+    func boundProcessedActionIdsToNewest() {
+        let overflow = processedActionIds.count - 10
+        if overflow > 0 {
+            processedActionIds.removeFirst(overflow)
         }
     }
 

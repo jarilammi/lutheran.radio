@@ -219,7 +219,8 @@ extension RadioPlayerCoordinator {
     /// through ``SharedPlayerManager/saveCurrentState()`` for widgets and Live Activities.
     ///
     /// Debouncing lives in ``WidgetRefreshManager``; this path does not apply its own throttle.
-    /// Host `ViewController` widget-action completion calls this method (no second copy).
+    /// Coordinator stream-switch and status chrome call this method. The host does not
+    /// keep a second copy.
     ///
     /// - SeeAlso: ``SharedPlayerManager/saveCurrentState()``,
     ///   ``WidgetRefreshManager/refreshIfNeeded(visualState:currentLanguage:hasError:immediate:)``
