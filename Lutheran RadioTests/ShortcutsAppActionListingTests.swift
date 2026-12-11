@@ -11,7 +11,7 @@
 //  call `perform()`, start audio, query DNS, or create a Live Activity.
 //
 //  - SeeAlso: ``LutheranRadioShortcuts``, ``PlayRadioIntent``, ``PauseRadioIntent``,
-//    ``WidgetToggleRadioIntent``, ``RadioLanguageQuery``,
+//    ``ToggleRadioPlaybackIntent``, ``RadioLanguageQuery``,
 //    ``IncomingLutheranRadioLinkClassification``, CODING_AGENT.md.
 //
 //  Created by Jari Lammi on 11.12.2026.
@@ -31,7 +31,7 @@ final class ShortcutsAppActionListingTests: XCTestCase {
         let expected: [(action: String, phrase: String)] = [
             ("PlayRadioIntent", "Play ${applicationName}"),
             ("PauseRadioIntent", "Pause ${applicationName}"),
-            ("WidgetToggleRadioIntent", "Toggle ${applicationName}"),
+            ("ToggleRadioPlaybackIntent", "Toggle ${applicationName}"),
             ("PlayRadioIntent", "Play ${applicationName} in ${language}"),
         ]
         for item in expected {

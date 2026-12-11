@@ -217,6 +217,56 @@ struct PauseRadioIntent: AppIntent {
     }
 }
 
+// MARK: - Toggle Intent (play or pause from the player's visual state)
+
+/// Siri / Shortcuts play-or-pause beside ``PlayRadioIntent`` and ``PauseRadioIntent``.
+///
+/// Reads ``SharedPlayerManager/currentVisualState`` and calls ``stop()`` while audio
+/// is playing, otherwise ``userRequestedPlay()``. That is the decision
+/// ``RadioPlayerCoordinator/handleUserTogglePlayback()`` makes for the in-app
+/// control, the keyboard, and the lock-screen remote. A cold launch leaves the
+/// visual at ``.prePlay``, so a toggle after the process was killed starts playback
+/// instead of reporting success and doing nothing.
+///
+/// This intent does not read the home-widget mirror and does not set
+/// ``hasActiveLutheranWidgets``. ``WidgetToggleRadioIntent`` stays the widget
+/// toggle. ``ToggleRadioIntent`` is the Control Center set-value control; that
+/// name is already taken, so this Shortcuts type is not named `ToggleRadioIntent`.
+///
+/// - SeeAlso: ``PlayRadioIntent``, ``PauseRadioIntent``,
+///   ``RadioPlayerCoordinator/handleUserTogglePlayback()``,
+///   ``SharedPlayerManager/currentVisualState``,
+///   ``SharedPlayerManager/userRequestedPlay()``, ``SharedPlayerManager/stop()``,
+///   ``WidgetToggleRadioIntent``, ``LutheranRadioShortcuts``,
+///   CODING_AGENT.md (Single Source of Truth Principles).
+struct ToggleRadioPlaybackIntent: AppIntent {
+    nonisolated static var title: LocalizedStringResource { "Toggle Lutheran Radio" }
+    nonisolated static var description: IntentDescription {
+        IntentDescription("Play or pause Lutheran Radio.")
+    }
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        #if DEBUG
+        print("[RadioPlaybackIntents] ToggleRadioPlaybackIntent.perform called")
+        #endif
+
+        let manager = SharedPlayerManager.shared
+        let visualState = await manager.currentVisualState
+        if visualState.isActivelyPlaying {
+            await manager.stop()
+        } else {
+            await manager.userRequestedPlay()
+        }
+
+        #if DEBUG
+        print("[RadioPlaybackIntents] ToggleRadioPlaybackIntent completed visualWasPlaying=\(visualState.isActivelyPlaying)")
+        #endif
+        return .result()
+    }
+}
+
 // MARK: - Switch Language Intent (explicit language change + play)
 
 /// Siri / Shortcuts intent for language switch + play.
@@ -307,7 +357,7 @@ struct SwitchToLanguageIntent: AppIntent {
 /// - Note: These shortcuts replace `lutheranradio://play`, `pause`, `toggle`,
 ///   and `switch` links. The registered link accepts only host `open`.
 /// - SeeAlso: `AppShortcuts.xcstrings`, `PlayRadioIntent`, `PauseRadioIntent`,
-///   ``WidgetToggleRadioIntent``, `SwitchToLanguageIntent`, ``SetSleepTimerIntent``,
+///   ``ToggleRadioPlaybackIntent``, `SwitchToLanguageIntent`, ``SetSleepTimerIntent``,
 ///   ``CancelSleepTimerIntent``, ``IncomingLutheranRadioLinkClassification``,
 ///   README.md Localizations, CODING_AGENT.md (Localization).
 struct LutheranRadioShortcuts: AppShortcutsProvider {
@@ -356,7 +406,7 @@ struct LutheranRadioShortcuts: AppShortcutsProvider {
             systemImageName: "pause.circle.fill"
         )
         AppShortcut(
-            intent: WidgetToggleRadioIntent(),
+            intent: ToggleRadioPlaybackIntent(),
             phrases: [
                 "Toggle \(.applicationName)"
             ],

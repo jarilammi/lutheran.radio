@@ -2478,7 +2478,7 @@
       }
     },
     "Toggle ${applicationName}" : {
-      "comment" : "Siri utterance for toggle. Keep ${applicationName}. Estonian is included with the other UI languages. Siri may not speak Estonian yet; the phrase is registered for when it does.",
+      "comment" : "Siri utterance for toggle. Keep ${applicationName}. Estonian is included with the other UI languages. Siri may not speak Estonian yet; the phrase is registered for when it does. Finnish, Estonian, Swedish, and Danish say play or pause. Those four must not repeat the first words of the language-switch phrase.",
       "localizations" : {
         "af" : {
           "stringUnit" : {
@@ -2531,7 +2531,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skift ${applicationName}"
+            "value" : "Afspil eller sæt ${applicationName} på pause"
           }
         },
         "de" : {
@@ -2561,13 +2561,13 @@
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lülita ${applicationName}"
+            "value" : "Esita või peata ${applicationName}"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaihda ${applicationName}"
+            "value" : "Toista tai keskeytä ${applicationName}"
           }
         },
         "fit" : {
@@ -2795,7 +2795,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Växla ${applicationName}"
+            "value" : "Spela eller pausa ${applicationName}"
           }
         },
         "sw" : {

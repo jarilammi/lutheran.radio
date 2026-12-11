@@ -188,15 +188,35 @@ final class AppShortcutsLocalizationTests: XCTestCase {
 
     // MARK: - Compiled table (what Siri / Foundation actually loads)
 
-    /// Estonian toggle is a trained phrase, not the English sentence.
+    /// Finnish, Estonian, Swedish, and Danish toggle phrases say play or pause.
     ///
+    /// A toggle that is the start of the switch utterance makes Siri treat
+    /// "Vaihda Lutheran Radio kieleen …" as the toggle. These four use the play
+    /// and pause verbs, so the switch phrase does not begin with the toggle.
     /// Siri may not speak Estonian yet. The phrase is still registered, and
     /// Shortcuts runs the intent either way.
-    func testCompiledEstonianTogglePhraseIsNative() {
-        XCTAssertEqual(
-            compiledPhrase("Toggle ${applicationName}", language: "et"),
-            "Lülita ${applicationName}"
-        )
+    func testCompiledTogglePhrasesDoNotBeginTheSwitchPhrase() {
+        let expected = [
+            "fi": "Toista tai keskeytä ${applicationName}",
+            "et": "Esita või peata ${applicationName}",
+            "sv": "Spela eller pausa ${applicationName}",
+            "da": "Afspil eller sæt ${applicationName} på pause",
+        ]
+        for (language, toggle) in expected {
+            XCTAssertEqual(
+                compiledPhrase("Toggle ${applicationName}", language: language),
+                toggle,
+                language
+            )
+            let switchPhrase = compiledPhrase(
+                "Switch ${applicationName} to ${language}",
+                language: language
+            )
+            XCTAssertFalse(
+                switchPhrase.hasPrefix(toggle),
+                "\(language) switch phrase begins with the toggle phrase"
+            )
+        }
     }
 
     func testCompiledFinnishPlayPhraseIsNative() {
