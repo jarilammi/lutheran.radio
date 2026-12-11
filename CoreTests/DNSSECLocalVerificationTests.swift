@@ -1951,8 +1951,8 @@ struct DNSSECLocalVerificationTests {
     }
 
     /// One fetcher reuses one ephemeral session per resolver host. The configuration
-    /// has a nil cache, nil credential storage, and leaves `requiresDNSSECValidation`
-    /// unset. A second fetcher has a different session for the same host. The two
+    /// has a nil cache, nil credential storage, requires TLS 1.3, and leaves
+    /// `requiresDNSSECValidation` unset. A second fetcher has a different session for the same host. The two
     /// hosts do not share a session. ``DNSSECResolverWalk/invalidateProductionSessions(_:)``
     /// drops the production fetcher and does not touch a fixture fetcher.
     /// No query is posted, so this test opens no socket.
@@ -1964,6 +1964,7 @@ struct DNSSECLocalVerificationTests {
         #expect(configuration.urlCache == nil)
         #expect(configuration.urlCredentialStorage == nil)
         #expect(configuration.requestCachePolicy == .reloadIgnoringLocalAndRemoteCacheData)
+        #expect(configuration.tlsMinimumSupportedProtocolVersion == .TLSv13)
         #expect(configuration.requiresDNSSECValidation == false)
         #expect(configuration.timeoutIntervalForRequest == 4)
         #expect(configuration.timeoutIntervalForResource == 4)
