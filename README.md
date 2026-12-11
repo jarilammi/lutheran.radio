@@ -18,6 +18,7 @@ Siri Shortcuts and voice control are supported out of the box ("Hey Siri, play L
   - [Swift Build Settings](#swift-build-settings)
   - [Troubleshooting](#troubleshooting)
     - [Low disk after Xcode betas or a physical iPhone](#low-disk-after-xcode-betas-or-a-physical-iphone)
+- [Security Policy](SECURITY.md)
 - [Security Implementation](#security-implementation)
   - [Certificate Pinning](#certificate-pinning)
   - [Memory Safety (Compile-Time and Runtime)](#memory-safety-compile-time-and-runtime)
@@ -343,6 +344,8 @@ Those `simctl` commands do not erase the available simulator you still run tests
 - See the full agent guidance in [`CODING_AGENT.md`](CODING_AGENT.md) (section "Test Execution Patience and Fast, Reliable Test Patterns") and the reference implementations in `PlayerEventTestSupport.swift` / `SharedPlayerManagerEventTests.swift` (collectors + emission/replay usage) plus `RadioLiveActivityManager.swift`.
 
 # Security Implementation
+
+Vulnerability reports for the app follow [`SECURITY.md`](SECURITY.md).
 
 > **For AI coding agents and security reviewers**  
 > Read sources in this exact order before proposing or reviewing any change that touches security, DNS, certificates, streaming URLs, the `Core/` framework, or this README's security content (per [`CODING_AGENT.md`](CODING_AGENT.md)):
