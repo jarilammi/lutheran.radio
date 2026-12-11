@@ -31,7 +31,7 @@ Siri Shortcuts and voice control are supported out of the box ("Hey Siri, play L
 <tr>
 <td width="40%" style="border: none;">
 
-The app is fully localized in the following languages:
+The app is fully localized in 66 languages:
 - English (en)
 - Afrikaans (af)
 - Albanian (sq)
@@ -40,6 +40,7 @@ The app is fully localized in the following languages:
 - Belarusian (be)
 - Bemba (bem)
 - Bulgarian (bg)
+- Catalan (ca)
 - Chinese, Simplified (zh-Hans)
 - Chinese, Traditional (zh-Hant)
 - Croatian (hr)
@@ -67,6 +68,7 @@ The app is fully localized in the following languages:
 - Lithuanian (lt)
 - Macedonian (mk)
 - Malagasy (mg)
+- Malay (ms)
 - Ndonga (ng)
 - North Sámi (se)
 - Norwegian Bokmål (nb)
@@ -87,11 +89,13 @@ The app is fully localized in the following languages:
 - Swedish (sv)
 - Tamil (ta)
 - Telugu (te)
+- Thai (th)
 - Tigrinya (ti)
 - Tongan (to)
 - Tornedalen Finnish (fit)
 - Turkish (tr)
 - Ukrainian (uk)
+- Vietnamese (vi)
 - Yoruba (yo)
 - Zulu (zu)
 
