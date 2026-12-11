@@ -53,8 +53,8 @@ public enum WidgetProviderPresentationAssembly {
     ) -> WidgetProviderPresentationSlices {
         let baseStatus = fields.visualState.makeStatusPresentation()
         // Fold `hasError` into the narrow status surface so family views never need a
-        // parallel `statusMessage` string. `Connection error` is Localizable (all 62)
-        // languages); marked extractionState: manual in the app catalog because this
+        // parallel `statusMessage` string. `Connection error` is Localizable (all 66
+        // languages), marked extractionState: manual in the app catalog because this
         // call site is in WidgetSurface (catalog-owning targets would otherwise mark
         // it stale).
         let statusPresentation: PlayerStatusPresentation
