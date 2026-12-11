@@ -245,7 +245,7 @@ extension SharedPlayerManager {
     /// play entries cancel it on the main app. Every entry then restores `AVPlayer`
     /// relative gain to `1` so a sleep-timer fade cannot leak into the next start.
     /// That restore is the single pipeline site for user play, resume, stream switch,
-    /// widget / Live Activity / Siri intents, Control Center, deep links, and remote
+    /// widget / Live Activity / Siri intents, Control Center, and remote
     /// commands — they all reach ``play()``. Early ``userRequestedPlay()`` returns that
     /// never call ``play()`` use the same helper.
     private func preparePlayEntrySurfaces() async {
@@ -681,7 +681,8 @@ extension SharedPlayerManager {
     
     /// Called whenever the *user* explicitly requests playback start or resume
     /// (in-app button, lock screen, Control Center, home widgets via pending, Live Activity,
-    /// Siri/Shortcuts, CarPlay, URL schemes, security retry, etc.).
+    /// Siri/Shortcuts, CarPlay, security retry, and so on). The registered
+    /// `lutheranradio://` link is not one of these callers.
     ///
     /// This is the **single authoritative explicit-play entry point**.
     ///

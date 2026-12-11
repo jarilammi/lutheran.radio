@@ -6,7 +6,7 @@
 
 Listen to Lutheran Radio on iOS.
 
-Siri Shortcuts and voice control are supported out of the box ("Hey Siri, play Lutheran Radio", "Play Lutheran Radio in Finnish", "Pause Lutheran Radio", "Set a 30 minute sleep timer in Lutheran Radio"). Play, pause, and language-switch phrases are localized for every UI language in `AppShortcuts.xcstrings` (Apple-required table; not `Localizable.xcstrings`). Sleep-timer phrases are native in English, German, Finnish, Swedish, and Estonian; Siri may not speak Estonian yet, and those phrases are registered for when it does. The shortcuts appear automatically in the Shortcuts app and Spotlight with zero configuration.
+Siri Shortcuts and voice control are supported out of the box ("Hey Siri, play Lutheran Radio", "Play Lutheran Radio in Finnish", "Pause Lutheran Radio", "Toggle Lutheran Radio", "Set a 30 minute sleep timer in Lutheran Radio"). Play, pause, toggle, and language-switch phrases are localized for every UI language in `AppShortcuts.xcstrings` (Apple-required table; not `Localizable.xcstrings`), including Estonian. The spoken toggle reads the player's visual state and plays or pauses. The home-widget toggle stays on the widget. Finnish, Estonian, Swedish, and Danish say play or pause, so those phrases are not the start of the language-switch phrase. A link from another app can only open Lutheran Radio. Play, pause, toggle, and play in one of the five streams are Shortcuts actions. Sleep-timer phrases are native in English, German, Finnish, Swedish, and Estonian; Siri may not speak Estonian yet, and those phrases are registered for when it does. The shortcuts appear automatically in the Shortcuts app and Spotlight with zero configuration.
 
 ## Contents
 
@@ -18,6 +18,7 @@ Siri Shortcuts and voice control are supported out of the box ("Hey Siri, play L
   - [Swift Build Settings](#swift-build-settings)
   - [Troubleshooting](#troubleshooting)
     - [Low disk after Xcode betas or a physical iPhone](#low-disk-after-xcode-betas-or-a-physical-iphone)
+- [Security Policy](SECURITY.md)
 - [Security Implementation](#security-implementation)
   - [Certificate Pinning](#certificate-pinning)
   - [Memory Safety (Compile-Time and Runtime)](#memory-safety-compile-time-and-runtime)
@@ -110,7 +111,7 @@ The app is fully localized in 66 languages:
 
 Count strings (`%lld languages`, `sleep_timer_accessibility_remaining`, `accessibility_value_volume`, `volume_set_to`) use String Catalog `variations.plural` with the CLDR categories required by each locale (for example Polish/Russian/Ukrainian/Belarusian `one`/`few`/`many`/`other`, Croatian and Serbian `one`/`few`/`other`, Lithuanian `one`/`few`/`many`/`other`, Northern Sami `one`/`two`/`other`, Latvian `zero`/`one`/`other`, Slovak `one`/`few`/`many`/`other`). `CatalogPluralizationTests` gates **every** README Localizations language: source-catalog category sets plus compiled stringsdict formatting of integer probes (a wrong Slovak `few` fails CI). Call sites must pass the number through `String(localized:defaultValue:)` interpolation or `LocalizedStringResource` interpolation. `String(format: String(localized:), n)` resolves the catalog to `other` before the number is known and cannot inflect (“1 minutes remaining”).
 
-Siri App Shortcut utterances (`Play / Start / Pause / Stop ${applicationName}`, `Play ${applicationName} in ${language}`, `Switch ${applicationName} to ${language}`) live in [`Lutheran Radio/AppShortcuts.xcstrings`](Lutheran%20Radio/AppShortcuts.xcstrings) and are translated for every UI language. Sleep-timer utterances (`Set a ${duration} sleep timer in ${applicationName}`, `Cancel the ${applicationName} sleep timer`) are native in English, German, Finnish, Swedish, and Estonian. Other UI languages fall back to the English sleep-timer phrase. Apple trains recognition from that dedicated table only — do not add those phrases to `Localizable.xcstrings`. Every utterance must keep `${applicationName}` (and `${language}` or `${duration}` when the phrase has that parameter). Play, pause, and language-switch titles and descriptions stay in `Localizable.xcstrings`. Sleep-timer titles reuse `sleep_timer_sheet_title` and `sleep_timer_cancel_timer` in that catalog and do not add keys.
+Siri App Shortcut utterances (`Play / Start / Pause / Stop / Toggle ${applicationName}`, `Play ${applicationName} in ${language}`, `Switch ${applicationName} to ${language}`) live in [`Lutheran Radio/AppShortcuts.xcstrings`](Lutheran%20Radio/AppShortcuts.xcstrings) and are translated for every UI language, including Estonian. Finnish, Estonian, Swedish, and Danish toggle phrases say play or pause (`Toista tai keskeytä`, `Esita või peata`, `Spela eller pausa`, `Afspil eller sæt … på pause`) so they do not begin the language-switch utterance. Sleep-timer utterances (`Set a ${duration} sleep timer in ${applicationName}`, `Cancel the ${applicationName} sleep timer`) are native in English, German, Finnish, Swedish, and Estonian. Other UI languages fall back to the English sleep-timer phrase. Apple trains recognition from that dedicated table only — do not add those phrases to `Localizable.xcstrings`. Every utterance must keep `${applicationName}` (and `${language}` or `${duration}` when the phrase has that parameter). Play, pause, and language-switch titles and descriptions stay in `Localizable.xcstrings`. Sleep-timer titles reuse `sleep_timer_sheet_title` and `sleep_timer_cancel_timer` in that catalog and do not add keys.
 
 The widget gallery **section** name is the extension `CFBundleDisplayName` in [`LutheranRadioWidget/InfoPlist.xcstrings`](LutheranRadioWidget/InfoPlist.xcstrings). WidgetKit does not read that key from `Localizable.xcstrings`. Keep every language in lockstep with `"lutheran_radio_title"`. The generated Info.plist fallback (`INFOPLIST_KEY_CFBundleDisplayName`) is `"Lutheran Radio"` — never the target identifier `LutheranRadioWidget`. Per-widget titles (`.configurationDisplayName` / Control `.displayName`) stay on `"lutheran_radio_title"` in `Localizable.xcstrings`.
 
@@ -344,6 +345,8 @@ Those `simctl` commands do not erase the available simulator you still run tests
 
 # Security Implementation
 
+Vulnerability reports for the app follow [`SECURITY.md`](SECURITY.md).
+
 > **For AI coding agents and security reviewers**  
 > Read sources in this exact order before proposing or reviewing any change that touches security, DNS, certificates, streaming URLs, the `Core/` framework, or this README's security content (per [`CODING_AGENT.md`](CODING_AGENT.md)):
 >
@@ -358,8 +361,8 @@ Those `simctl` commands do not erase the available simulator you still run tests
 
 | Item                          | Value / Note                                                                                                                                                                                                 | Source (always use via `Core/`)                                                    |
 |-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| `expectedSecurityModel`       | `"brisbane"` (must be present in the live TXT for streaming to be allowed). | `SecurityConfiguration.swift` (via `SecurityConfiguration.current`)                |
-| Live active models (DNS TXT)  | `dallas,montereypark,kailuakona,sunshinecoast,maryborough,goombungee,toowoomba,brisbane` (live on primary; secondary/backup mirror for transient fallback).                                                                                | `dig +short +dnssec TXT securitymodels.siikkari.net`                               |
+| `expectedSecurityModel`       | `"woongoolba"` (must be present in the live TXT for streaming to be allowed). | `SecurityConfiguration.swift` (via `SecurityConfiguration.current`)                |
+| Live active models (DNS TXT)  | `dallas,montereypark,kailuakona,sunshinecoast,maryborough,goombungee,toowoomba,brisbane,woongoolba` (live on primary; secondary/backup mirror for transient fallback).                                                                                | `dig +short +dnssec TXT securitymodels.siikkari.net`                               |
 | Streaming media apex          | Sole apex: `siikkari.net` (`european.siikkari.net`, `livestream.siikkari.net`, language hosts). Use `preferredStreamingDomainSuffixes` / `streamingHostCandidates(leadingLabel:)` — never hard-code. | `SecurityConfiguration.current`                                                    |
 | DNS TXT model hosts (order)   | `securitymodels.siikkari.net` → `securitymodels.lutheranradio.eu` → `securitymodels.lutheranradio.sk` (ordered host walk: authoritative answer stops; only transient advances — see Security Model Validation) | `securityModelDomains`                                                             |
 | Runtime leaf pins (authoritative) | `CertificateFingerprint` digests (raw 32-byte SHA-256 of leaf DER). Never compare hex strings at runtime. Validator accepts **any** entry in the list.                                                     | `pinnedFingerprintDigests`                                                         |
@@ -525,7 +528,7 @@ The app performs security model validation to confirm that the version in use ma
    **Secondary domain:** `securitymodels.lutheranradio.eu` (transient-only mirror of the allow-list)
    **Backup domain:** `securitymodels.lutheranradio.sk` (final transient fallback)
 2. **Mechanism:** Queries DNS TXT records (via `DNSServiceQueryRecord` + `kDNSServiceFlagsValidate`) from the ordered list of domains, applying the ordered host walk above.
-3. **Pinned Value:** Defined in `Core/Configuration/SecurityConfiguration.swift` as `expectedSecurityModel` (currently `"brisbane"`, always read via `SecurityConfiguration.current`)
+3. **Pinned Value:** Defined in `Core/Configuration/SecurityConfiguration.swift` as `expectedSecurityModel` (currently `"woongoolba"`, always read via `SecurityConfiguration.current`)
 4. **Location:** Enforced by the actor `Core/Actors/SecurityModelValidator.swift` (single source of truth for validation — see the Key Files table)
 5. **Behavior:** If the app’s security model isn’t in an **authoritative** TXT set from a responding host, playback is permanently disabled with a user-facing error message (no fall-through).
 
@@ -541,7 +544,7 @@ DNS TXT hosts on the ordered `securityModelDomains` list are expected to be unde
 
 When primary (or a fallback host) is queried with the DO (DNSSEC OK) bit set (e.g. `dig +dnssec`), the response includes:
 - The TXT record containing the comma-separated list of valid models:
-  `"dallas,montereypark,kailuakona,sunshinecoast,maryborough,goombungee,toowoomba,brisbane"`
+  `"dallas,montereypark,kailuakona,sunshinecoast,maryborough,goombungee,toowoomba,brisbane,woongoolba"`
 - An accompanying **RRSIG** signature.
 
 In current observed recursive responses, the **AD (Authenticated Data)** flag may **not** be set (`;; flags: qr rd ra` / `qr aa rd ra`), indicating that the recursive resolver did not perform (or did not assert) full DNSSEC validation when answering the query. Re-check primary and fallbacks with the Agent Verification Commands after any DNS publish.
@@ -635,11 +638,11 @@ dig +short +dnssec TXT securitymodels.lutheranradio.sk
 Example primary output (captured live; always re-verify with `dig` before relying on it):
 
 ```
-"dallas,montereypark,kailuakona,sunshinecoast,maryborough,goombungee,toowoomba,brisbane"
-TXT 13 3 600 20261128160638 20261126140638 34505 siikkari.net. YXHCToHDt6zznlESuk4hMdyD1E9tJGASUDrUie+3Co4N5dgfOGVKCc5g s9QWwBSbC+dKv/BKqogyaH2ZWFSOig==
+"dallas,montereypark,kailuakona,sunshinecoast,maryborough,goombungee,toowoomba,brisbane,woongoolba"
+TXT 13 3 600 20261212124219 20261210104219 34505 siikkari.net. PJ9a0sNUGDAliMghuLYUx3KyEyfEtf9qjkFgPlI3FPUtdpT4Ys8iLthD Zy2/4+aRlqpEAV4F4cTxeLj5fBy4mw==
 ```
 
-Compare this output to ```expectedSecurityModel``` in ```Core/Configuration/SecurityConfiguration.swift``` (currently ```brisbane```, obtained via `SecurityConfiguration.current`). If the app’s model isn’t listed on a **validated** responding host, validation fails permanently for that host (no fall-through on permanent absence). To update the allow-list: publish / update the TXT on ```securitymodels.siikkari.net``` (primary) and keep secondary/backup (```securitymodels.lutheranradio.eu```, ```securitymodels.lutheranradio.sk```) consistent.
+Compare this output to ```expectedSecurityModel``` in ```Core/Configuration/SecurityConfiguration.swift``` (currently ```woongoolba```, obtained via `SecurityConfiguration.current`). If the app’s model isn’t listed on a **validated** responding host, validation fails permanently for that host (no fall-through on permanent absence). To update the allow-list: publish / update the TXT on ```securitymodels.siikkari.net``` (primary) and keep secondary/backup (```securitymodels.lutheranradio.eu```, ```securitymodels.lutheranradio.sk```) consistent.
 
 See also: ``<doc:Security-Invariants>`` (Invariant 1), [`CODING_AGENT.md`](CODING_AGENT.md) (Security Model rules).
 
@@ -776,7 +779,7 @@ See [docs/Widget-Presentation-Dataflow.md](docs/Widget-Presentation-Dataflow.md)
 
 ### Security Model TXT Record Usage
 
-Lutheran Radio's security system uses a DNS TXT record to ensure only trusted app versions can stream content. The longest practical TXT record length for this purpose is about 450 bytes, which fits within standard DNS limits and supports up to 40-50 security model names (like "landvetter" or "nuuk"). This is more than enough for the current 87-byte record (one length octet plus 86 characters). If you need to use more names in the future, check that your DNS supports larger messages (EDNS0) and test the app to confirm it can handle them. Keep an eye on how your DNS behaves to ensure everything works smoothly, keeping the app secure and reliable for all users.
+Lutheran Radio's security system uses a DNS TXT record to ensure only trusted app versions can stream content. The longest practical TXT record length for this purpose is about 450 bytes, which fits within standard DNS limits and supports up to 40-50 security model names (like "landvetter" or "nuuk"). This is more than enough for the current 98-byte record (one length octet plus 97 characters). If you need to use more names in the future, check that your DNS supports larger messages (EDNS0) and test the app to confirm it can handle them. Keep an eye on how your DNS behaves to ensure everything works smoothly, keeping the app secure and reliable for all users.
 
 ### Security Model History
 
@@ -809,6 +812,7 @@ This table is the source of truth for the historical record of security models (
 | `goombungee`        | November 19, 2026  | (ongoing)          | 27.2.3                 |
 | `toowoomba`         | November 27, 2026  | (ongoing)          | 27.2.4                 |
 | `brisbane`          | December 9, 2026   | (ongoing)          | 27.3.0                 |
+| `woongoolba`        | (pending)          | (pending)          | 27.3.1                 |
 
 **Notes:**
 - **Valid From:** The App Store publication date for this name. Stays `(pending)` until that publication commit. A DNS listing is not this date.
@@ -830,7 +834,7 @@ See also: ``<doc:Security-Invariants>`` (Invariant 1 and "Enforcement"), "Verify
 
 ### Why Track Security Model Names?
 
-Security model names (e.g., ```dallas```, ```montereypark```, ```kailuakona```, ```sunshinecoast```, ```maryborough```, ```goombungee```, ```toowoomba```, ```brisbane```) are embedded in the app and validated against the DNS TXT record before any streaming is permitted. Once a name is used, it becomes part of the app's permanent history and may still exist in older App Store versions. Reusing a name could allow an older version to pass validation in some cases.
+Security model names (e.g., ```dallas```, ```montereypark```, ```kailuakona```, ```sunshinecoast```, ```maryborough```, ```goombungee```, ```toowoomba```, ```brisbane```, ```woongoolba```) are embedded in the app and validated against the DNS TXT record before any streaming is permitted. Once a name is used, it becomes part of the app's permanent history and may still exist in older App Store versions. Reusing a name could allow an older version to pass validation in some cases.
 
 **Why this matters (explicit invariant):** The DNS TXT mechanism plus the history table together provide a forward-only, collision-resistant way to rotate the approved security implementation without breaking the "no bypass" rule or requiring clients to trust arbitrary future names.
 

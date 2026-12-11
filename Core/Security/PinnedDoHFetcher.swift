@@ -8,6 +8,7 @@
 //  its own SPKI pin plus the system trust store. This session does not set
 //  `requiresDNSSECValidation`: that flag is what stalls when the system
 //  validator never calls back. The AD bit on the DNS message is not read.
+//  Each resolver session requires TLS 1.3 and does not set a maximum version.
 //
 //  One ``PinnedDoHFetcher`` keeps one ephemeral `URLSession` per resolver host
 //  and reuses it for every query that fetcher posts. Resolver hosts do not
@@ -78,6 +79,7 @@ struct PinnedDoHFetcher: DNSWireFetching {
     ///
     /// Cache and credential storage are nil. The request cache policy ignores
     /// local and remote caches. Request and resource timeouts are 4 seconds.
+    /// The minimum TLS version is 1.3. No maximum version is set.
     /// `requiresDNSSECValidation` is left unset (the property defaults to false).
     /// This fetch exists because that flag produced no callback.
     ///
@@ -90,6 +92,8 @@ struct PinnedDoHFetcher: DNSWireFetching {
         configuration.urlCredentialStorage = nil
         configuration.timeoutIntervalForRequest = 4
         configuration.timeoutIntervalForResource = 4
+        // Floor only. No maximum version is set.
+        configuration.tlsMinimumSupportedProtocolVersion = .TLSv13
         // SECURITY: Do not set requiresDNSSECValidation. The default is false.
         // Setting it is the stall this fetch exists to avoid. Authenticate the resolver by SPKI.
         return configuration

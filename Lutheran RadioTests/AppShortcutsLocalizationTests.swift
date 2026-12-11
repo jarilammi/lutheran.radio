@@ -6,7 +6,7 @@
 //  utterances from the dedicated `AppShortcuts` table only — Localizable titles
 //  do not register "Toista Lutheran Radio" / "Spiele Lutheran Radio".
 //
-//  Invariant: every play / pause / language phrase in `LutheranRadioShortcuts`
+//  Invariant: every play / pause / toggle / language phrase in `LutheranRadioShortcuts`
 //  is extracted as `Play ${applicationName}` (etc.) and `AppShortcuts.xcstrings`
 //  ships a translated value for every UI language this gate lists (66 language
 //  codes, including Catalan). Sleep-timer phrases are native in en, de, fi, sv, and et
@@ -14,7 +14,13 @@
 //  `${applicationName}`; parameterized phrases also keep `${language}` or
 //  `${duration}`. Xcode binds only the first phrase of each `AppShortcut`
 //  initializer, so the provider must register one shortcut per utterance
-//  (no stale keys). The provider is capped at 10 shortcuts.
+//  (no stale keys). The provider is capped at 10 shortcuts. In every catalog
+//  language the switch phrase must not begin with the toggle phrase, and no
+//  two phrases in that language may be the same string.
+//
+//  The Shortcuts editor summary `Play ${language}` is a Localizable catalog key,
+//  not an App Shortcut phrase. `${language}` is the stream name. Every catalog
+//  language has that summary marked translated, with the placeholder once.
 //
 //  - SeeAlso: `LutheranRadioShortcuts`, `AppShortcuts.xcstrings`,
 //    `RadioPlaybackIntents.swift` (file header AGENT NOTE), README.md
@@ -45,6 +51,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         "Play ${applicationName} in ${language}",
         "Pause ${applicationName}",
         "Stop ${applicationName}",
+        "Toggle ${applicationName}",
         "Switch ${applicationName} to ${language}",
     ]
 
@@ -128,7 +135,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         XCTAssertEqual(
             Set(strings.keys),
             Set(requiredPhraseKeys + sleepTimerPhraseKeys),
-            "AppShortcuts.xcstrings must stay the six playback phrases plus the two sleep-timer phrases"
+            "AppShortcuts.xcstrings must stay the seven playback phrases plus the two sleep-timer phrases"
         )
 
         for key in sleepTimerPhraseKeys {
@@ -186,6 +193,76 @@ final class AppShortcutsLocalizationTests: XCTestCase {
     }
 
     // MARK: - Compiled table (what Siri / Foundation actually loads)
+
+    /// No language's switch phrase may begin with that language's toggle phrase,
+    /// and no two phrases in one language may be the same string.
+    ///
+    /// Siri can match a shorter trained phrase as the start of a longer one.
+    /// A toggle that is the start of "Switch … to ${language}" runs play-or-pause
+    /// when the person asked to change station. The check walks every language
+    /// in `AppShortcuts.xcstrings`. Finnish, Estonian, Swedish, and Danish stay
+    /// on the play-or-pause wording already shipped. Siri may not speak Estonian
+    /// yet. The phrase is still registered, and Shortcuts runs the intent either way.
+    func testCompiledTogglePhrasesDoNotBeginTheSwitchPhrase() throws {
+        let catalog = try loadSourceCatalog()
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+        let toggleEntry = try XCTUnwrap(
+            strings["Toggle ${applicationName}"] as? [String: Any]
+        )
+        let switchEntry = try XCTUnwrap(
+            strings["Switch ${applicationName} to ${language}"] as? [String: Any]
+        )
+        let toggleLanguages = Set(
+            try XCTUnwrap(toggleEntry["localizations"] as? [String: Any]).keys
+        )
+        let switchLanguages = Set(
+            try XCTUnwrap(switchEntry["localizations"] as? [String: Any]).keys
+        )
+        XCTAssertEqual(
+            toggleLanguages,
+            switchLanguages,
+            "Toggle and Switch must cover the same languages"
+        )
+        let languages = toggleLanguages.sorted()
+        XCTAssertFalse(languages.isEmpty)
+
+        let playOrPauseToggle = [
+            "fi": "Toista tai keskeytä ${applicationName}",
+            "et": "Esita või peata ${applicationName}",
+            "sv": "Spela eller pausa ${applicationName}",
+            "da": "Afspil eller sæt ${applicationName} på pause",
+        ]
+
+        for language in languages {
+            let toggle = compiledPhrase("Toggle ${applicationName}", language: language)
+            if let expected = playOrPauseToggle[language] {
+                XCTAssertEqual(toggle, expected, language)
+            }
+            let switchPhrase = compiledPhrase(
+                "Switch ${applicationName} to ${language}",
+                language: language
+            )
+            XCTAssertFalse(
+                switchPhrase.hasPrefix(toggle),
+                "\(language) switch phrase begins with the toggle phrase: \(toggle) | \(switchPhrase)"
+            )
+
+            var seen: [String: String] = [:]
+            for key in strings.keys.sorted() {
+                let entry = try XCTUnwrap(strings[key] as? [String: Any])
+                let localizations = try XCTUnwrap(entry["localizations"] as? [String: Any])
+                guard localizations[language] != nil else { continue }
+                let value = compiledPhrase(key, language: language)
+                if let earlier = seen[value] {
+                    XCTFail(
+                        "\(language) phrases are identical: \(earlier) and \(key) → \(value)"
+                    )
+                } else {
+                    seen[value] = key
+                }
+            }
+        }
+    }
 
     func testCompiledFinnishPlayPhraseIsNative() {
         XCTAssertEqual(
@@ -946,7 +1023,54 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         }
     }
 
+    /// The Shortcuts summary `Play ${language}` is translated for every UI language
+    /// already in the catalog. `${language}` is the stream name and occurs once.
+    ///
+    /// This reads `Localizable.xcstrings`. It does not compile a phrase, start
+    /// audio, or open a window. Siri training stays in `AppShortcuts.xcstrings`.
+    func testPlayLanguageSummaryIsTranslatedForEveryCatalogLanguage() throws {
+        let catalog = try loadLocalizableCatalog()
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+        let title = try XCTUnwrap(strings["lutheran_radio_title"] as? [String: Any])
+        let titleLocalizations = try XCTUnwrap(title["localizations"] as? [String: Any])
+        let catalogLanguages = Set(titleLocalizations.keys)
+        XCTAssertEqual(catalogLanguages, Set(supportedLanguages))
+        XCTAssertEqual(catalogLanguages.count, 66)
+
+        let entry = try XCTUnwrap(strings["Play ${language}"] as? [String: Any])
+        XCTAssertEqual(entry["comment"] as? String, "${language} is the stream name.")
+        let localizations = try XCTUnwrap(entry["localizations"] as? [String: Any])
+        XCTAssertEqual(Set(localizations.keys), catalogLanguages)
+
+        for language in catalogLanguages {
+            let localization = try XCTUnwrap(
+                localizations[language] as? [String: Any],
+                language
+            )
+            let unit = try XCTUnwrap(localization["stringUnit"] as? [String: Any], language)
+            XCTAssertEqual(unit["state"] as? String, "translated", language)
+            let value = try XCTUnwrap(unit["value"] as? String, language)
+            var count = 0
+            var rest = value[...]
+            while let range = rest.range(of: "${language}") {
+                count += 1
+                rest = rest[range.upperBound...]
+            }
+            XCTAssertEqual(count, 1, "\(language): \(value)")
+        }
+    }
+
     // MARK: - Helpers
+
+    private func loadLocalizableCatalog() throws -> [String: Any] {
+        let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let catalogURL = testsDir
+            .deletingLastPathComponent()
+            .appendingPathComponent("Lutheran Radio/Localizable.xcstrings")
+        let data = try Data(contentsOf: catalogURL)
+        let object = try JSONSerialization.jsonObject(with: data)
+        return try XCTUnwrap(object as? [String: Any], "Localizable.xcstrings is not a dictionary")
+    }
 
     private func loadSourceCatalog() throws -> [String: Any] {
         let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

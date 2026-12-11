@@ -19,6 +19,8 @@ struct CoreTests {
     @Test func securityConfigurationSecureFactoryEnablesDNSSEC() async throws {
         let config = SecurityConfiguration.makeSecureEphemeralConfiguration()
 
+        // Protected sessions refuse TLS older than 1.3. No maximum is set.
+        #expect(config.tlsMinimumSupportedProtocolVersion == .TLSv13)
         #expect(config.requiresDNSSECValidation == true)
         #expect(config.urlCache == nil)
         #expect(SecurityConfiguration.hostRequiresDNSSECValidation("livestream.siikkari.net"))
@@ -30,10 +32,13 @@ struct CoreTests {
     }
 
     /// The normal factory stays DNSSEC-on. The retry factory is the only one that clears the flag.
+    /// Both require TLS 1.3. The retry factory sets that floor itself.
     @Test func verifiedAddressRetryFactoryClearsDNSSECOnlyThere() {
         let normal = SecurityConfiguration.makeSecureEphemeralConfiguration()
         let retry = SecurityConfiguration.makeVerifiedAddressRetryConfiguration()
         #expect(SecurityConfiguration.current.requiresDNSSECValidationForStreaming)
+        #expect(normal.tlsMinimumSupportedProtocolVersion == .TLSv13)
+        #expect(retry.tlsMinimumSupportedProtocolVersion == .TLSv13)
         #expect(normal.requiresDNSSECValidation == true)
         #expect(retry.requiresDNSSECValidation == false)
         #expect(retry.urlCache == nil)

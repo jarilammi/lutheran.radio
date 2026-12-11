@@ -8,10 +8,16 @@
 //  AudioPlaybackIntent / LiveActivityIntent conformance and supportedModes
 //  background (Archive / lock-screen media wake without opening the UI).
 //
-//  Never calls ActivityKit IPC or WidgetCenter. Does not prove Archive lock-screen
-//  with main suspended — physical-device / Archive eyes-on remains required.
+//  Siri ``PlayRadioIntent`` / ``PauseRadioIntent`` / ``ToggleRadioPlaybackIntent``
+//  are the same background media class. They stay on ``userRequestedPlay()`` /
+//  ``stop()`` / ``currentVisualState`` and are not the widget intents.
 //
-//  - SeeAlso: ``LiveActivityTogglePlaybackIntent``, ``WidgetInteractiveIntents``,
+//  Never calls ActivityKit IPC, WidgetCenter, or `perform()` on a playback
+//  intent. Does not start audio. Does not prove Archive lock-screen with main
+//  suspended — physical-device / Archive eyes-on remains required.
+//
+//  - SeeAlso: ``LiveActivityTogglePlaybackIntent``, ``PlayRadioIntent``,
+//    ``WidgetInteractiveIntents``, ``RadioPlaybackIntents``,
 //    ``WidgetIntentExecution/executeLiveActivityToggle(plan:)``,
 //    docs/Live-Activity-Stacking-and-Media-Surfaces.md (lock-screen button hosting),
 //    CODING_AGENT.md (fast test patterns).
@@ -94,6 +100,26 @@ final class WidgetInteractiveIntentHostingTests: XCTestCase {
         assertConformsToAudioPlaybackIntent(SwitchStreamIntent.self)
         XCTAssertTrue(SwitchStreamIntent.supportedModes.contains(.background))
         XCTAssertFalse(SwitchStreamIntent.openAppWhenRun)
+    }
+
+    /// **Invariant protected:** Siri play, pause, and toggle are
+    /// ``AudioPlaybackIntent`` with ``supportedModes`` exactly ``.background``
+    /// and ``openAppWhenRun`` false, so a spoken shortcut can start audio
+    /// without opening the app.
+    ///
+    /// Does not call `perform()`. Routing stays on the player
+    /// (``userRequestedPlay()`` / ``stop()`` / ``currentVisualState``), not on
+    /// ``WidgetPlayRadioIntent`` or the widget mirror.
+    func testSiriPlaybackIntentsAdoptAudioPlaybackIntentInBackground() {
+        assertConformsToAudioPlaybackIntent(PlayRadioIntent.self)
+        assertConformsToAudioPlaybackIntent(PauseRadioIntent.self)
+        assertConformsToAudioPlaybackIntent(ToggleRadioPlaybackIntent.self)
+        XCTAssertEqual(PlayRadioIntent.supportedModes, .background)
+        XCTAssertEqual(PauseRadioIntent.supportedModes, .background)
+        XCTAssertEqual(ToggleRadioPlaybackIntent.supportedModes, .background)
+        XCTAssertFalse(PlayRadioIntent.openAppWhenRun)
+        XCTAssertFalse(PauseRadioIntent.openAppWhenRun)
+        XCTAssertFalse(ToggleRadioPlaybackIntent.openAppWhenRun)
     }
 
     // MARK: - No double Darwin drain

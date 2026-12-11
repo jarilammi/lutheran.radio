@@ -12,6 +12,8 @@
 //  error is domain 4 / code -2102, and local A/AAAA verification of that host
 //  just succeeded. The replacement session clears `requiresDNSSECValidation` and
 //  connects only to those addresses, with the TLS peer name still the hostname.
+//  That `NWConnection` requires TLS 1.3 (a floor only; no maximum version) and
+//  also carries this verified-address retry's handshake.
 //  Cache and credentials stay nil. A redirect to another host does not reuse the
 //  address set; the caller starts a DNSSEC-on request for the new host.
 //
@@ -463,6 +465,8 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
             // SAFETY: The ALPN string is copied. Icecast on these origins is HTTP/1.1. h2 is not offered.
             unsafe sec_protocol_options_add_tls_application_protocol(securityOptions, proto)
         }
+        // SAFETY: sec_protocol_options_set_min_tls_protocol_version sets a floor only. It copies nothing, so it is not an unsafe operation, unlike the hostname and ALPN calls above. This connection also carries the verified-address retry's handshake.
+        sec_protocol_options_set_min_tls_protocol_version(securityOptions, .TLSv13)
         installVerify(options: securityOptions, host: host)
         let parameters = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
         let connection = NWConnection(to: endpoint, using: parameters)

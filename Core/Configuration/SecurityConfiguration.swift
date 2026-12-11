@@ -5,7 +5,7 @@
 //  Single source of truth for every security constant and networking policy.
 //
 //  This file owns:
-//  - The embedded `expectedSecurityModel` ("brisbane")
+//  - The embedded `expectedSecurityModel` ("woongoolba")
 //  - Authoritative certificate fingerprints (DER digest form)
 //  - Transition window + time-skew parameters
 //  - Distinct cache durations: `modelCacheDuration` (DNS TXT success, 1 h) and
@@ -13,13 +13,16 @@
 //  - Streaming media apex list (`preferredStreamingDomainSuffixes` — sole active
 //    apex: `siikkari.net`) and DNS TXT security-model host list
 //  - DNSSEC streaming policy (`requiresDNSSECValidationForStreaming`)
-//  - The factory `makeSecureEphemeralConfiguration()` used by all streaming paths
+//  - The factory `makeSecureEphemeralConfiguration()` used by all streaming paths.
+//    Protected sessions require TLS 1.3 (`tlsMinimumSupportedProtocolVersion`).
+//    No maximum version is set.
 //  - IANA root KeyDigest anchors and pinned DoH resolver SPKIs
 //  - The media leaf SPKI (`pinnedMediaLeafSPKISHA256Base64`) for hosts under
 //    `preferredStreamingDomainSuffixes`. The app Info.plist ATS entry must
 //    equal it. It is not a DoH resolver pin.
 //  - `makeVerifiedAddressRetryConfiguration()`, the only factory that clears
-//    `requiresDNSSECValidation`, and only for addresses local verification accepted
+//    `requiresDNSSECValidation`, and only for addresses local verification accepted.
+//    It does not call `applySecureNetworkingRequirements`. It still requires TLS 1.3.
 //  - `verifiedAddressPinEvaluationLimit`, the cap on that retry's TLS verify wait
 //
 //  AGENT NOTE: Any new security constant, DNS policy knob, streaming-domain
@@ -46,6 +49,9 @@
 //
 
 import Foundation
+// `tls_protocol_version.TLSv13` is a Security member. Member import visibility
+// requires this import anywhere that floor is named.
+import Security
 
 public struct SecurityConfiguration: Sendable {
     
@@ -67,7 +73,7 @@ public struct SecurityConfiguration: Sendable {
     ///
     /// - SeeAlso: ``<doc:Security-Invariants>``, ``SecurityModelValidator/validateSecurityModel()``,
     ///   README Security Model History
-    public let expectedSecurityModel: String = "brisbane"
+    public let expectedSecurityModel: String = "woongoolba"
     
     /// Primary domain queried for TXT record containing valid models (comma-separated).
     ///
@@ -508,7 +514,7 @@ public struct SecurityConfiguration: Sendable {
         return current.isProtectedStreamingHost(h)
     }
     
-    /// Applies the current secure networking policy (DNSSEC requirement + cache/credential hardening)
+    /// Applies the current secure networking policy (TLS 1.3 floor, DNSSEC requirement, and cache/credential hardening)
     /// to an existing `URLSessionConfiguration`.
     ///
     /// Call this (or use the factory) for every session that will contact protected streaming hosts.
@@ -519,6 +525,7 @@ public struct SecurityConfiguration: Sendable {
     /// - `configuration.requiresDNSSECValidation = true`
     ///
     /// Always applied for sessions we create for protected hosts:
+    /// - `tlsMinimumSupportedProtocolVersion = .TLSv13` (floor only; no maximum version, cipher suite, or other TLS option)
     /// - `urlCache = nil`
     /// - `requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData`
     /// - `urlCredentialStorage = nil`
@@ -530,7 +537,9 @@ public struct SecurityConfiguration: Sendable {
     /// - Important: After calling this, further customize timeouts etc. Do not clear
     ///   `requiresDNSSECValidation` on this configuration. The only session that clears it is
     ///   ``makeVerifiedAddressRetryConfiguration()``, after local A/AAAA verification, for the
-    ///   single DNSSEC-not-completed retry.
+    ///   single DNSSEC-not-completed retry. That factory does not call this method, so it
+    ///   sets the same TLS 1.3 floor on its own. Do not fold it back into this method:
+    ///   doing so would turn DNSSEC on for the retry.
     ///
     /// - SeeAlso: ``makeSecureEphemeralConfiguration()``, ``makeVerifiedAddressRetryConfiguration()``,
     ///   ``hostRequiresDNSSECValidation(_:)``
@@ -539,7 +548,9 @@ public struct SecurityConfiguration: Sendable {
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         configuration.urlCredentialStorage = nil
-        
+        // Floor only. TLS 1.2 is refused. No maximum version is set.
+        configuration.tlsMinimumSupportedProtocolVersion = .TLSv13
+
         if requiresDNSSECValidationForStreaming {
             configuration.requiresDNSSECValidation = true
         }
@@ -562,8 +573,9 @@ public struct SecurityConfiguration: Sendable {
     /// let session = URLSession(configuration: config, delegate: myDelegate, delegateQueue: q)
     /// ```
     ///
-    /// - Returns: An ephemeral configuration with `requiresDNSSECValidation` (when enabled)
-    ///   and cache-disabling policy set.
+    /// - Returns: An ephemeral configuration with `requiresDNSSECValidation` (when enabled),
+    ///   a TLS 1.3 minimum (`tlsMinimumSupportedProtocolVersion`), and cache-disabling policy set.
+    ///   No maximum TLS version is set. The verified-address retry does not use this factory.
     ///
     /// - SeeAlso: ``applySecureNetworkingRequirements(to:)``
     public static func makeSecureEphemeralConfiguration() -> URLSessionConfiguration {
@@ -574,12 +586,16 @@ public struct SecurityConfiguration: Sendable {
 
     /// Ephemeral configuration for the one verified-address retry.
     ///
-    /// SECURITY: `requiresDNSSECValidation` is false only here. Callers may use this
+    /// SECURITY: `requiresDNSSECValidation` is false only here. This factory does not call
+    /// ``applySecureNetworkingRequirements(to:)`` and must stay that way: that method is what
+    /// turns DNSSEC on. The TLS 1.3 floor is set on this configuration directly. No maximum
+    /// version is set. Callers may use this
     /// after ``ProtectedHostHTTPS/allowsFlagOffRetry(error:verifiedAddressCount:alreadyRetried:)``
     /// accepted the error and local verification returned the addresses bound to the request.
     /// Cache and credential storage stay nil. ``requiresDNSSECValidationForStreaming`` is unchanged.
     ///
-    /// - Returns: A configuration whose protocol list connects only to a verified address set.
+    /// - Returns: A configuration whose protocol list connects only to a verified address set,
+    ///   with `tlsMinimumSupportedProtocolVersion` of TLS 1.3.
     /// - SeeAlso: ``makeSecureEphemeralConfiguration()``, ``<doc:Security-Invariants>`` Invariant 2
     public static func makeVerifiedAddressRetryConfiguration() -> URLSessionConfiguration {
         let config = URLSessionConfiguration.ephemeral
@@ -587,6 +603,9 @@ public struct SecurityConfiguration: Sendable {
         config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         config.urlCredentialStorage = nil
         config.requiresDNSSECValidation = false
+        // Not via applySecureNetworkingRequirements: that call would set requiresDNSSECValidation.
+        // Floor only. No maximum version is set.
+        config.tlsMinimumSupportedProtocolVersion = .TLSv13
         config.protocolClasses = [VerifiedAddressHTTPSProtocol.self]
         return config
     }

@@ -45,9 +45,14 @@
 //  interactive Live Activity while ``isInteractiveLiveActivityRequestEligible``
 //  is false. Do not invent `.playing` during stream-switch hold.
 //
-//  Not Siri: ``PlayRadioIntent`` / ``PauseRadioIntent`` in `RadioPlaybackIntents.swift`
-//  remain main-app-only App Shortcuts. Do not conflate with these lock-screen /
-//  widget interactives. Do not put Siri utterances in Localizable.
+//  Not Siri: ``PlayRadioIntent`` / ``PauseRadioIntent`` / ``ToggleRadioPlaybackIntent``
+//  in `RadioPlaybackIntents.swift` remain main-app-only App Shortcuts. They adopt
+//  ``AudioPlaybackIntent`` with background ``supportedModes`` themselves, so a
+//  spoken shortcut can start audio without opening the app. The spoken toggle
+//  still reads ``currentVisualState``. Do not register ``WidgetToggleRadioIntent``
+//  as that shortcut: it plans from the widget mirror, sets the home-widget flag,
+//  and can return success without changing playback. Do not put Siri utterances
+//  in Localizable.
 //
 //  - SeeAlso: ``WidgetIntentExecution``, ``AudioPlaybackIntent``, ``LiveActivityIntent``,
 //    docs/Live-Activity-Stacking-and-Media-Surfaces.md (lock-screen button hosting),
@@ -229,9 +234,15 @@ struct WidgetPauseRadioIntent: AppIntent {
 extension WidgetPauseRadioIntent: AudioPlaybackIntent {}
 #endif
 
-/// Legacy single-intent toggle (tests / Shortcuts). Home family views use direction-bound intents.
+/// Legacy single-intent home-widget toggle. Home family views use direction-bound intents.
 ///
-/// - SeeAlso: ``WidgetIntentExecution/performHomeWidgetToggle()``, ``WidgetPlayRadioIntent``.
+/// Shortcuts and Siri use ``ToggleRadioPlaybackIntent``, which reads the player's
+/// visual state. This intent plans from the widget mirror and marks a home widget
+/// present, so it stays undiscoverable: a person must not add it as the spoken toggle.
+/// Widget `Button(intent:)` and tests can still run `perform()`.
+///
+/// - SeeAlso: ``WidgetIntentExecution/performHomeWidgetToggle()``, ``WidgetPlayRadioIntent``,
+///   ``ToggleRadioPlaybackIntent``.
 struct WidgetToggleRadioIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Toggle Lutheran Radio" }
     nonisolated static var description: IntentDescription {
@@ -239,6 +250,8 @@ struct WidgetToggleRadioIntent: AppIntent {
     }
     nonisolated static var openAppWhenRun: Bool { false }
     nonisolated static var supportedModes: IntentModes { .background }
+    /// Shortcuts lists ``ToggleRadioPlaybackIntent``. This type stays widget-only.
+    nonisolated static var isDiscoverable: Bool { false }
 
     init() {}
 

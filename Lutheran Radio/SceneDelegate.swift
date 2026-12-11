@@ -4,9 +4,12 @@
 //
 //  Created by Jari Lammi on 26.10.2024.
 //
-//  Purpose: UIScene lifecycle host — window ownership, `lutheranradio://` deep links,
+//  Purpose: UIScene lifecycle host — window ownership, `lutheranradio://open` only,
 //  foreground/background handoff to SharedPlayerManager + RadioLiveActivityManager, and
 //  thin scheduling of pending-action drain (coordinator owns execute).
+//  The registered scheme is unauthenticated. Hosts other than `open` do nothing.
+//  Both URL entry points call `IncomingLutheranRadioLinkClassification.routeIncomingLink`,
+//  which calls `classify` and runs the open handler only for host `open`.
 //
 //  - SeeAlso: ``RadioPlayerCoordinator/checkForPendingWidgetActions()``,
 //    ``SharedPlayerManager/getPendingActionIfFresh(maxAge:)``,
@@ -18,15 +21,95 @@
 
 import UIKit
 
-/// Scene lifecycle, window setup, and `lutheranradio://` deep-link entry for widget / Live Activity handoff.
+/// What an unauthenticated `lutheranradio://` link may do.
+///
+/// Any other app or page can open the registered scheme. iOS does not
+/// authenticate the caller. Only host `open` is ``foregroundOpen``, and that
+/// path calls ``ViewController/handleOpenFromLiveActivity()`` (resurrection
+/// check). It does not play, pause, toggle, or switch.
+///
+/// A `widget-action` query whose action is `open` is not host `open`.
+/// Interactive play, pause, toggle, and play in one of the five streams are
+/// Shortcuts actions on ``LutheranRadioShortcuts``. They are not link hosts.
+/// Pending widget actions still drain through
+/// ``RadioPlayerCoordinator/checkForPendingWidgetActions()``.
+///
+/// - Important: ``SceneDelegate/scene(_:willConnectTo:options:)`` and
+///   ``SceneDelegate/scene(_:openURLContexts:)`` both call
+///   ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``
+///   and do no other link handling. That function calls
+///   ``IncomingLutheranRadioLinkClassification/classify(_:)``. Neither entry
+///   point may branch on the host before that call.
+/// - SeeAlso: ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``,
+///   ``LutheranRadioShortcuts``,
+///   ``ViewController/handleOpenFromLiveActivity()``,
+///   CODING_AGENT.md
+enum IncomingLutheranRadioLink: Equatable, Sendable {
+    /// Scheme `lutheranradio` and host `open`.
+    case foregroundOpen
+    /// Every other URL, including other hosts on this scheme.
+    case ignore
+}
+
+/// Host check and routing for `lutheranradio://` links. No window, audio, DNS, or Live Activity.
+///
+/// ``routeIncomingLink(_:open:)`` is the only link handling both scene entry points call.
+/// It calls ``classify(_:)`` and does not widen or narrow what that function accepts.
+enum IncomingLutheranRadioLinkClassification {
+    /// Classifies a link before either scene entry point acts on it.
+    ///
+    /// - Parameter url: URL from scene connection options or an open-URL context.
+    /// - Returns: ``IncomingLutheranRadioLink/foregroundOpen`` only when the scheme
+    ///   is `lutheranradio` and the host is `open`.
+    /// - Important: Query items are not read. `lutheranradio://widget-action?action=open`
+    ///   is ``IncomingLutheranRadioLink/ignore``. Host comparison is the URL host
+    ///   string, so `OPEN` is not `open`.
+    /// - SeeAlso: ``routeIncomingLink(_:open:)``, ``IncomingLutheranRadioLink``, ``SceneDelegate``
+    static func classify(_ url: URL) -> IncomingLutheranRadioLink {
+        guard url.scheme == "lutheranradio", url.host == "open" else {
+            return .ignore
+        }
+        return .foregroundOpen
+    }
+
+    /// Routes one incoming link through ``classify(_:)``.
+    ///
+    /// ``SceneDelegate/scene(_:willConnectTo:options:)`` and
+    /// ``SceneDelegate/scene(_:openURLContexts:)`` call this and do no other
+    /// link handling. The closure resolves ``SceneDelegate/rootViewController(in:)``
+    /// and calls ``ViewController/handleOpenFromLiveActivity()``.
+    ///
+    /// - Parameters:
+    ///   - url: URL from scene connection options or an open-URL context.
+    ///   - open: Runs only when classification is ``IncomingLutheranRadioLink/foregroundOpen``.
+    /// - Important: Query items are not read. An ignored link does not call `open`
+    ///   and does not start audio or change the station. This function does not
+    ///   change what ``classify(_:)`` accepts.
+    /// - SeeAlso: ``classify(_:)``, ``IncomingLutheranRadioLink``,
+    ///   ``SceneDelegate``, ``ViewController/handleOpenFromLiveActivity()``
+    static func routeIncomingLink(_ url: URL, open: () -> Void) {
+        guard classify(url) == .foregroundOpen else { return }
+        open()
+    }
+}
+
+/// Scene lifecycle, window setup, and the only accepted `lutheranradio://` host (`open`).
 ///
 /// **Responsibilities:**
 /// - Foreground/background: liveness heartbeat, state save, Live Activity ensure/update paths
 /// - Pending-action **scheduling** only: calls ``ViewController/checkForPendingWidgetActions()``
 ///   (thin shim → ``RadioPlayerCoordinator/checkForPendingWidgetActions()``). Execution honesty
 ///   lives in ``SharedPlayerManager/getPendingActionIfFresh(maxAge:)`` (unarmed cold start,
-///   pre-boot residual, termination sentinel, max age).
-/// - Deep links: `widget-action` URLs (actionId dedup) first; other hosts via ``handleURLScheme(_:from:)``
+///   pre-boot residual, termination sentinel, max age). Interactive play, pause, and language
+///   change stay on that drain and on App Intents. They are not this URL.
+/// - Incoming links: ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``
+///   from both ``scene(_:willConnectTo:options:)`` and ``scene(_:openURLContexts:)``.
+///   That is their only link handling. The closure resolves ``rootViewController(in:)``
+///   and calls ``ViewController/handleOpenFromLiveActivity()`` only when
+///   ``IncomingLutheranRadioLinkClassification/classify(_:)`` is
+///   ``IncomingLutheranRadioLink/foregroundOpen``. Every other host is ignored,
+///   including `play`, `pause`, `toggle`, `switch`, `widget-action`, and an unknown host.
+///   A `widget-action` query whose action is `open` is not host `open`.
 /// - Termination-adjacent cleanup: ``sceneDidDisconnect`` calls
 ///   ``SharedPlayerManager/performSessionTeardownSynchronouslyForTermination()``
 ///   (single-flight with `applicationWillTerminate`; both sites stay).
@@ -41,9 +124,10 @@ import UIKit
 /// coordinator presentable cold launch — first ``sceneDidBecomeActive`` after factory hygiene
 /// (or already-`.active` after that reset). Orthogonal to this open handler.
 ///
-/// **Privacy:** Scheme payloads are local action tokens only (no external personal data).
+/// **Privacy:** An ignored link is not parsed for an action. Host `open` carries no account data.
 ///
-/// - SeeAlso: ``ViewController/handleOpenFromLiveActivity()``, ``ViewController/handleWidgetAction(action:parameter:actionId:)``,
+/// - SeeAlso: ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``,
+///   ``ViewController/handleOpenFromLiveActivity()``,
 ///   ``RadioPlayerCoordinator/checkForPendingWidgetActions()``,
 ///   ``RadioLiveActivityManager/ensureInteractiveLiveActivityIfNeeded()``,
 ///   ``RadioLiveActivityManager/handleAppDidEnterForeground()``,
@@ -62,7 +146,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// - Parameters:
     ///   - scene: The scene connecting to the session.
     ///   - session: The session the scene is connecting to.
-    ///   - connectionOptions: May include launch URL contexts handled after the root is attached.
+    ///   - connectionOptions: May include launch URL contexts. After the root is attached,
+    ///     the only link handling is
+    ///     ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``.
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
@@ -73,8 +159,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
 
         // Launch URLs after root is attached so ``rootViewController(in:)`` resolves.
-        if let urlContext = connectionOptions.urlContexts.first {
-            handleURLScheme(urlContext.url, from: scene)
+        // Both entry points call ``routeIncomingLink(_:open:)`` and do no other link handling.
+        if let url = connectionOptions.urlContexts.first?.url {
+            IncomingLutheranRadioLinkClassification.routeIncomingLink(url) {
+                self.rootViewController(in: scene)?.handleOpenFromLiveActivity()
+            }
         }
     }
 
@@ -238,150 +327,32 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
     }
 
-    /// Opened via `lutheranradio://` from widgets, Control Center, or Live Activities.
+    /// Opened via `lutheranradio://` while the app is already running.
+    ///
+    /// Uses the same ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``
+    /// as launch. A foreign app can still bring this process forward; only host `open`
+    /// continues into the resurrection check. `open` does not request play.
+    /// Presentable cold auto-play, when sticky intent is absent, still belongs to
+    /// become-active, not to this link.
+    ///
+    /// - SeeAlso: ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``,
+    ///   ``scene(_:willConnectTo:options:)``
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        guard let url = URLContexts.first?.url,
-              url.scheme == "lutheranradio" else {
-            return
-        }
-
-        // `widget-action` URLs carry actionId for deduplication and are dispatched first
-        // (not via the general host switch).
-        if let action = ParsedWidgetAction.from(url) {
-            if let viewController = rootViewController(in: scene) {
-                if action.action == "switch", let languageCode = action.parameter {
-                    viewController.handleWidgetSwitchToLanguage(languageCode, actionId: action.actionId)
-                    Task {
-                        SharedPlayerManager.shared.clearPendingAction(actionId: action.actionId)
-                    }
-                } else {
-                    viewController.handleWidgetAction(action: action.action, parameter: action.parameter, actionId: action.actionId)
-                }
-            }
-            return
-        }
-
-        // Simple deep links (`play` / `pause` / `toggle` / `open` / `switch`).
-        // `open` → resurrection check only on the handler; cold auto-play may still run
-        // from presentable cold launch on become-active when sticky intent is absent.
-        handleURLScheme(url, from: scene)
-    }
-
-    /// Dispatches `lutheranradio://` hosts for playback control and foregrounding.
-    ///
-    /// Common path after `widget-action` special cases. Prefer the originating `scene` for
-    /// root VC lookup during early lifecycle or open events.
-    ///
-    /// - Parameters:
-    ///   - url: The deep link URL.
-    ///   - scene: Optional `UIScene` from the calling context (preferred for VC lookup).
-    /// - SeeAlso: ``ParsedWidgetAction``, ``rootViewController(in:)``,
-    ///   ``ViewController/handleOpenFromLiveActivity()``
-    private func handleURLScheme(_ url: URL, from scene: UIScene? = nil) {
-        guard url.scheme == "lutheranradio" else {
-            #if DEBUG
-            print("[SceneDelegate] Invalid URL scheme: \(url.scheme ?? "nil"), expected 'lutheranradio'")
-            #endif
-            return
-        }
-
-        #if DEBUG
-        print("[SceneDelegate] Handling URL scheme: \(url.absoluteString)")
-        #endif
-
-        guard let viewController = rootViewController(in: scene) else {
-            #if DEBUG
-            print("[SceneDelegate] Unable to get ViewController from window")
-            #endif
-            return
-        }
-
-        switch url.host {
-        case "play":
-            #if DEBUG
-            print("[SceneDelegate] Handling play action from widget")
-            #endif
-            // VC + coordinator shim → ``SharedPlayerManager/userRequestedPlay()``.
-            viewController.handlePlayAction()
-
-        case "pause":
-            #if DEBUG
-            print("[SceneDelegate] Handling pause action from widget")
-            #endif
-            viewController.handlePauseAction()
-
-        case "toggle":
-            #if DEBUG
-            print("[SceneDelegate] Handling toggle action from widget")
-            #endif
-            viewController.handleTogglePlayback()
-
-        case "open":
-            #if DEBUG
-            print("[SceneDelegate] Handling open from Live Activity or widget tap")
-            #endif
-            // Surfaces the app + resurrection check; does not itself request play.
-            viewController.handleOpenFromLiveActivity()
-
-        case "switch":
-            // Expected: lutheranradio://switch?language=en (or ?param=...)
-            if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-               let queryItems = components.queryItems,
-               let languageItem = queryItems.first(where: { $0.name == "language" || $0.name == "param" }),
-               let languageCode = languageItem.value {
-                #if DEBUG
-                print("[SceneDelegate] Handling switch to language: \(languageCode)")
-                #endif
-                viewController.handleSwitchToLanguage(languageCode)
-            } else {
-                #if DEBUG
-                print("[SceneDelegate] Invalid switch URL format: \(url.absoluteString)")
-                #endif
-            }
-
-        default:
-            #if DEBUG
-            print("[SceneDelegate] Unknown URL host: \(url.host ?? "nil")")
-            #endif
-            break
+        guard let url = URLContexts.first?.url else { return }
+        // Same routing as launch. Do not branch on host before routeIncomingLink.
+        IncomingLutheranRadioLinkClassification.routeIncomingLink(url) {
+            self.rootViewController(in: scene)?.handleOpenFromLiveActivity()
         }
     }
 
-    // MARK: - Extracted URL Helpers
-
-    /// Parsed `lutheranradio://widget-action` URL (action, actionId, optional parameter).
-    ///
-    /// Handled with priority in ``scene(_:openURLContexts:)`` because extension signaling
-    /// needs actionId deduplication before the simple host switch.
-    ///
-    /// - SeeAlso: ``scene(_:openURLContexts:)``, ``ViewController/handleWidgetAction(action:parameter:actionId:)``
-    private struct ParsedWidgetAction {
-        let action: String
-        let actionId: String
-        let parameter: String?
-
-        /// Parses required fields from a widget-action URL.
-        /// - Returns: `nil` if host or mandatory query items are missing.
-        static func from(_ url: URL) -> ParsedWidgetAction? {
-            guard url.host == "widget-action",
-                  let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                  let action = components.queryItems?.first(where: { $0.name == "action" })?.value,
-                  let actionId = components.queryItems?.first(where: { $0.name == "actionId" })?.value
-            else { return nil }
-
-            let parameter = components.queryItems?.first(where: { $0.name == "parameter" })?.value
-            return ParsedWidgetAction(action: action, actionId: actionId, parameter: parameter)
-        }
-    }
-
-    /// Resolves the root ``ViewController`` that receives widget/URL scheme commands.
+    /// Resolves the root ``ViewController`` that receives an accepted `open` link.
     ///
     /// Prefers the supplied scene's window (avoids races when `self.window` is stale during
     /// early open events). Falls back to ``window``.
     ///
     /// - Parameter scene: Scene associated with the current URL or lifecycle event.
     /// - Returns: Root ViewController when it is the expected type.
-    /// - SeeAlso: ``handleURLScheme(_:from:)``
+    /// - SeeAlso: ``IncomingLutheranRadioLinkClassification/routeIncomingLink(_:open:)``
     private func rootViewController(in scene: UIScene? = nil) -> ViewController? {
         if let windowScene = scene as? UIWindowScene,
            let vc = windowScene.windows.first?.rootViewController as? ViewController {
