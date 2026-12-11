@@ -8,8 +8,8 @@
 //
 //  Invariant: every play / pause / language phrase in `LutheranRadioShortcuts`
 //  is extracted as `Play ${applicationName}` (etc.) and `AppShortcuts.xcstrings`
-//  ships a translated value for every UI language this gate lists (62 language
-//  codes, including Odia). Sleep-timer phrases are native in en, de, fi, sv, and et
+//  ships a translated value for every UI language this gate lists (66 language
+//  codes, including Catalan). Sleep-timer phrases are native in en, de, fi, sv, and et
 //  only; other languages fall back to English. Every value keeps
 //  `${applicationName}`; parameterized phrases also keep `${language}` or
 //  `${duration}`. Xcode binds only the first phrase of each `AppShortcut`
@@ -29,13 +29,13 @@ import XCTest
 
 final class AppShortcutsLocalizationTests: XCTestCase {
 
-    /// UI catalog languages this Siri gate checks (62 codes, including `or`).
+    /// UI catalog languages this Siri gate checks (66 codes, including `ca`).
     /// Playback catalog remains the five radio streams.
     private let supportedLanguages: [String] = [
-        "af", "am", "be", "bem", "bg", "bn", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
+        "af", "am", "be", "bem", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
         "fo", "fr", "gag", "ha", "haw", "hi", "hr", "hu", "id", "is", "it", "ja", "kl", "ko", "lt",
-        "lv", "mg", "mk", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
-        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "ti", "to", "tr", "uk", "yo", "zu",
+        "lv", "mg", "mk", "ms", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
+        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
         "zh-Hans", "zh-Hant",
     ]
 
@@ -51,7 +51,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
     /// Sleep-timer utterances. Native in en, de, fi, sv, and et only.
     /// Other UI languages fall back to the English phrase. Siri may not speak
     /// Estonian yet; the et strings are still required here.
-    /// One parameterized set phrase and one cancel phrase. The other 57 UI
+    /// One parameterized set phrase and one cancel phrase. The other 61 UI
     /// languages are not translated here.
     private let sleepTimerPhraseKeys: [String] = [
         "Set a ${duration} sleep timer in ${applicationName}",
@@ -762,6 +762,105 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         XCTAssertEqual(
             compiledPhrase("Switch ${applicationName} to ${language}", language: "or"),
             "${applicationName} ${language} ଭାଷାକୁ ବଦଳାନ୍ତୁ"
+        )
+    }
+
+    /// Compiled Malay phrases stay standard Malay and keep the Siri tokens.
+    ///
+    /// The every-language check only rejects an English fallback. These strings
+    /// are the catalog values for locale `ms`. Malay is not Indonesian: play is
+    /// `Mainkan` and switch is `Tukar` … `kepada bahasa`. Sleep-timer phrases
+    /// stay the English fallback.
+    func testCompiledMalayPlayAndPausePhrasesAreNative() {
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName}", language: "ms"),
+            "Mainkan ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Pause ${applicationName}", language: "ms"),
+            "Jeda ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName} in ${language}", language: "ms"),
+            "Mainkan ${applicationName} dalam bahasa ${language}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Switch ${applicationName} to ${language}", language: "ms"),
+            "Tukar ${applicationName} kepada bahasa ${language}"
+        )
+    }
+
+    /// Compiled Vietnamese phrases stay standard Vietnamese and keep the Siri tokens.
+    ///
+    /// The every-language check only rejects an English fallback. These strings
+    /// are the catalog values for locale `vi`. Sleep-timer phrases stay the
+    /// English fallback.
+    func testCompiledVietnamesePlayAndPausePhrasesAreNative() {
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName}", language: "vi"),
+            "Phát ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Pause ${applicationName}", language: "vi"),
+            "Tạm dừng ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName} in ${language}", language: "vi"),
+            "Phát ${applicationName} bằng ${language}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Switch ${applicationName} to ${language}", language: "vi"),
+            "Chuyển ${applicationName} sang ${language}"
+        )
+    }
+
+    /// Compiled Thai phrases stay standard Central Thai and keep the Siri tokens.
+    ///
+    /// The every-language check only rejects an English fallback. These strings
+    /// are the catalog values for locale `th`. Sleep-timer phrases stay the
+    /// English fallback.
+    func testCompiledThaiPlayAndPausePhrasesAreNative() {
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName}", language: "th"),
+            "เล่น ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Pause ${applicationName}", language: "th"),
+            "หยุดชั่วคราว ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName} in ${language}", language: "th"),
+            "เล่น ${applicationName} เป็น ${language}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Switch ${applicationName} to ${language}", language: "th"),
+            "สลับ ${applicationName} เป็น ${language}"
+        )
+    }
+
+    /// Compiled Catalan phrases stay standard Central Catalan and keep the Siri tokens.
+    ///
+    /// The every-language check only rejects an English fallback. These strings
+    /// are the catalog values for locale `ca`. There is no `ca-ES` table. The
+    /// article sits on `idioma` (`l’idioma`, U+2019), so anglès, alemany, finès,
+    /// suec, and estonià all fit `${language}`. Sleep-timer phrases stay the
+    /// English fallback.
+    func testCompiledCatalanPlayAndPausePhrasesAreNative() {
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName}", language: "ca"),
+            "Reprodueix ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Pause ${applicationName}", language: "ca"),
+            "Posa ${applicationName} en pausa"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName} in ${language}", language: "ca"),
+            "Reprodueix ${applicationName} en ${language}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Switch ${applicationName} to ${language}", language: "ca"),
+            "Canvia ${applicationName} a l’idioma ${language}"
         )
     }
 
