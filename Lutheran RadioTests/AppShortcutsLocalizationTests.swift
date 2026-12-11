@@ -14,7 +14,9 @@
 //  `${applicationName}`; parameterized phrases also keep `${language}` or
 //  `${duration}`. Xcode binds only the first phrase of each `AppShortcut`
 //  initializer, so the provider must register one shortcut per utterance
-//  (no stale keys). The provider is capped at 10 shortcuts.
+//  (no stale keys). The provider is capped at 10 shortcuts. In every catalog
+//  language the switch phrase must not begin with the toggle phrase, and no
+//  two phrases in that language may be the same string.
 //
 //  - SeeAlso: `LutheranRadioShortcuts`, `AppShortcuts.xcstrings`,
 //    `RadioPlaybackIntents.swift` (file header AGENT NOTE), README.md
@@ -188,34 +190,73 @@ final class AppShortcutsLocalizationTests: XCTestCase {
 
     // MARK: - Compiled table (what Siri / Foundation actually loads)
 
-    /// Finnish, Estonian, Swedish, and Danish toggle phrases say play or pause.
+    /// No language's switch phrase may begin with that language's toggle phrase,
+    /// and no two phrases in one language may be the same string.
     ///
-    /// A toggle that is the start of the switch utterance makes Siri treat
-    /// "Vaihda Lutheran Radio kieleen …" as the toggle. These four use the play
-    /// and pause verbs, so the switch phrase does not begin with the toggle.
-    /// Siri may not speak Estonian yet. The phrase is still registered, and
-    /// Shortcuts runs the intent either way.
-    func testCompiledTogglePhrasesDoNotBeginTheSwitchPhrase() {
-        let expected = [
+    /// Siri can match a shorter trained phrase as the start of a longer one.
+    /// A toggle that is the start of "Switch … to ${language}" runs play-or-pause
+    /// when the person asked to change station. The check walks every language
+    /// in `AppShortcuts.xcstrings`. Finnish, Estonian, Swedish, and Danish stay
+    /// on the play-or-pause wording already shipped. Siri may not speak Estonian
+    /// yet. The phrase is still registered, and Shortcuts runs the intent either way.
+    func testCompiledTogglePhrasesDoNotBeginTheSwitchPhrase() throws {
+        let catalog = try loadSourceCatalog()
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+        let toggleEntry = try XCTUnwrap(
+            strings["Toggle ${applicationName}"] as? [String: Any]
+        )
+        let switchEntry = try XCTUnwrap(
+            strings["Switch ${applicationName} to ${language}"] as? [String: Any]
+        )
+        let toggleLanguages = Set(
+            try XCTUnwrap(toggleEntry["localizations"] as? [String: Any]).keys
+        )
+        let switchLanguages = Set(
+            try XCTUnwrap(switchEntry["localizations"] as? [String: Any]).keys
+        )
+        XCTAssertEqual(
+            toggleLanguages,
+            switchLanguages,
+            "Toggle and Switch must cover the same languages"
+        )
+        let languages = toggleLanguages.sorted()
+        XCTAssertFalse(languages.isEmpty)
+
+        let playOrPauseToggle = [
             "fi": "Toista tai keskeytä ${applicationName}",
             "et": "Esita või peata ${applicationName}",
             "sv": "Spela eller pausa ${applicationName}",
             "da": "Afspil eller sæt ${applicationName} på pause",
         ]
-        for (language, toggle) in expected {
-            XCTAssertEqual(
-                compiledPhrase("Toggle ${applicationName}", language: language),
-                toggle,
-                language
-            )
+
+        for language in languages {
+            let toggle = compiledPhrase("Toggle ${applicationName}", language: language)
+            if let expected = playOrPauseToggle[language] {
+                XCTAssertEqual(toggle, expected, language)
+            }
             let switchPhrase = compiledPhrase(
                 "Switch ${applicationName} to ${language}",
                 language: language
             )
             XCTAssertFalse(
                 switchPhrase.hasPrefix(toggle),
-                "\(language) switch phrase begins with the toggle phrase"
+                "\(language) switch phrase begins with the toggle phrase: \(toggle) | \(switchPhrase)"
             )
+
+            var seen: [String: String] = [:]
+            for key in strings.keys.sorted() {
+                let entry = try XCTUnwrap(strings[key] as? [String: Any])
+                let localizations = try XCTUnwrap(entry["localizations"] as? [String: Any])
+                guard localizations[language] != nil else { continue }
+                let value = compiledPhrase(key, language: language)
+                if let earlier = seen[value] {
+                    XCTFail(
+                        "\(language) phrases are identical: \(earlier) and \(key) → \(value)"
+                    )
+                } else {
+                    seen[value] = key
+                }
+            }
         }
     }
 

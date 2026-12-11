@@ -46,8 +46,10 @@
 //  is false. Do not invent `.playing` during stream-switch hold.
 //
 //  Not Siri: ``PlayRadioIntent`` / ``PauseRadioIntent`` / ``ToggleRadioPlaybackIntent``
-//  in `RadioPlaybackIntents.swift` remain main-app-only App Shortcuts. The spoken
-//  toggle reads ``currentVisualState``. Do not register ``WidgetToggleRadioIntent``
+//  in `RadioPlaybackIntents.swift` remain main-app-only App Shortcuts. They adopt
+//  ``AudioPlaybackIntent`` with background ``supportedModes`` themselves, so a
+//  spoken shortcut can start audio without opening the app. The spoken toggle
+//  still reads ``currentVisualState``. Do not register ``WidgetToggleRadioIntent``
 //  as that shortcut: it plans from the widget mirror, sets the home-widget flag,
 //  and can return success without changing playback. Do not put Siri utterances
 //  in Localizable.

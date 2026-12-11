@@ -29,6 +29,19 @@
 //  AppShortcuts.xcstrings ("References to this key could not be found in
 //  source code") and are not trained. Keep the `@AppShortcutsBuilder` body.
 //
+//  AGENT NOTE — Siri play, pause, and toggle start audio without opening the app:
+//  ``PlayRadioIntent``, ``PauseRadioIntent``, and ``ToggleRadioPlaybackIntent``
+//  adopt ``AudioPlaybackIntent`` with ``supportedModes`` = `.background` and
+//  ``openAppWhenRun`` false, the same media-wake contract as
+//  ``WidgetPlayRadioIntent``. The system can run `perform()` while the app is
+//  backgrounded or not running, and must not foreground the UI. Routing stays
+//  on ``userRequestedPlay()``, ``stop()``, and ``currentVisualState``. Do not
+//  point these shortcuts at the widget intents: those plan from the widget
+//  mirror, set ``hasActiveLutheranWidgets``, and can return without changing
+//  playback. This file is main-app only, so the protocol conformance is not
+//  wrapped in `LUTHERAN_MAIN_APP` (that guard is for types also compiled into
+//  the widget extension).
+//
 //  Created by Jari Lammi on 15.6.2026.
 //
 
@@ -118,8 +131,14 @@ struct RadioLanguageQuery: EntityQuery, EnumerableEntityQuery {
 /// it. The field lists the five streams from ``RadioLanguageQuery`` (en, de, fi, sv, et).
 /// Leaving it empty is generic play. This is not a `lutheranradio://` host.
 ///
+/// Adopts ``AudioPlaybackIntent`` so Siri can start the stream while the app is
+/// in the background or not running. ``supportedModes`` is background and
+/// ``openAppWhenRun`` stays false: the shortcut must not open the UI. This is
+/// not ``WidgetPlayRadioIntent`` and does not read the widget mirror.
+///
 /// - SeeAlso: ``SharedPlayerManager/userRequestedPlay()``, ``SharedPlayerManager/setUserIntentToPlay()``,
-///   ``RadioLanguageQuery``, ``LutheranRadioShortcuts``,
+///   ``RadioLanguageQuery``, ``PauseRadioIntent``, ``ToggleRadioPlaybackIntent``,
+///   ``LutheranRadioShortcuts``, ``AudioPlaybackIntent``,
 ///   RadioPlayerCoordinator.handleSwitchToLanguage,
 ///   CODING_AGENT.md (Single Source of Truth Principles), <doc:Architecture>.
 struct PlayRadioIntent: AppIntent {
@@ -127,6 +146,11 @@ struct PlayRadioIntent: AppIntent {
     nonisolated static var description: IntentDescription {
         IntentDescription("Play or resume Lutheran Radio.")
     }
+
+    /// Deprecated alias. ``supportedModes`` is background so Siri starts audio
+    /// without opening the app.
+    nonisolated static var openAppWhenRun: Bool { false }
+    nonisolated static var supportedModes: IntentModes { .background }
 
     /// Shortcuts sentence. The language slot is how a person picks one of the five streams.
     ///
@@ -188,13 +212,35 @@ struct PlayRadioIntent: AppIntent {
     }
 }
 
+/// Main-app media registration. Siri can start playback without opening the UI.
+///
+/// This file is not compiled into the widget extension, so there is no
+/// `LUTHERAN_MAIN_APP` guard. ``WidgetPlayRadioIntent`` keeps that guard because
+/// the widget type is dual-compiled. Do not route this shortcut through it.
+extension PlayRadioIntent: AudioPlaybackIntent {}
+
 // MARK: - Pause Intent
 
+/// Siri / Shortcuts pause. Calls ``SharedPlayerManager/stop()`` only.
+///
+/// Adopts ``AudioPlaybackIntent`` with background ``supportedModes`` and
+/// ``openAppWhenRun`` false, so the shortcut can pause while the app is
+/// backgrounded or not running and does not open the UI. This is not
+/// ``WidgetPauseRadioIntent``.
+///
+/// - SeeAlso: ``PlayRadioIntent``, ``ToggleRadioPlaybackIntent``,
+///   ``SharedPlayerManager/stop()``, ``AudioPlaybackIntent``,
+///   ``LutheranRadioShortcuts``.
 struct PauseRadioIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Pause Lutheran Radio" }
     nonisolated static var description: IntentDescription {
         IntentDescription("Pause Lutheran Radio playback.")
     }
+
+    /// Deprecated alias. ``supportedModes`` is background so Siri pauses audio
+    /// without opening the app.
+    nonisolated static var openAppWhenRun: Bool { false }
+    nonisolated static var supportedModes: IntentModes { .background }
 
     init() {}
 
@@ -217,6 +263,8 @@ struct PauseRadioIntent: AppIntent {
     }
 }
 
+extension PauseRadioIntent: AudioPlaybackIntent {}
+
 // MARK: - Toggle Intent (play or pause from the player's visual state)
 
 /// Siri / Shortcuts play-or-pause beside ``PlayRadioIntent`` and ``PauseRadioIntent``.
@@ -233,17 +281,28 @@ struct PauseRadioIntent: AppIntent {
 /// toggle. ``ToggleRadioIntent`` is the Control Center set-value control; that
 /// name is already taken, so this Shortcuts type is not named `ToggleRadioIntent`.
 ///
+/// Adopts ``AudioPlaybackIntent`` with background ``supportedModes`` and
+/// ``openAppWhenRun`` false, so a spoken toggle can start or pause audio
+/// without opening the app. The decision stays ``currentVisualState``:
+/// ``stop()`` while audio is playing, otherwise ``userRequestedPlay()``.
+///
 /// - SeeAlso: ``PlayRadioIntent``, ``PauseRadioIntent``,
 ///   ``RadioPlayerCoordinator/handleUserTogglePlayback()``,
 ///   ``SharedPlayerManager/currentVisualState``,
 ///   ``SharedPlayerManager/userRequestedPlay()``, ``SharedPlayerManager/stop()``,
-///   ``WidgetToggleRadioIntent``, ``LutheranRadioShortcuts``,
+///   ``WidgetToggleRadioIntent``, ``AudioPlaybackIntent``,
+///   ``LutheranRadioShortcuts``,
 ///   CODING_AGENT.md (Single Source of Truth Principles).
 struct ToggleRadioPlaybackIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Toggle Lutheran Radio" }
     nonisolated static var description: IntentDescription {
         IntentDescription("Play or pause Lutheran Radio.")
     }
+
+    /// Deprecated alias. ``supportedModes`` is background so Siri toggles audio
+    /// without opening the app.
+    nonisolated static var openAppWhenRun: Bool { false }
+    nonisolated static var supportedModes: IntentModes { .background }
 
     init() {}
 
@@ -266,6 +325,8 @@ struct ToggleRadioPlaybackIntent: AppIntent {
         return .result()
     }
 }
+
+extension ToggleRadioPlaybackIntent: AudioPlaybackIntent {}
 
 // MARK: - Switch Language Intent (explicit language change + play)
 

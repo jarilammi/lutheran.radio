@@ -2478,7 +2478,7 @@
       }
     },
     "Toggle ${applicationName}" : {
-      "comment" : "Siri utterance for toggle. Keep ${applicationName}. Estonian is included with the other UI languages. Siri may not speak Estonian yet; the phrase is registered for when it does. Finnish, Estonian, Swedish, and Danish say play or pause. Those four must not repeat the first words of the language-switch phrase.",
+      "comment" : "Siri utterance for toggle. Keep ${applicationName} exactly once. Estonian is included with the other UI languages. Siri may not speak Estonian yet; the phrase is registered for when it does. Where a switch-verb would make this phrase the start of the language-switch utterance, the wording is play or pause instead, so Siri does not treat a station change as this shortcut.",
       "localizations" : {
         "af" : {
           "stringUnit" : {
@@ -2501,13 +2501,13 @@
         "bem" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aluleni ${applicationName}"
+            "value" : "Angaleni nangu imikeni ${applicationName}"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Превключи ${applicationName}"
+            "value" : "Пусни или постави на пауза ${applicationName}"
           }
         },
         "bn" : {
@@ -2525,7 +2525,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přepnout ${applicationName}"
+            "value" : "Přehrát nebo pozastavit ${applicationName}"
           }
         },
         "da" : {
@@ -2579,7 +2579,7 @@
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skift ${applicationName}"
+            "value" : "Spæl ella set ${applicationName} á pause"
           }
         },
         "fr" : {
@@ -2603,7 +2603,7 @@
         "haw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "E hoʻololi iā ${applicationName}"
+            "value" : "E hoʻokani a i ʻole e hoʻomaha iā ${applicationName}"
           }
         },
         "hi" : {
@@ -2627,7 +2627,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alihkan ${applicationName}"
+            "value" : "Putar atau jeda ${applicationName}"
           }
         },
         "is" : {
@@ -2663,13 +2663,13 @@
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Perjungti ${applicationName}"
+            "value" : "Groti arba pristabdyti ${applicationName}"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pārslēgt ${applicationName}"
+            "value" : "Atskaņot vai pauzēt ${applicationName}"
           }
         },
         "mg" : {
@@ -2687,7 +2687,7 @@
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tukar ${applicationName}"
+            "value" : "Mainkan atau jeda ${applicationName}"
           }
         },
         "nb" : {
@@ -2699,7 +2699,7 @@
         "ng" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lundulula ${applicationName}"
+            "value" : "Dhana nenge kala po ${applicationName}"
           }
         },
         "nl" : {
@@ -2717,7 +2717,7 @@
         "ny" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sinthani ${applicationName}"
+            "value" : "Sewerani kapena imitsani ${applicationName}"
           }
         },
         "om" : {
@@ -2735,7 +2735,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przełącz ${applicationName}"
+            "value" : "Odtwórz lub wstrzymaj ${applicationName}"
           }
         },
         "pt" : {
@@ -2753,7 +2753,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comută ${applicationName}"
+            "value" : "Redă sau întrerupe ${applicationName}"
           }
         },
         "ru" : {
@@ -2771,13 +2771,13 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prepnúť ${applicationName}"
+            "value" : "Prehrať alebo pozastaviť ${applicationName}"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preklopi ${applicationName}"
+            "value" : "Predvajaj ali zaustavi ${applicationName}"
           }
         },
         "sq" : {
@@ -2873,7 +2873,7 @@
         "zu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shintsha ${applicationName}"
+            "value" : "Dlala noma misa isikhashana ${applicationName}"
           }
         }
       }
