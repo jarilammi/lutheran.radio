@@ -7,6 +7,12 @@
 //  Those actions replace `lutheranradio://play`, `pause`, `toggle`, and `switch`.
 //  The registered link still accepts only host `open`.
 //
+//  Count check: `LutheranRadioShortcuts` may declare at most 10 App Shortcuts.
+//  Past that limit, Siri and Shortcuts drop or reject them. The test compares
+//  `appShortcuts` with the built `autoShortcuts` list and records today's
+//  total (9). The source list is the same `appShortcuts` property
+//  `AppShortcutsLocalizationTests` reads; this file does not parse it again.
+//
 //  This file reads the indexed shortcut list and the stream catalog. It does not
 //  call `perform()`, start audio, query DNS, or create a Live Activity.
 //
@@ -21,6 +27,12 @@ import XCTest
 @testable import Lutheran_Radio
 
 final class ShortcutsAppActionListingTests: XCTestCase {
+
+    /// Apple's 10-shortcut limit for one `AppShortcutsProvider`.
+    private let appleAppShortcutLimit = 10
+
+    /// Shortcuts `LutheranRadioShortcuts` declares today.
+    private let declaredAppShortcutCount = 9
 
     private let appBundle = Bundle(for: PlayerViewModel.self)
 
@@ -58,6 +70,46 @@ final class ShortcutsAppActionListingTests: XCTestCase {
         let suggested = try await query.suggestedEntities().map(\.id)
         XCTAssertEqual(all, ["en", "de", "fi", "sv", "et"])
         XCTAssertEqual(suggested, all)
+    }
+
+    /// Source and built shortcut counts stay within Apple's 10-shortcut limit.
+    ///
+    /// `LutheranRadioShortcuts.appShortcuts` is the provider list. The same
+    /// property is what `AppShortcutsLocalizationTests` counts against the
+    /// phrase catalog. `indexedShortcuts()` is the `autoShortcuts` array in
+    /// `Metadata.appintents/extract.actionsdata`. Equal counts mean the
+    /// extractor neither dropped nor duplicated a shortcut. The declared total
+    /// stays 9 until a shortcut is added or removed.
+    ///
+    /// This test does not call `perform()`, start audio, or use the network.
+    ///
+    /// - SeeAlso: ``LutheranRadioShortcuts``, `AppShortcuts.xcstrings`,
+    ///   CODING_AGENT.md (Localization).
+    func testAppShortcutsStayWithinApplesLimit() throws {
+        let sourceCount = LutheranRadioShortcuts.appShortcuts.count
+        XCTAssertLessThanOrEqual(
+            sourceCount,
+            appleAppShortcutLimit,
+            "LutheranRadioShortcuts.appShortcuts exceeds Apple's 10-shortcut limit"
+        )
+
+        let indexed = try indexedShortcuts()
+        XCTAssertEqual(
+            indexed.count,
+            sourceCount,
+            "Built autoShortcuts count differs from LutheranRadioShortcuts.appShortcuts (extractor dropped or duplicated a shortcut)"
+        )
+        XCTAssertLessThanOrEqual(
+            indexed.count,
+            appleAppShortcutLimit,
+            "Indexed autoShortcuts exceeds Apple's 10-shortcut limit"
+        )
+
+        XCTAssertEqual(
+            sourceCount,
+            declaredAppShortcutCount,
+            "Shortcut count changed. Confirm the new total is still 10 or fewer, update this number, and add its phrase to AppShortcuts.xcstrings for every language."
+        )
     }
 
     private func indexedShortcuts() throws -> [(action: String, phrase: String)] {
