@@ -22,13 +22,13 @@ import XCTest
 
 final class PlaybackKeyboardMenuTests: XCTestCase {
 
-    /// UI catalog languages: README Localizations / Localizable coverage (the 62
-    /// language codes). Playback catalog remains the five radio streams.
+    /// UI catalog languages this menu gate checks (66 codes, including `ca`).
+    /// Playback catalog remains the five radio streams.
     private let supportedLanguages: [String] = [
-        "af", "am", "be", "bem", "bg", "bn", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
+        "af", "am", "be", "bem", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
         "fo", "fr", "gag", "ha", "haw", "hi", "hr", "hu", "id", "is", "it", "ja", "kl", "ko", "lt",
-        "lv", "mg", "mk", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
-        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "ti", "to", "tr", "uk", "yo", "zu",
+        "lv", "mg", "mk", "ms", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
+        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
         "zh-Hans", "zh-Hant",
     ]
 

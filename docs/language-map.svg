@@ -10,7 +10,8 @@
     Belarusian (East Slavic) is the blob south of Russian and west of Ukrainian.
     Serbian (South Slavic) is the blob south-west of Hungarian and west of Bulgarian.
     Macedonian (South Slavic) is the blob south-east of Serbian and west of Greek.
-    Turkish, Nyanja, Bemba, Belarusian, Serbian, and Macedonian use the
+    Catalan (Romance) is the blob east of Spanish, south of French, and west of Italian.
+    Turkish, Nyanja, Bemba, Belarusian, Serbian, Macedonian, and Catalan use the
     organic closed path (M Q T T T T), not a circle or ellipse.
     Serbian and Macedonian sit above Tigrinya and are not joined to it.
   -->
@@ -266,6 +267,29 @@
     <path d="M520 555 L640 545" fill="none"/>
     <!-- Serbian connecting to Macedonian -->
     <path d="M510 578 L555 600" fill="none"/>
+  </g>
+
+  <!--
+    Catalan (Romance), north-east Iberia: east of Spanish, south of French,
+    west of Italian. Same organic path as the other added blobs.
+    Romance purple, darker than Spanish so the two fills stay distinct.
+    Joined only to Spanish and French. Portuguese is reached through Spanish.
+    The gap between Italian and Serbian stays empty.
+    Painted after the original European lines. Its own sibling lines are
+    painted after the fill so they stay visible where they meet Spanish
+    and French.
+  -->
+  <path d="M246 522 Q286 511 306 522 T326 544 T286 555 T246 544 T246 522"
+        fill="#6c3483" opacity="0.8"/>
+  <text x="286" y="532" font-family="Arial" font-size="10" text-anchor="middle" fill="#fff">Catalan</text>
+  <text x="286" y="544" font-family="Arial" font-size="9" text-anchor="middle" fill="#f5eef8">català</text>
+
+  <!-- Sibling lines only. No line into the Italian–Serbian gap. -->
+  <g stroke="#ccd3e0" stroke-width="1" opacity="0.35">
+    <!-- Catalan connecting to Spanish -->
+    <path d="M250 548 L200 560" fill="none"/>
+    <!-- Catalan connecting to French -->
+    <path d="M286 518 L290 490" fill="none"/>
   </g>
 
   <!--

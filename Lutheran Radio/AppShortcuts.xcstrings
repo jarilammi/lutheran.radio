@@ -75,6 +75,12 @@
             "value" : "${applicationName} বিরতি দিন"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posa ${applicationName} en pausa"
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -237,6 +243,12 @@
             "value" : "Паузирај ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -363,6 +375,12 @@
             "value" : "${applicationName} పాజ్ చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -385,6 +403,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Призупини ${applicationName}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng ${applicationName}"
           }
         },
         "yo" : {
@@ -450,6 +474,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} চালান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix ${applicationName}"
           }
         },
         "cs" : {
@@ -614,6 +644,12 @@
             "value" : "Пушти ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mainkan ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -740,6 +776,12 @@
             "value" : "${applicationName} ప్లే చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -762,6 +804,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увімкни ${applicationName}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát ${applicationName}"
           }
         },
         "yo" : {
@@ -827,6 +875,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} ${language} ভাষায় চালান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprodueix ${applicationName} en ${language}"
           }
         },
         "cs" : {
@@ -991,6 +1045,12 @@
             "value" : "Пушти ${applicationName} на јазикот ${language}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mainkan ${applicationName} dalam bahasa ${language}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1117,6 +1177,12 @@
             "value" : "${applicationName}ని ${language}లో ప్లే చేయి"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น ${applicationName} เป็น ${language}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1139,6 +1205,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увімкни ${applicationName} мовою ${language}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát ${applicationName} bằng ${language}"
           }
         },
         "yo" : {
@@ -1239,6 +1311,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} শুরু করুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia ${applicationName}"
           }
         },
         "cs" : {
@@ -1403,6 +1481,12 @@
             "value" : "Започни ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulakan ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1529,6 +1613,12 @@
             "value" : "${applicationName} ప్రారంభించు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่ม ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1551,6 +1641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запусти ${applicationName}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu ${applicationName}"
           }
         },
         "yo" : {
@@ -1616,6 +1712,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} থামান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atura ${applicationName}"
           }
         },
         "cs" : {
@@ -1780,6 +1882,12 @@
             "value" : "Запри ${applicationName}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hentikan ${applicationName}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1906,6 +2014,12 @@
             "value" : "${applicationName} ఆపు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุด ${applicationName}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1928,6 +2042,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Зупини ${applicationName}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng ${applicationName}"
           }
         },
         "yo" : {
@@ -1993,6 +2113,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "${applicationName} ${language} ভাষায় বদলান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia ${applicationName} a l’idioma ${language}"
           }
         },
         "cs" : {
@@ -2157,6 +2283,12 @@
             "value" : "Префрли ${applicationName} на јазикот ${language}"
           }
         },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar ${applicationName} kepada bahasa ${language}"
+          }
+        },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2283,6 +2415,12 @@
             "value" : "${applicationName}ని ${language}కి మార్చు"
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับ ${applicationName} เป็น ${language}"
+          }
+        },
         "ti" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2305,6 +2443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемкни ${applicationName} на ${language}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển ${applicationName} sang ${language}"
           }
         },
         "yo" : {

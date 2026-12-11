@@ -287,7 +287,7 @@ final class SleepTimerIntentTests: XCTestCase {
         let headObject = try XCTUnwrap(head as? [String: Any])
         let workingLocals = try XCTUnwrap(workingObject["localizations"] as? [String: Any])
         let headLocals = try XCTUnwrap(headObject["localizations"] as? [String: Any])
-        XCTAssertEqual(workingLocals.count, 62, "status_check_date_time must keep 62 translations")
+        XCTAssertEqual(workingLocals.count, 66, "status_check_date_time must keep 66 translations")
         XCTAssertTrue(
             jsonObjectsEqual(workingLocals, headLocals),
             "status_check_date_time translations must stay equal to HEAD"
