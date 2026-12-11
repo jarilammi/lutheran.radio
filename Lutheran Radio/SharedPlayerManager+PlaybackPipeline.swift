@@ -681,7 +681,8 @@ extension SharedPlayerManager {
     
     /// Called whenever the *user* explicitly requests playback start or resume
     /// (in-app button, lock screen, Control Center, home widgets via pending, Live Activity,
-    /// Siri/Shortcuts, CarPlay, URL schemes, security retry, etc.).
+    /// Siri/Shortcuts, CarPlay, security retry, and so on). The registered
+    /// `lutheranradio://` link is not one of these callers.
     ///
     /// This is the **single authoritative explicit-play entry point**.
     ///

@@ -67,23 +67,24 @@ struct RadioLanguageEntity: AppEntity {
 
 // MARK: - Entity Query
 
-struct RadioLanguageQuery: EntityQuery {
-    /// Returns the 5 supported streams as suggested entities for Siri / Shortcuts parameter pickers.
-    /// Uses the SSOT ``availableStreams`` (exactly the five playable streams: en, de, fi, sv, et).
-    /// UI localization is the 66-language README Localizations table and is separate.
+struct RadioLanguageQuery: EntityQuery, EnumerableEntityQuery {
+    /// Every playable stream, in catalog order (en, de, fi, sv, et).
     ///
-    /// - SeeAlso: ``SharedPlayerManager/availableStreams``, README.md Localizations,
+    /// Shortcuts uses this full list for "play in a chosen language". It is not a
+    /// suggestion subset, and it does not start audio.
+    ///
+    /// - SeeAlso: ``suggestedEntities()``, ``SharedPlayerManager/availableStreams``
+    func allEntities() async throws -> [RadioLanguageEntity] {
+        SharedPlayerManager.shared.availableStreams.map(entity(for:))
+    }
+
+    /// Same five streams as ``allEntities()``. The picker and the Siri phrase
+    /// both need the whole catalog, not a shorter suggestion.
+    ///
+    /// - SeeAlso: ``allEntities()``, README.md Localizations,
     ///   CODING_AGENT.md (Localization).
     func suggestedEntities() async throws -> [RadioLanguageEntity] {
-        let streams = SharedPlayerManager.shared.availableStreams
-        return streams.map { stream in
-            RadioLanguageEntity(
-                id: stream.languageCode,
-                displayRepresentation: DisplayRepresentation(
-                    title: "\(stream.flag) \(stream.language)"
-                )
-            )
-        }
+        try await allEntities()
     }
 
     /// Resolves specific entities by ID (used by the system for persisted shortcuts etc.).
@@ -91,13 +92,17 @@ struct RadioLanguageQuery: EntityQuery {
         let streams = SharedPlayerManager.shared.availableStreams
         return identifiers.compactMap { code in
             guard let stream = streams.first(where: { $0.languageCode == code }) else { return nil }
-            return RadioLanguageEntity(
-                id: stream.languageCode,
-                displayRepresentation: DisplayRepresentation(
-                    title: "\(stream.flag) \(stream.language)"
-                )
-            )
+            return entity(for: stream)
         }
+    }
+
+    private func entity(for stream: DirectStreamingPlayer.Stream) -> RadioLanguageEntity {
+        RadioLanguageEntity(
+            id: stream.languageCode,
+            displayRepresentation: DisplayRepresentation(
+                title: "\(stream.flag) \(stream.language)"
+            )
+        )
     }
 }
 
@@ -109,13 +114,25 @@ struct RadioLanguageQuery: EntityQuery {
 /// authoritative explicit-play entry). Parameterized language cases do resetToPrePlay +
 /// switchToStream before the play request.
 ///
+/// The Shortcuts editor shows the language field because ``parameterSummary`` names
+/// it. The field lists the five streams from ``RadioLanguageQuery`` (en, de, fi, sv, et).
+/// Leaving it empty is generic play. This is not a `lutheranradio://` host.
+///
 /// - SeeAlso: ``SharedPlayerManager/userRequestedPlay()``, ``SharedPlayerManager/setUserIntentToPlay()``,
+///   ``RadioLanguageQuery``, ``LutheranRadioShortcuts``,
 ///   RadioPlayerCoordinator.handleSwitchToLanguage,
 ///   CODING_AGENT.md (Single Source of Truth Principles), <doc:Architecture>.
 struct PlayRadioIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Play Lutheran Radio" }
     nonisolated static var description: IntentDescription {
         IntentDescription("Play or resume Lutheran Radio.")
+    }
+
+    /// Shortcuts sentence. The language slot is how a person picks one of the five streams.
+    ///
+    /// A parameter left out of this summary does not appear in the Shortcuts editor.
+    nonisolated static var parameterSummary: some ParameterSummary {
+        Summary("Play \(\.$language)")
     }
 
     /// Optional language parameter. When supplied, switches to that stream before playing.
@@ -261,12 +278,12 @@ struct SwitchToLanguageIntent: AppIntent {
 
 // MARK: - AppShortcutsProvider (zero-config Siri + Shortcuts app discovery)
 
-/// Zero-config Siri / Shortcuts / Spotlight discovery for play, pause, language switch,
-/// and the sleep timer.
+/// Zero-config Siri / Shortcuts / Spotlight discovery for play, pause, toggle,
+/// play in a chosen language, language switch, and the sleep timer.
 ///
-/// English source phrases below are the extraction keys. Play, pause, and
-/// language-switch utterances are translated for all 66 UI languages in
-/// ``AppShortcuts.xcstrings``. Sleep-timer utterances are native in English,
+/// English source phrases below are the extraction keys. Play, pause, toggle, and
+/// language utterances are translated for all 66 UI languages in
+/// ``AppShortcuts.xcstrings``, including Estonian. Sleep-timer utterances are native in English,
 /// German, Finnish, Swedish, and Estonian; other UI languages fall back to the
 /// English phrase. Siri may not speak Estonian yet — those phrases are registered
 /// for when it does, and Shortcuts runs the intents either way.
@@ -280,15 +297,18 @@ struct SwitchToLanguageIntent: AppIntent {
 ///   marked stale ("References to this key could not be found in source code")
 ///   and are not trained. Use the `@AppShortcutsBuilder` body (no `return []`).
 /// - Important: An app may ship at most 10 `AppShortcut` values. This provider
-///   registers eight (six playback + two sleep-timer). The set phrase includes
+///   registers nine (seven playback + two sleep-timer). The set phrase includes
 ///   `\(\.$duration)` and fills that parameter in one sentence. The 30-minute
 ///   length is the parameter default when a shortcut runs without a duration.
-/// - Note: Play, pause, and language-switch `shortTitle` / `title` /
+/// - Note: Play, pause, toggle, and language-switch `shortTitle` / `title` /
 ///   `description` stay on `LocalizedStringResource` in `Localizable.xcstrings`.
 ///   Sleep-timer titles and short titles reuse `sleep_timer_sheet_title` and
 ///   `sleep_timer_cancel_timer`. A new literal there would be a new catalog key.
+/// - Note: These shortcuts replace `lutheranradio://play`, `pause`, `toggle`,
+///   and `switch` links. The registered link accepts only host `open`.
 /// - SeeAlso: `AppShortcuts.xcstrings`, `PlayRadioIntent`, `PauseRadioIntent`,
-///   `SwitchToLanguageIntent`, ``SetSleepTimerIntent``, ``CancelSleepTimerIntent``,
+///   ``WidgetToggleRadioIntent``, `SwitchToLanguageIntent`, ``SetSleepTimerIntent``,
+///   ``CancelSleepTimerIntent``, ``IncomingLutheranRadioLinkClassification``,
 ///   README.md Localizations, CODING_AGENT.md (Localization).
 struct LutheranRadioShortcuts: AppShortcutsProvider {
     /// Provides the top-level shortcuts that appear automatically in the Shortcuts app,
@@ -334,6 +354,14 @@ struct LutheranRadioShortcuts: AppShortcutsProvider {
             ],
             shortTitle: LocalizedStringResource("Pause Lutheran Radio"),
             systemImageName: "pause.circle.fill"
+        )
+        AppShortcut(
+            intent: WidgetToggleRadioIntent(),
+            phrases: [
+                "Toggle \(.applicationName)"
+            ],
+            shortTitle: LocalizedStringResource("Toggle Lutheran Radio"),
+            systemImageName: "playpause.circle.fill"
         )
         AppShortcut(
             intent: SwitchToLanguageIntent(),

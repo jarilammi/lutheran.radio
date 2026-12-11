@@ -278,7 +278,8 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     let widgetActionDebounceInterval: TimeInterval = 0.65
 
     /// Dedup set for widget-originated action IDs (switch path + drain bookkeeping).
-    /// Legacy URL-scheme `handleWidgetAction` on ViewController keeps a separate set for that surface only.
+    /// The pending-action drain keeps the last 10. The registered `lutheranradio://`
+    /// link does not insert into this set.
     var processedActionIds: Set<String> = []
 
     /// Presentable owner of in-app language chrome for in-process Live Activity / home chip switch.
@@ -574,9 +575,11 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
         await SharedPlayerManager.shared.play()
     }
 
-    // MARK: - Public shims (forwarded from VC's public API surface for SceneDelegate / widgets)
-    /// Thin public shim for explicit "play" requests from SceneDelegate (lutheranradio://play),
-    /// legacy widget URL schemes, and handleSwitchToLanguage.
+    // MARK: - Public shims (in-app play/pause/toggle; not the registered link)
+    /// Thin public shim for explicit play from the in-app button and ``handleSwitchToLanguage(_:)``.
+    ///
+    /// The registered `lutheranradio://` link does not call this. Widget, Control,
+    /// Live Activity, and Siri play stay on App Intents and the pending-action drain.
     ///
     /// Delegates to the designated authoritative entry `SharedPlayerManager.userRequestedPlay()`.
     /// Previously duplicated the set+play sequence; now a one-line forward (semantics identical).
@@ -619,7 +622,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
 
     /// Thin coordinator for explicit user toggle actions (in-app play/pause button,
     /// remote commands, Control Center, lock-screen toggle, `handleTogglePlayback` public
-    /// shim, and legacy widget URL "play"/"pause" paths).
+    /// shim). The registered `lutheranradio://` link does not enter here.
     ///
     /// Reads the current `PlayerVisualState` (SSOT) and dispatches to the appropriate
     /// manager action:

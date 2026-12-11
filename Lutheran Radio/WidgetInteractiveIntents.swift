@@ -231,7 +231,12 @@ extension WidgetPauseRadioIntent: AudioPlaybackIntent {}
 
 /// Legacy single-intent toggle (tests / Shortcuts). Home family views use direction-bound intents.
 ///
-/// - SeeAlso: ``WidgetIntentExecution/performHomeWidgetToggle()``, ``WidgetPlayRadioIntent``.
+/// ``LutheranRadioShortcuts`` registers this intent so the Shortcuts app lists
+/// toggle beside play and pause. The spoken phrase is in `AppShortcuts.xcstrings`,
+/// including Estonian. This is not a `lutheranradio://` host.
+///
+/// - SeeAlso: ``WidgetIntentExecution/performHomeWidgetToggle()``, ``WidgetPlayRadioIntent``,
+///   ``LutheranRadioShortcuts``.
 struct WidgetToggleRadioIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Toggle Lutheran Radio" }
     nonisolated static var description: IntentDescription {

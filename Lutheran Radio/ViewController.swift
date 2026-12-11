@@ -15,7 +15,8 @@
 //  DirectStreamingPlayer; host does not own NWPathMonitor; ternary prefs in
 //  CellularPermissionManager; layout hosting install + layout-pass forward in
 //  `ViewController+LayoutHosting` — single UIHostingController + background insert), and
-//  public SceneDelegate / URL / Siri shims that forward to RadioPlayerCoordinator or SPM.
+//  public SceneDelegate open-link, keyboard, and drain shims that forward to
+//  RadioPlayerCoordinator or SPM. The registered URL does not play, pause, or switch.
 //
 //  Does not own:
 //  - AVPlayer / attach / recovery / interruption rate pause → DirectStreamingPlayer
@@ -54,8 +55,9 @@
 /// - Darwin widget-notify install + launch-burst scheduling (`ViewController+DarwinWidgetNotify`)
 /// - Layout hosting install + layout-pass forward (`ViewController+LayoutHosting` — single
 ///   `UIHostingController` for `RadioPlayerView` + background layer insert; never eager AirPlay)
-/// - Public shims: `handlePlayAction`, URL schemes, SceneDelegate entry points,
-///   keyboard/menu adjacent-language (`handleAdjacentLanguageSelection`)
+/// - Public shims: in-app play/pause/toggle, SceneDelegate `open` (resurrection
+///   check only), keyboard/menu adjacent-language (`handleAdjacentLanguageSelection`).
+///   `lutheranradio://` does not call play, pause, toggle, or switch.
 ///
 /// **Background / terminate:** `SceneDelegate` + `AppDelegate` forward to
 /// `RadioLiveActivityManager` and `SharedPlayerManager` (widgets + liveness). Authoritative LA
@@ -84,7 +86,7 @@ import WidgetSurface
 ///   - Engine path observation + cellular prompt presentation → `ViewController+NetworkPathObservation`
 ///     (no host monitor; ternary prefs in `CellularPermissionManager`)
 ///   - Layout hosting install + layout-pass forward → `ViewController+LayoutHosting`
-/// - Public entry points for SceneDelegate, widgets, Siri, and URL schemes (thin shims to coordinator / SPM)
+/// - Public entry points for SceneDelegate `open`, widgets, Siri, and the keyboard (thin shims to coordinator / SPM). The registered link does not start, pause, or switch playback.
 ///
 /// **Not owned by this type (SSOT / engine boundary):**
 /// - AVPlayer attach, recovery, secured media, streaming path retries → ``DirectStreamingPlayer``
@@ -143,7 +145,7 @@ class ViewController: UIViewController {
     // | Engine path observation | ViewController+NetworkPathObservation.swift | ``observeEngineNetworkPath`` / sample handler / cellular alert presentation / ``handleNetworkReconnection`` / path-callback clear; no host monitor |
     // | Layout hosting | ViewController+LayoutHosting.swift | ``setupUI`` hosting controller + background insert; ``viewDidLayoutSubviews`` → coordinator ``notifyLayoutChange``; ``presentCoordinatorAlertAfterOutgoingPresentationSettles`` (confirmationDialog presented chain empty **and** glass popover hosts gone, then layoutIfNeeded, then UIAlert) |
     // | Cold launch / lifecycle | (this file) | viewDidLoad Task (UITestMode, factory hygiene, mark presentable cold launch ready); viewDidAppear resurrection |
-    // | Public shims | (this file) | SceneDelegate / URL / Siri / widget-action / keyboard-menu entry → coordinator or SPM |
+    // | Public shims | (this file) | SceneDelegate `open`, in-app play/pause/toggle, keyboard-menu → coordinator or SPM. Registered link hosts other than `open` are ignored in SceneDelegate. |
     // | DEBUG test seams | (this file) | Drain bypass forwarders for WidgetIntentContractTests |
     //
     // Cross-layer owners (do not re-home into this host):
@@ -178,11 +180,7 @@ class ViewController: UIViewController {
     // DirectStreamingPlayer's sole NWPathMonitor via onNetworkPathChange — the host never starts a
     // second monitor). `internal` so the path-observation domain can present + mark prompts.
     let cellularPermissionManager = CellularPermissionManager()
-    
-    /// Dedup set for legacy `lutheranradio://widget-action` URL path only (`handleWidgetAction`).
-    /// Pending-action drain and silent switch use the coordinator's set.
-    private var processedActionIds: Set<String> = []
-    
+
     // MARK: - UI Elements
 
     /// Background image + Core Image processing (owned here for layout + energy efficiency hooks).
@@ -570,8 +568,9 @@ class ViewController: UIViewController {
     /// Internal Single Source of Truth for all playback user intents.
     ///
     /// Every play/pause action — whether it originates from the in-app button, remote commands,
-    /// Control Center, lock screen, widgets, or URL schemes — must ultimately go through this method
-    /// (via `togglePlayback()`, the public `handle*Action` methods, or `handleWidgetAction`).
+    /// Control Center, lock screen, or widgets — must ultimately go through this method
+    /// (via `togglePlayback()` or the public `handle*Action` methods). The registered
+    /// `lutheranradio://` link does not enter here.
     ///
     /// It reads the current `PlayerVisualState` from `SharedPlayerManager`, decides whether to call
     /// `stop()` or `userRequestedPlay()`, then forces a full UI + now-playing + widget refresh.
@@ -654,7 +653,11 @@ class ViewController: UIViewController {
     // removed. Single source now in RadioPlayerCoordinator (wired via onSelectionChanged closure set in wireAndInitialSetup; no overwrite here).
     // The languageSelectorView.onSelectionChanged wiring that pointed here has been removed so the coordinator's handler is authoritative.
     
-    /// Handles widget-initiated stream switching to a specific language without playing tuning sounds.
+    /// Forwards a pending widget language change to the coordinator.
+    ///
+    /// The registered `lutheranradio://` link does not call this. The pending-action
+    /// drain calls ``RadioPlayerCoordinator/handleWidgetSwitchToLanguage(_:actionId:)``
+    /// on the coordinator directly.
     public func handleWidgetSwitchToLanguage(_ languageCode: String, actionId: String) {
         // Full implementation (processed guard, workItem, stop/set/play flow, intent checks) lives in RadioPlayerCoordinator.
         radioPlayerCoordinator.handleWidgetSwitchToLanguage(languageCode, actionId: actionId)
@@ -677,11 +680,15 @@ class ViewController: UIViewController {
     
 }
 
-// MARK: - Public Methods for URL Scheme Handling
+// MARK: - Public playback shims
+// The registered `lutheranradio://` link does not call these. Host `open` uses
+// ``handleOpenFromLiveActivity()`` only.
 extension ViewController {
 
-    /// Public method to start playback (callable from SceneDelegate for lutheranradio://play,
-    /// and used by some legacy widget URL and switch-to-lang flows).
+    /// Public method to start playback from an in-app caller.
+    ///
+    /// The registered `lutheranradio://` link does not call this. Play from widgets,
+    /// Control, Live Activity, and Siri stays on App Intents and the pending-action drain.
     ///
     /// Delegates to coordinator shim which now forwards to the designated
     /// `SharedPlayerManager.userRequestedPlay()` (authoritative explicit-play entry).
@@ -694,7 +701,9 @@ extension ViewController {
         radioPlayerCoordinator.handlePlayAction()
     }
 
-    /// Public method to pause playback (callable from SceneDelegate)
+    /// Public method to pause playback from an in-app caller.
+    ///
+    /// The registered `lutheranradio://` link does not call this.
     ///
     /// Routes through SharedPlayerManager.stop() (the authoritative
     /// path that immediately sets .userPaused + persists + refreshes widgets).
@@ -703,7 +712,10 @@ extension ViewController {
         radioPlayerCoordinator.handlePauseAction()
     }
 
-    /// Public method to switch to a specific language stream (callable from SceneDelegate).
+    /// Public method to switch to a specific language stream from an in-app caller.
+    ///
+    /// The registered `lutheranradio://` link does not call this. Widget and Live Activity
+    /// language changes stay on the pending-action drain.
     /// - Parameter languageCode: The ISO language code to switch to (e.g., "en", "de", "fi", "sv", "et").
     public func handleSwitchToLanguage(_ languageCode: String) {
         // Full external switch orchestration (stop + tuning + prepareStreamChoice / attachAndPlay + userDefaults + reset + play sequencing + UI) lives in RadioPlayerCoordinator.
@@ -711,11 +723,12 @@ extension ViewController {
     }
 
     /// Public method to toggle play/pause state
-    /// (callable from SceneDelegate, remote commands, Control Center, etc.)
+    /// (callable from the keyboard menu, remote commands, Control Center, etc.)
     ///
     /// Now delegates to the internal SSOT (`handleUserTogglePlayback`)
-    /// so that all toggle entry points (button, widget URL schemes, SceneDelegate, remote)
+    /// so that toggle entry points (button, keyboard menu, remote)
     /// flow through the single authoritative intent decision path.
+    /// The registered `lutheranradio://` link does not call this.
     public func handleTogglePlayback() {
         // Thin delegate (both the coordinator shim and the internal handleUserTogglePlayback forward are covered by this).
         radioPlayerCoordinator.handleTogglePlayback()
@@ -799,82 +812,6 @@ extension ViewController: StreamingPlayerDelegate {
             // Forward heavy work to coordinator (distribution, haptics, background flush, corrections).
             await self?.radioPlayerCoordinator.handleStatusChange(status, reasonKey: reasonKey)
             // Old body removed in the minimal diff (forward to coordinator is the active path; behavior preserved).
-        }
-    }
-    
-    // MARK: - Widget Action Handling
-    
-    /// Handles widget-initiated actions via URL schemes.
-    public func handleWidgetAction(action: String, parameter: String?, actionId: String) {
-        guard !processedActionIds.contains(actionId) else {
-            #if DEBUG
-            print("Skipping duplicate widget action ID: \(actionId)")
-            #endif
-            return
-        }
-        processedActionIds.insert(actionId)
-        
-        Task { @MainActor in
-            let manager = SharedPlayerManager.shared
-            
-            // Safely read visual state (respects .userPaused)
-            let visualState = await manager.currentVisualState
-            let state = manager.loadSharedState()
-            
-            switch action {
-            case "play":
-                if visualState.shouldAutoPlayOrResume || !state.isPlaying {
-                    // Legacy widget-URL "play" path. Uses set + toggle (which does set+play in else).
-                    // Primary widget play path is now the pending "play" case above which goes
-                    // straight to `userRequestedPlay()` (the designation). This path still sets
-                    // an active playback intent via `setUserIntentToPlay()`.
-                    #if DEBUG
-                    print("[ViewController] ▶ Widget 'play' (legacy URL) → handleUserTogglePlayback")
-                    #endif
-                    await manager.setUserIntentToPlay()
-                    await handleUserTogglePlayback()
-                } else {
-                    #if DEBUG
-                    print("[ViewController] Widget 'play' blocked — currentVisualState is .userPaused")
-                    #endif
-                }
-                
-            case "pause":
-                if state.isPlaying {
-                    #if DEBUG
-                    print("[ViewController] ⏸ Widget 'pause' action → calling handleUserTogglePlayback (SSOT)")
-                    #endif
-                    await handleUserTogglePlayback()
-                }
-                
-            case "switch":
-                if let languageCode = parameter {
-                    #if DEBUG
-                    print("[ViewController] Widget switch action reached legacy handleWidgetAction path — delegating to canonical coordinator handler (primary routes use handleWidgetSwitchToLanguage + switchToStreamFromWidget)")
-                    #endif
-                    // Primary call sites (SceneDelegate widget-action + coordinator drain)
-                    // already special-case "switch" and call handleWidgetSwitchToLanguage directly.
-                    // This case is legacy/unreachable in current routing. Delegation ensures that
-                    // even if hit, we do not duplicate manual engine sequences or UI logic.
-                    // The coordinator's processedActionIds may already contain actionId if the
-                    // canonical path ran first; the trailing clearPending + save below still run.
-                    handleWidgetSwitchToLanguage(languageCode, actionId: actionId)
-                }
-                
-            default:
-                #if DEBUG
-                print("Unknown widget action: \(action)")
-                #endif
-            }
-            
-            radioPlayerCoordinator.saveStateForWidget()
-            
-            #if DEBUG
-            print("[ViewController] Widget action '\(action)' completed → coordinator.saveStateForWidget")
-            #endif
-            
-            // Clear the pending action (actor-isolated)
-            SharedPlayerManager.shared.clearPendingAction(actionId: actionId)
         }
     }
 }

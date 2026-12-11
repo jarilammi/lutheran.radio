@@ -11,8 +11,8 @@
 //  (`handleWidgetSwitchToLanguage` → `switchToStreamFromWidget`), in-process
 //  Live Activity / home chip language chrome
 //  (`syncLanguageChromeFromChosenStream` — no pendingAction, no Darwin, no
-//  tuning; chips do **not** leave a disk note for later drain), external /
-//  deep-link / Siri-adjacent entry (`handleSwitchToLanguage`), session language
+//  tuning; chips do **not** leave a disk note for later drain), external
+//  language switch (`handleSwitchToLanguage` — not the registered link), session language
 //  snapshot updates (`updateUserDefaultsLanguage`), and VoiceOver
 //  `announceSwitchedToLanguage`.
 //
@@ -35,7 +35,7 @@
 //  this file owns the behavior that mutates them.
 //
 //  Public/entry surfaces on the same type:
-//  - ``handleSwitchToLanguage(_:)`` — SceneDelegate / deep-link / external
+//  - ``handleSwitchToLanguage(_:)`` — external language switch (not `lutheranradio://`)
 //  - ``handleWidgetSwitchToLanguage(_:actionId:)`` — widget/LA pending switch
 //  - ``syncLanguageChromeFromChosenStream(_:isAttaching:)`` — flags / needle /
 //    background / session language from an already-chosen stream
@@ -137,9 +137,10 @@ extension RadioPlayerCoordinator {
     // have painted Connecting). Update this block + the `///` docs on the four symbols
     // together on any architecture change.
 
-    // MARK: - External / deep-link language switch
+    // MARK: - External language switch (not the registered link)
 
-    /// External / Siri / deep-link / shortcut driven language switch entry point.
+    /// External language switch. The registered `lutheranradio://` link does not call this.
+    /// Siri play-in-language uses ``PlayRadioIntent``, not this method.
     ///
     /// Performs engine prep via `DirectStreamingPlayer.switchToStream`, plays the
     /// special tuning sound + needle animation (unlike pure widget reconciliation),
@@ -149,8 +150,8 @@ extension RadioPlayerCoordinator {
     /// - Parameter languageCode: Target ISO code (must match one of the 5 streams).
     ///
     /// - SeeAlso: `completeStreamSwitch`, `switchToStreamFromWidget(to:index:actionId:)`,
-    ///   `announceSwitchedToLanguage(_:)`, SceneDelegate (URL handling),
-    ///   RadioPlaybackIntents (related Siri flow).
+    ///   `announceSwitchedToLanguage(_:)`, ``PlayRadioIntent``,
+    ///   ``IncomingLutheranRadioLinkClassification``
     func handleSwitchToLanguage(_ languageCode: String) {
         Task { @MainActor in
             #if DEBUG

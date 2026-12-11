@@ -6,7 +6,7 @@
 //  utterances from the dedicated `AppShortcuts` table only — Localizable titles
 //  do not register "Toista Lutheran Radio" / "Spiele Lutheran Radio".
 //
-//  Invariant: every play / pause / language phrase in `LutheranRadioShortcuts`
+//  Invariant: every play / pause / toggle / language phrase in `LutheranRadioShortcuts`
 //  is extracted as `Play ${applicationName}` (etc.) and `AppShortcuts.xcstrings`
 //  ships a translated value for every UI language this gate lists (66 language
 //  codes, including Catalan). Sleep-timer phrases are native in en, de, fi, sv, and et
@@ -45,6 +45,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         "Play ${applicationName} in ${language}",
         "Pause ${applicationName}",
         "Stop ${applicationName}",
+        "Toggle ${applicationName}",
         "Switch ${applicationName} to ${language}",
     ]
 
@@ -128,7 +129,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         XCTAssertEqual(
             Set(strings.keys),
             Set(requiredPhraseKeys + sleepTimerPhraseKeys),
-            "AppShortcuts.xcstrings must stay the six playback phrases plus the two sleep-timer phrases"
+            "AppShortcuts.xcstrings must stay the seven playback phrases plus the two sleep-timer phrases"
         )
 
         for key in sleepTimerPhraseKeys {
@@ -186,6 +187,17 @@ final class AppShortcutsLocalizationTests: XCTestCase {
     }
 
     // MARK: - Compiled table (what Siri / Foundation actually loads)
+
+    /// Estonian toggle is a trained phrase, not the English sentence.
+    ///
+    /// Siri may not speak Estonian yet. The phrase is still registered, and
+    /// Shortcuts runs the intent either way.
+    func testCompiledEstonianTogglePhraseIsNative() {
+        XCTAssertEqual(
+            compiledPhrase("Toggle ${applicationName}", language: "et"),
+            "Lülita ${applicationName}"
+        )
+    }
 
     func testCompiledFinnishPlayPhraseIsNative() {
         XCTAssertEqual(
