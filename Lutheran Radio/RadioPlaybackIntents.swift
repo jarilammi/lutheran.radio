@@ -153,7 +153,9 @@ struct PlayRadioIntent: AppIntent {
 
     /// Shortcuts sentence. The language slot is how a person picks one of the five streams.
     ///
+    /// The editor localizes the catalog key `Play ${language}`. `${language}` is the stream name.
     /// A parameter left out of this summary does not appear in the Shortcuts editor.
+    /// - SeeAlso: ``RadioLanguageQuery``, ``LutheranRadioShortcuts``
     nonisolated static var parameterSummary: some ParameterSummary {
         Summary("Play \(\.$language)")
     }

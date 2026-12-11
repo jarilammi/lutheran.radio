@@ -18,6 +18,10 @@
 //  language the switch phrase must not begin with the toggle phrase, and no
 //  two phrases in that language may be the same string.
 //
+//  The Shortcuts editor summary `Play ${language}` is a Localizable catalog key,
+//  not an App Shortcut phrase. `${language}` is the stream name. Every catalog
+//  language has that summary marked translated, with the placeholder once.
+//
 //  - SeeAlso: `LutheranRadioShortcuts`, `AppShortcuts.xcstrings`,
 //    `RadioPlaybackIntents.swift` (file header AGENT NOTE), README.md
 //    Localizations, CODING_AGENT.md (Localization — AppShortcuts table is the
@@ -1019,7 +1023,54 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         }
     }
 
+    /// The Shortcuts summary `Play ${language}` is translated for every UI language
+    /// already in the catalog. `${language}` is the stream name and occurs once.
+    ///
+    /// This reads `Localizable.xcstrings`. It does not compile a phrase, start
+    /// audio, or open a window. Siri training stays in `AppShortcuts.xcstrings`.
+    func testPlayLanguageSummaryIsTranslatedForEveryCatalogLanguage() throws {
+        let catalog = try loadLocalizableCatalog()
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+        let title = try XCTUnwrap(strings["lutheran_radio_title"] as? [String: Any])
+        let titleLocalizations = try XCTUnwrap(title["localizations"] as? [String: Any])
+        let catalogLanguages = Set(titleLocalizations.keys)
+        XCTAssertEqual(catalogLanguages, Set(supportedLanguages))
+        XCTAssertEqual(catalogLanguages.count, 66)
+
+        let entry = try XCTUnwrap(strings["Play ${language}"] as? [String: Any])
+        XCTAssertEqual(entry["comment"] as? String, "${language} is the stream name.")
+        let localizations = try XCTUnwrap(entry["localizations"] as? [String: Any])
+        XCTAssertEqual(Set(localizations.keys), catalogLanguages)
+
+        for language in catalogLanguages {
+            let localization = try XCTUnwrap(
+                localizations[language] as? [String: Any],
+                language
+            )
+            let unit = try XCTUnwrap(localization["stringUnit"] as? [String: Any], language)
+            XCTAssertEqual(unit["state"] as? String, "translated", language)
+            let value = try XCTUnwrap(unit["value"] as? String, language)
+            var count = 0
+            var rest = value[...]
+            while let range = rest.range(of: "${language}") {
+                count += 1
+                rest = rest[range.upperBound...]
+            }
+            XCTAssertEqual(count, 1, "\(language): \(value)")
+        }
+    }
+
     // MARK: - Helpers
+
+    private func loadLocalizableCatalog() throws -> [String: Any] {
+        let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let catalogURL = testsDir
+            .deletingLastPathComponent()
+            .appendingPathComponent("Lutheran Radio/Localizable.xcstrings")
+        let data = try Data(contentsOf: catalogURL)
+        let object = try JSONSerialization.jsonObject(with: data)
+        return try XCTUnwrap(object as? [String: Any], "Localizable.xcstrings is not a dictionary")
+    }
 
     private func loadSourceCatalog() throws -> [String: Any] {
         let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
