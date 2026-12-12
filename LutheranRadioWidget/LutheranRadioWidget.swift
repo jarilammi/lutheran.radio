@@ -832,7 +832,9 @@ private func homeWidgetPlayPauseButton(
             .buttonStyle(.plain)
             .id("home-control-play")
             .accessibilityLabel(
-                String(localized: "Play", defaultValue: "Play", table: "Localizable")
+                // Same action key as the in-app play control. The catalog key "Play"
+                // is a different string in some languages.
+                String(localized: "accessibility_label_play", defaultValue: "Play", table: "Localizable")
             )
     }
 }

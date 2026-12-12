@@ -812,7 +812,7 @@ This table is the source of truth for the historical record of security models (
 | `goombungee`        | November 19, 2026  | (ongoing)          | 27.2.3                 |
 | `toowoomba`         | November 27, 2026  | (ongoing)          | 27.2.4                 |
 | `brisbane`          | December 9, 2026   | (ongoing)          | 27.3.0                 |
-| `woongoolba`        | (pending)          | (pending)          | 27.3.1                 |
+| `woongoolba`        | December 13, 2026  | (ongoing)          | 27.3.1                 |
 
 **Notes:**
 - **Valid From:** The App Store publication date for this name. Stays `(pending)` until that publication commit. A DNS listing is not this date.

@@ -4,7 +4,8 @@
 //
 //  Created by Jari Lammi on 24.7.2026.
 //
-//  Shared Live Activity layout chrome: metadata block, language row, equalizer bars.
+//  Shared Live Activity layout chrome: metadata block, language row, equalizer bars,
+//  and the play/pause action caption.
 //  Presentation-only — no security logic (see Core/). Does not import SharedPlayerManager
 //  or AppIntents; callers wrap chips in Button(intent:) at the extension boundary.
 //
@@ -432,4 +433,45 @@ public struct LiveActivityEqualizerBars: View {
 /// - Returns: `"pause.circle.fill"` or `"play.circle.fill"`.
 public func liveActivityLockScreenControlSystemImage(from systemImage: String) -> String {
     systemImage == "pause.fill" ? "pause.circle.fill" : "play.circle.fill"
+}
+
+/// Action name for the Live Activity play/pause control.
+///
+/// The status line already names the station (``status_playing`` / ``status_paused`` /
+/// Connecting). This caption names the tap, matching the in-app control:
+/// ``accessibility_label_pause`` while audio is audible, otherwise
+/// ``accessibility_label_play``.
+///
+/// ``status_paused`` is the station word. Using it under the pause glyph while
+/// audio is playing contradicts that status line. English happens to use "Pause"
+/// for both keys; other languages do not (Finnish station word "Tauko", action
+/// "Keskeytä").
+///
+/// - Parameter isActivelyPlaying: ``PlayerVisualState/isActivelyPlaying``. Drives
+///   the caption only. The glyph still comes from ``PlayerControlPresentation``.
+/// - Parameter locale: Lookup locale. Call sites omit it and use the person's
+///   current locale. Tests pin a catalog language.
+/// - Returns: Localized pause or play action.
+/// - SeeAlso: ``liveActivityLockScreenControlSystemImage(from:)``,
+///   ``PlayerVisualState/isActivelyPlaying``,
+///   ``PlayerVisualState/makeStatusPresentation()``,
+///   docs/Widget-Presentation-Dataflow.md.
+public func liveActivityPlaybackControlActionLabel(
+    isActivelyPlaying: Bool,
+    locale: Locale = .current
+) -> String {
+    if isActivelyPlaying {
+        return String(
+            localized: "accessibility_label_pause",
+            defaultValue: "Pause",
+            table: "Localizable",
+            locale: locale
+        )
+    }
+    return String(
+        localized: "accessibility_label_play",
+        defaultValue: "Play",
+        table: "Localizable",
+        locale: locale
+    )
 }

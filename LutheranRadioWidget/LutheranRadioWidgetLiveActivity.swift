@@ -296,9 +296,7 @@ struct LutheranRadioLiveActivityWidget: Widget {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(
-                        isPlaying
-                            ? String(localized: "status_paused", defaultValue: "Paused", table: "Localizable")
-                            : String(localized: "Play", defaultValue: "Play", table: "Localizable")
+                        liveActivityPlaybackControlActionLabel(isActivelyPlaying: isPlaying)
                     )
                 }
 
@@ -454,9 +452,10 @@ struct LutheranRadioLiveActivityWidget: Widget {
 /// - `metadataModel = widgetNowPlayingDisplayModel(...)` (language name from ContentState)
 /// - `controlPres = makeControlPresentation()` (circle variants chosen locally for weight)
 /// - `currentLanguage = context.state.currentLanguage` (language-chrome SSOT)
-/// - `isPlaying` (small derived Boolean): used only for the label copy decision next to
-///   the control button ("Paused" vs "Play"). This label decision is intentionally kept
-///   on the semantic flag per the documented division of concerns.
+/// - `isPlaying` (small derived Boolean): chooses the control caption via
+///   ``liveActivityPlaybackControlActionLabel(isActivelyPlaying:)`` (pause action
+///   while audible, play action otherwise). The status line already names the
+///   station. The caption must not reuse ``status_paused`` under the pause glyph.
 ///
 /// These narrow values (plus `currentLanguage` from ContentState) are the only data
 /// the layout below reads. Direct visualState reads inside the view body are eliminated
@@ -503,10 +502,10 @@ struct LockScreenLiveActivityView: View {
         // Derive via pure WidgetSurface helper from the narrow control presentation value.
         let lockScreenControlImage = liveActivityLockScreenControlSystemImage(from: controlPres.systemImage)
 
-        // Hoisted once for the semantic label copy ("Paused" vs "Play") that accompanies
-        // the control button. This is the documented exception where isActivelyPlaying
-        // drives copy rather than glyph choice (see file header and PlayerVisualState).
-        // Using a local eliminates a direct context.state.visualState read deep in the tree.
+        // Hoisted once for the action caption beside the control glyph.
+        // ``isActivelyPlaying`` chooses pause vs play wording. The glyph stays on
+        // ``controlPres``. The status line above already says whether the station
+        // is playing or paused, so this caption is the tap, not ``status_paused``.
         let isPlaying = context.state.visualState.isActivelyPlaying
 
         VStack(spacing: 6) {
@@ -572,10 +571,8 @@ struct LockScreenLiveActivityView: View {
                             .font(.title2)
                             .foregroundStyle(controlPres.tint)
 
-                        // Label copy decision kept on the semantic `isPlaying` flag (hoisted above).
-                        Text(isPlaying
-                             ? String(localized: "status_paused", defaultValue: "Paused", table: "Localizable")
-                             : String(localized: "Play", defaultValue: "Play", table: "Localizable"))
+                        // Action caption. Status text above already names the station.
+                        Text(liveActivityPlaybackControlActionLabel(isActivelyPlaying: isPlaying))
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

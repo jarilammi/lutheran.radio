@@ -12,10 +12,12 @@
 //    ``liveActivityDynamicIslandAlternativeStreamMaxCount``,
 //    ``LiveActivityMetadataLayout``, ``LiveActivityEqualizerStyle``,
 //    ``liveActivityLockScreenControlSystemImage(from:)``,
+//    ``liveActivityPlaybackControlActionLabel(isActivelyPlaying:locale:)``,
 //    docs/Widget-Presentation-Dataflow.md.
 //
 
 import CoreFoundation
+import Foundation
 import Testing
 import WidgetSurface
 
@@ -149,5 +151,46 @@ struct LiveActivityLockScreenControlImageTests {
         #expect(liveActivityLockScreenControlSystemImage(from: "pause.fill") == "pause.circle.fill")
         #expect(liveActivityLockScreenControlSystemImage(from: "play.fill") == "play.circle.fill")
         #expect(liveActivityLockScreenControlSystemImage(from: "other") == "play.circle.fill")
+    }
+
+    /// The control names the tap. The status line already names the station.
+    ///
+    /// **Invariant protected:** audible playback uses ``accessibility_label_pause``,
+    /// not ``status_paused``. Idle uses ``accessibility_label_play``, not the
+    /// separate catalog key `Play`. English uses "Pause" for both the station
+    /// word and the action, so the split is pinned in Finnish when that catalog
+    /// is loaded: action "Keskeytä", station word "Tauko".
+    ///
+    /// - SeeAlso: ``liveActivityPlaybackControlActionLabel(isActivelyPlaying:locale:)``,
+    ///   ``PlayerVisualState/makeStatusPresentation()``.
+    @Test func captionNamesTheTapRatherThanThePausedStation() {
+        let finnish = Locale(identifier: "fi")
+        let playing = liveActivityPlaybackControlActionLabel(isActivelyPlaying: true, locale: finnish)
+        let idle = liveActivityPlaybackControlActionLabel(isActivelyPlaying: false, locale: finnish)
+        let pauseAction = String(
+            localized: "accessibility_label_pause",
+            defaultValue: "Pause",
+            table: "Localizable",
+            locale: finnish
+        )
+        let playAction = String(
+            localized: "accessibility_label_play",
+            defaultValue: "Play",
+            table: "Localizable",
+            locale: finnish
+        )
+        #expect(playing == pauseAction)
+        #expect(idle == playAction)
+
+        let pausedStation = String(
+            localized: "status_paused",
+            defaultValue: "Paused",
+            table: "Localizable",
+            locale: finnish
+        )
+        if pauseAction == "Keskeytä" {
+            #expect(playing != pausedStation)
+            #expect(pausedStation == "Tauko")
+        }
     }
 }
