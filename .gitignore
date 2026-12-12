@@ -107,9 +107,6 @@ DerivedData/
 # Interface builder temporary files
 *~.nib
 
-# Agent tooling alias — canonical source is CODING_AGENT.md
-/AGENTS.md
-
 # Unpublished local working notes
 docs/local/
 
