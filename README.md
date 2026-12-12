@@ -121,11 +121,11 @@ The widget gallery **section** name is the extension `CFBundleDisplayName` in [`
 
 All AI coding agents (Claude, Grok, Cursor, Aider, Windsurf, etc.) **must** follow [`CODING_AGENT.md`](CODING_AGENT.md) as their permanent system prompt / project instructions.
 
-`CODING_AGENT.md` is the authoritative source. `AGENTS.md` is a local non-authoritative convenience copy (for tooling or environments that expect a file named `AGENTS.md` at the repository root). Permanent changes to rules, security policy, or build requirements must be made in `CODING_AGENT.md`; the copy may be refreshed from it as needed.
+`CODING_AGENT.md` is the authoritative source. `AGENTS.md` is a symlink to that file, so tooling that looks for `AGENTS.md` loads the same text. Edit `CODING_AGENT.md`.
 
 This ensures every single change respects the same required security model, localization rules, and build gates.
 
-Grok users should also read [`GROK_TOOLS.md`](GROK_TOOLS.md). It documents the tools available to Grok and contains Lutheran Radio-specific examples and verification commands.
+Cursor sessions and the Grok CLI should also read [`GROK_TOOLS.md`](GROK_TOOLS.md). It maps the shell, read, and edit tools for each host and contains Lutheran Radio-specific verification commands. The live session schema wins when a name differs.
 
 **Reading order for security work (mandatory for agents):**
 
