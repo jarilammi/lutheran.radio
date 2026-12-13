@@ -19,7 +19,10 @@
 //  modulus shorter than 2048 bits verifies only when the RRSIG signer is `eu`.
 //  That zone's signing key is 1024 bits and signs the `lutheranradio.eu` DS.
 //  Every other signer, including the root, requires at least 2048 bits. A
-//  modulus shorter than 1024 bits fails for every signer.
+//  modulus shorter than 1024 bits fails for every signer. Leading zero octets
+//  in the RFC 3110 modulus do not count: the same octets are removed before
+//  the key is built, so padding a short modulus out to 256 bytes does not
+//  raise it to the 2048-bit floor.
 //
 //  A root trust anchor is suppressed after the signed root DNSKEY set shows
 //  that same key with the REVOKE bit set and that key signs the set. The
@@ -227,6 +230,7 @@ enum DNSSECCrypto {
     ///
     /// Algorithm 13 ignores `signer`. Algorithm 8 applies the modulus floors in the file header:
     /// 1024 bits only for the signer `eu`, and 2048 bits for every other signer.
+    /// Leading zero octets in the RFC 3110 modulus are ignored.
     ///
     /// - Parameters:
     ///   - algorithm: DNSSEC algorithm number. 8 and 13 are the accepted values.
@@ -284,6 +288,8 @@ enum DNSSECCrypto {
         ]
         // SAFETY: SecKeyCreateWithData borrows `der` for the call and returns a +1 key.
         // The modulus floor is 2048 bits, except the signer `eu`, which may use 1024 bits.
+        // ``derInteger(_:)`` drops leading zero octets when it encodes the INTEGER.
+        // ``rsaModulusIsAllowed(_:signer:)`` only counts them.
         guard let key = SecKeyCreateWithData(der as CFData, attributes as CFDictionary, nil) else {
             return false
         }
@@ -297,10 +303,37 @@ enum DNSSECCrypto {
         )
     }
 
-    /// RFC 3110 octet length. A 1024-bit modulus is 128 bytes. A 2048-bit modulus is 256 bytes.
+    /// Significant octet length of an unsigned RFC 3110 modulus.
+    ///
+    /// Leading `0x00` bytes do not add strength. ``derInteger(_:)`` removes them
+    /// before `SecKeyCreateWithData`, so a 1024-bit modulus padded out to 256
+    /// bytes is still 128 significant octets. Counting the padded length would
+    /// let that key pass the 2048-bit floor.
+    ///
+    /// - Parameter modulus: RFC 3110 modulus bytes, which may include leading zeros.
+    /// - Returns: Octet length after those zeros. Zero when every byte is zero.
+    /// - SeeAlso: ``rsaModulusIsAllowed(_:signer:)``, ``<doc:Security-Invariants>`` Invariant 2
+    private static func significantModulusOctets(_ modulus: Data) -> Int {
+        var index = 0
+        while index < modulus.count, modulus[index] == 0 {
+            index += 1
+        }
+        return modulus.count - index
+    }
+
+    /// RFC 3110 length after leading zeros. A 1024-bit modulus is 128 significant
+    /// bytes. A 2048-bit modulus is 256. Padding does not raise a shorter modulus
+    /// to either floor.
+    ///
+    /// - Parameters:
+    ///   - modulus: RFC 3110 modulus bytes.
+    ///   - signer: RRSIG signer. Only `eu` may use a modulus of 128 to 255 significant bytes.
+    /// - Returns: `true` when the significant length meets the floor for `signer`.
+    /// - SeeAlso: ``significantModulusOctets(_:)``, ``<doc:Security-Invariants>`` Invariant 2
     private static func rsaModulusIsAllowed(_ modulus: Data, signer: DNSName) -> Bool {
-        if modulus.count >= standardRSAModulusBytes { return true }
-        return modulus.count >= minimumRSAModulusBytes && signerAllowsShortRSA(signer)
+        let octets = significantModulusOctets(modulus)
+        if octets >= standardRSAModulusBytes { return true }
+        return octets >= minimumRSAModulusBytes && signerAllowsShortRSA(signer)
     }
 
     /// The short-key exception is the zone name `eu`, not a name under that zone.
@@ -334,13 +367,31 @@ enum DNSSECCrypto {
         return derTLV(tag: 0x30, content: body)
     }
 
+    /// DER INTEGER of an unsigned magnitude.
+    ///
+    /// Leading `0x00` octets are not part of the integer. A high bit still needs
+    /// a sign byte so the INTEGER stays positive. The encoded value is a new
+    /// buffer. `Data.removeFirst()` followed by `insert(_:at:)` traps in
+    /// `Data.InlineSlice.replaceSubrange` when the modulus has a leading zero,
+    /// which is the padded 2048-bit key.
+    ///
+    /// - Parameter bytes: Unsigned integer octets. An empty input encodes an empty INTEGER.
+    /// - Returns: A DER INTEGER TLV.
+    /// - SeeAlso: ``rsaModulusIsAllowed(_:signer:)``, ``<doc:Security-Invariants>`` Invariant 2
     private static func derInteger(_ bytes: Data) -> Data {
-        var magnitude = bytes
-        while magnitude.count > 1, magnitude.first == 0 {
-            magnitude.removeFirst()
+        var start = 0
+        while start + 1 < bytes.count, bytes[start] == 0 {
+            start += 1
         }
-        if let first = magnitude.first, first & 0x80 != 0 {
-            magnitude.insert(0, at: 0)
+        var magnitude = Data()
+        let bodyCount = bytes.count - start
+        let needsSignByte = bodyCount > 0 && (bytes[start] & 0x80) != 0
+        magnitude.reserveCapacity(bodyCount + (needsSignByte ? 1 : 0))
+        if needsSignByte {
+            magnitude.append(0)
+        }
+        if bodyCount > 0 {
+            magnitude.append(bytes.subdata(in: start..<bytes.count))
         }
         return derTLV(tag: 0x02, content: magnitude)
     }

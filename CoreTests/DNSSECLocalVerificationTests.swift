@@ -1279,6 +1279,8 @@ struct DNSSECLocalVerificationTests {
     /// A 1024-bit RSA modulus verifies only when the RRSIG signer is `eu`.
     /// That zone-signing key signs the `lutheranradio.eu` DS. The root and any
     /// other name require 2048 bits. A modulus under 1024 bits fails for every signer.
+    /// Leading zero octets do not raise a short modulus to either floor: the
+    /// signature is still the short key's, and those octets are removed before the key is built.
     ///
     /// - SeeAlso: ``DNSSECCrypto/verify(algorithm:publicKey:signature:message:signer:)``,
     ///   ``<doc:Security-Invariants>`` Invariant 2
@@ -1320,6 +1322,63 @@ struct DNSSECLocalVerificationTests {
         #expect(DNSSECCrypto.verify(
             algorithm: 8, publicKey: wide.publicKey, signature: wideSignature, message: message, signer: eu
         ))
+        // One leading zero on a real 2048-bit modulus is still that key.
+        let widePadded = try publicKeyByPrefixingModulusWithZeros(wide.publicKey, extraZeros: 1)
+        #expect(DNSSECCrypto.verify(
+            algorithm: 8, publicKey: widePadded, signature: wideSignature, message: message, signer: root
+        ))
+        // 128 extra zero octets make the 1024-bit modulus 256 bytes on the wire.
+        // The significant length stays 128, so only `eu` may verify it.
+        let narrowPadded = try publicKeyByPrefixingModulusWithZeros(narrow.publicKey, extraZeros: 128)
+        #expect(DNSSECCrypto.verify(
+            algorithm: 8, publicKey: narrowPadded, signature: narrowSignature, message: message, signer: eu
+        ))
+        #expect(DNSSECCrypto.verify(
+            algorithm: 8, publicKey: narrowPadded, signature: narrowSignature, message: message, signer: root
+        ) == false)
+        #expect(DNSSECCrypto.verify(
+            algorithm: 8, publicKey: narrowPadded, signature: narrowSignature, message: message, signer: child
+        ) == false)
+        // A 512-bit modulus padded out past 256 bytes is still under 1024 bits.
+        let tiny = try DNSSECFixtureBuilder.rsaSigningKey(bits: 512)
+        let tinySignature = try tiny.signature(for: message)
+        let tinyPadded = try publicKeyByPrefixingModulusWithZeros(tiny.publicKey, extraZeros: 256)
+        #expect(DNSSECCrypto.verify(
+            algorithm: 8, publicKey: tinyPadded, signature: tinySignature, message: message, signer: eu
+        ) == false)
+        #expect(DNSSECCrypto.verify(
+            algorithm: 8, publicKey: tinyPadded, signature: tinySignature, message: message, signer: root
+        ) == false)
+    }
+
+    /// Inserts `extraZeros` zero octets at the start of the RFC 3110 modulus.
+    ///
+    /// The exponent prefix is unchanged. ``DNSSECCrypto/verify`` strips the same
+    /// zeros before it builds the key, so the signature stays the unpadded key's.
+    ///
+    /// - Parameters:
+    ///   - publicKey: RFC 3110 public key from ``DNSSECFixtureBuilder/rsaSigningKey(bits:)``.
+    ///   - extraZeros: How many `0x00` octets to put in front of the modulus.
+    /// - Returns: The same key with a longer modulus field.
+    /// - SeeAlso: ``DNSSECCrypto/verify(algorithm:publicKey:signature:message:signer:)``
+    private func publicKeyByPrefixingModulusWithZeros(_ publicKey: Data, extraZeros: Int) throws -> Data {
+        let first = try #require(publicKey.first)
+        let exponentLength: Int
+        let exponentStart: Int
+        if first == 0 {
+            try #require(publicKey.count >= 3)
+            exponentLength = (Int(publicKey[1]) << 8) | Int(publicKey[2])
+            exponentStart = 3
+        } else {
+            exponentLength = Int(first)
+            exponentStart = 1
+        }
+        let modulusStart = exponentStart + exponentLength
+        try #require(exponentLength > 0 && modulusStart < publicKey.count)
+        var padded = Data(publicKey.prefix(modulusStart))
+        padded.append(Data(repeating: 0, count: extraZeros))
+        padded.append(publicKey.suffix(from: modulusStart))
+        return padded
     }
 
     /// Order is KSK-2017 (20326), then KSK-2024 (38696). The timestamps are
