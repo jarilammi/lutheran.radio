@@ -31,7 +31,15 @@
 //  object. Expiry calls the completion with false. A result that arrives later
 //  does not accept that handshake.
 //
-//  - SeeAlso: ``DNSSECLocalVerification``, ``<doc:Security-Invariants>`` Invariant 2
+//  Chunk size and Content-Length are parsed before any body byte is kept.
+//  A sign, an empty length, a repeated Content-Length that disagrees, or a
+//  chunk larger than ``VerifiedAddressHTTPSProtocol/maxChunkSize`` is
+//  `URLError.cannotParseResponse`. The reader does not trap, does not treat
+//  that reply as finished, and does not read until the connection closes.
+//  Zero and a final `0` chunk still finish.
+//
+//  - SeeAlso: ``DNSSECLocalVerification``, ``VerifiedAddressHTTPSProtocol/parseChunkSize(_:)``,
+//    ``VerifiedAddressHTTPSProtocol/parseContentLength(_:)``, ``<doc:Security-Invariants>`` Invariant 2
 //
 
 import Foundation
@@ -586,7 +594,8 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
     }
 
     private func receive(on connection: NWConnection, generation: Int) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { [weak self] data, _, isComplete, error in
+        // maximumReceiveLength is also the slack in the chunk-buffer ceiling.
+        connection.receive(minimumIncompleteLength: 1, maximumLength: Self.maximumReceiveLength) { [weak self] data, _, isComplete, error in
             guard let self, generation == self.generation, !self.stopped, !self.clientFinished else { return }
             if let data, !data.isEmpty {
                 self.consume(data)
@@ -644,10 +653,14 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
             return false
         }
         var fields: [String: String] = [:]
+        var contentLengths: [String] = []
         for line in lines.dropFirst() {
             guard let colon = line.firstIndex(of: ":") else { continue }
             let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            if name == "content-length" {
+                contentLengths.append(value)
+            }
             fields[name] = value
         }
         if [301, 302, 303, 307, 308].contains(status) {
@@ -669,7 +682,15 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
         if fields["transfer-encoding"]?.lowercased().contains("chunked") == true {
             bodyMode = .chunked
             readingChunkSize = true
-        } else if let lengthText = fields["content-length"], let length = Int(lengthText) {
+        } else if !contentLengths.isEmpty {
+            let parsed = contentLengths.compactMap { Self.parseContentLength($0) }
+            // A repeat that disagrees, or any value the parser refuses, is not a body.
+            guard parsed.count == contentLengths.count,
+                  let length = parsed.first,
+                  parsed.allSatisfy({ $0 == length }) else {
+                fail(URLError(.cannotParseResponse))
+                return false
+            }
             bodyMode = .contentLength
             bodyRemaining = length
             if length == 0 { succeed() }
@@ -705,9 +726,7 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
             fail(URLError(.badURL))
             return
         }
-        if status == 303 {
-            // 303 switches to GET. The stored URLRequest is immutable from here; Icecast retries are GET.
-        }
+        // The retry only issues GET or HEAD, so a 303 needs no method change.
         currentURL = target
         connection?.cancel()
         connect(addresses: binding.addresses, index: 0, host: binding.host)
@@ -736,26 +755,115 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
         }
     }
 
+    /// Largest chunk body this reader will buffer (1 MiB).
+    ///
+    /// `Int(_:radix:)` accepts a minus sign, a plus sign, and values up to
+    /// `Int.max`. A negative size traps when the reader drops that many bytes
+    /// plus the trailing CRLF. A size near `Int.max` overflows that add.
+    /// A huge positive size would keep the buffer growing. Values above this
+    /// cap are refused first, so `remaining + 2` stays inside `Int` without
+    /// wrapping arithmetic.
+    ///
+    /// Security Invariant: a malformed length is ``URLError.Code.cannotParseResponse``.
+    /// It is never a finished body and never a read until the socket closes.
+    /// Only a peer that already passed the streaming SPKI and leaf pins reaches
+    /// this parser.
+    ///
+    /// - SeeAlso: ``parseChunkSize(_:)``, ``<doc:Security-Invariants>``
+    static let maxChunkSize = 1 << 20
+
+    /// One `NWConnection.receive` delivery. The chunk buffer may sit this far
+    /// past ``maxChunkSize`` plus the CRLF while the rest of that read arrives.
+    private static let maximumReceiveLength = 16 * 1024
+
+    /// ``maxChunkSize`` bytes, the CRLF after them, and one receive while waiting.
+    private static let chunkBufferCeiling = maxChunkSize + 2 + maximumReceiveLength
+
+    /// Chunk size from one HTTP/1.1 chunk-size line.
+    ///
+    /// Drops a chunk extension after `;` and trims spaces and tabs. Accepts
+    /// one to eight hex digits and no sign. The value has to be at most
+    /// ``maxChunkSize``. Anything else is nil, and the reader fails the response
+    /// instead of reading until the socket closes.
+    ///
+    /// Pure and `Sendable`: no stored state.
+    ///
+    /// Security Invariant: nil becomes ``URLError.Code.cannotParseResponse``.
+    /// The reader does not fall through to reading until the connection closes,
+    /// and it does not report the load finished.
+    ///
+    /// - Parameter line: The chunk-size line without its CRLF. An extension after `;` is ignored.
+    /// - Returns: The byte count, including zero for the last chunk, or nil.
+    /// - SeeAlso: ``maxChunkSize``, ``parseContentLength(_:)``, ``<doc:Security-Invariants>``
+    static func parseChunkSize(_ line: String) -> Int? {
+        let head = line.split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false).first
+        let trimmed = head.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \t")) } ?? ""
+        guard (1...8).contains(trimmed.count) else { return nil }
+        for character in trimmed {
+            guard let ascii = character.asciiValue else { return nil }
+            let isDigit = ascii >= UInt8(ascii: "0") && ascii <= UInt8(ascii: "9")
+            let isLower = ascii >= UInt8(ascii: "a") && ascii <= UInt8(ascii: "f")
+            let isUpper = ascii >= UInt8(ascii: "A") && ascii <= UInt8(ascii: "F")
+            guard isDigit || isLower || isUpper else { return nil }
+        }
+        guard let value = Int(trimmed, radix: 16), value <= maxChunkSize else { return nil }
+        return value
+    }
+
+    /// Content-Length from one header field value.
+    ///
+    /// Decimal digits only, no sign, and the value has to fit in `Int`.
+    /// Zero is a real empty body. When the header repeats, the caller accepts
+    /// the value only if every copy parses to the same length.
+    ///
+    /// Pure and `Sendable`: no stored state.
+    ///
+    /// Security Invariant: nil, or copies that disagree, becomes
+    /// ``URLError.Code.cannotParseResponse``. The reader does not treat that
+    /// response as finished and does not read until the socket closes.
+    ///
+    /// - Parameter value: One field value, already split from the header name.
+    /// - Returns: The byte count, or nil when the text is not an accepted length.
+    /// - SeeAlso: ``parseChunkSize(_:)``, ``<doc:Security-Invariants>``
+    static func parseContentLength(_ value: String) -> Int? {
+        guard !value.isEmpty else { return nil }
+        for character in value {
+            guard let ascii = character.asciiValue,
+                  ascii >= UInt8(ascii: "0"), ascii <= UInt8(ascii: "9") else {
+                return nil
+            }
+        }
+        return Int(value, radix: 10)
+    }
+
     private func consumeChunked(_ data: Data) {
+        // Refuse before `append` so a size line with no CRLF cannot grow without a bound.
+        // The first comparison skips the subtraction once the buffer is already at the ceiling.
+        if chunkBuffer.count >= Self.chunkBufferCeiling || data.count > Self.chunkBufferCeiling - chunkBuffer.count {
+            fail(URLError(.cannotParseResponse))
+            return
+        }
         chunkBuffer.append(data)
         while !clientFinished {
             if readingChunkSize {
                 guard let crlf = chunkBuffer.range(of: Data("\r\n".utf8)) else { return }
                 let line = chunkBuffer.subdata(in: 0..<crlf.lowerBound)
                 chunkBuffer.removeSubrange(0..<crlf.upperBound)
-                let sizeText = String(data: line, encoding: .utf8)?.split(separator: ";").first.map(String.init) ?? ""
-                guard let size = Int(sizeText.trimmingCharacters(in: .whitespaces), radix: 16) else {
+                let sizeText = String(data: line, encoding: .utf8) ?? ""
+                guard let size = Self.parseChunkSize(sizeText) else {
                     fail(URLError(.cannotParseResponse))
                     return
                 }
                 chunkRemaining = size
                 readingChunkSize = false
             } else if let remaining = chunkRemaining {
-                guard chunkBuffer.count >= remaining + 2 else { return }
+                // `remaining` is at most `maxChunkSize`, so adding the CRLF stays in `Int`.
+                let framed = remaining + 2
+                guard chunkBuffer.count >= framed else { return }
                 if remaining > 0 {
                     client?.urlProtocol(self, didLoad: chunkBuffer.prefix(remaining))
                 }
-                chunkBuffer.removeSubrange(0..<(remaining + 2))
+                chunkBuffer.removeSubrange(0..<framed)
                 chunkRemaining = nil
                 readingChunkSize = true
                 if remaining == 0 {
@@ -763,6 +871,25 @@ final class VerifiedAddressHTTPSProtocol: URLProtocol, @unchecked Sendable {
                     return
                 }
             }
+        }
+    }
+
+    /// Feeds one HTTP/1.1 response through header and body parsing.
+    ///
+    /// Does not open a connection. `currentURL` comes from the request so a
+    /// length failure is the parser's. Production uses the same ``consume(_:)``
+    /// path for bytes `NWConnection` has already delivered. Call from off the
+    /// reader queue: this method waits on that queue, and the client callbacks
+    /// run there.
+    ///
+    /// - Parameter bytes: A complete or partial response, including the header block on the first call.
+    /// - SeeAlso: ``parseChunkSize(_:)``, ``parseContentLength(_:)``, ``<doc:Security-Invariants>``
+    func test_consumeResponse(_ bytes: Data) {
+        queue.sync {
+            if currentURL == nil {
+                currentURL = request.url
+            }
+            consume(bytes)
         }
     }
 
