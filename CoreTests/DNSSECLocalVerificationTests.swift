@@ -18,6 +18,8 @@
 //  Two zone keys that share a key tag are both tried. A signature from a key
 //  that is not in that list still fails. A colliding tag does not let another
 //  anchor retire a root digest.
+//  A one-label wildcard RRSIG verifies the expanded name. The same signature
+//  does not verify a name two labels deeper. `*.example` is not `a.b.example`.
 //  Resolver-walk fixtures use two local fetchers. They do not open DoH.
 //
 //  - SeeAlso: ``DNSSECWalk``, ``DNSSECResolverWalk``, ``RetiredRootAnchorStore``, ``<doc:Security-Invariants>`` Invariant 1
@@ -257,6 +259,48 @@ enum DNSSECFixtureBuilder {
             )
         }
         return responses
+    }
+
+    /// One signature over `*.example` (Labels 1). `www.example` is the expanded
+    /// name. `a.b.example` carries that same RRSIG and must not verify.
+    static func wildcardLabelGap() throws -> (expanded: Built, expandedName: DNSName, deeper: Built, deeperName: DNSName) {
+        let root = try zoneKey(name: .root)
+        let apex = try zoneKey(name: try name("example"))
+        let expandedName = try name("www.example")
+        let deeperName = try name("a.b.example")
+        let txt = txtRdata("kailuakona")
+        let rrsig = try rrsigRdata(
+            owner: expandedName,
+            type: DNSType.txt,
+            rdatas: [txt],
+            spec: RRSIGSpec(signer: apex, keyTag: apex.tag),
+            labels: 1
+        )
+        func chain(owner: DNSName) throws -> Built {
+            var responses: [String: Data] = [:]
+            responses[key(root.name, DNSType.dnskey)] = try signedMessage(
+                owner: root.name, type: DNSType.dnskey, rdata: root.dnskey, signer: root, corrupt: false
+            )
+            responses[key(apex.name, DNSType.ds)] = try signedMessage(
+                owner: apex.name, type: DNSType.ds, rdata: dsRecord(child: apex), signer: root, corrupt: false
+            )
+            responses[key(apex.name, DNSType.dnskey)] = try signedMessage(
+                owner: apex.name, type: DNSType.dnskey, rdata: apex.dnskey, signer: apex, corrupt: false
+            )
+            let question = DNSQuestion(name: owner, type: DNSType.txt, klass: DNSType.internet)
+            let record = DNSRR(name: owner, type: DNSType.txt, klass: DNSType.internet, ttl: ttl, rdata: txt)
+            let signatureRR = DNSRR(name: owner, type: DNSType.rrsig, klass: DNSType.internet, ttl: ttl, rdata: rrsig)
+            responses[key(owner, DNSType.txt)] = DNSMessage.response(
+                id: 0, rcode: 0, question: question, answers: [record, signatureRR]
+            )
+            return Built(anchors: [anchor(for: root)], fetcher: MappedDNSFetcher(responses: responses))
+        }
+        return (
+            try chain(owner: expandedName),
+            expandedName,
+            try chain(owner: deeperName),
+            deeperName
+        )
     }
 
     private struct RSAZoneKey {
@@ -857,7 +901,8 @@ enum DNSSECFixtureBuilder {
         corrupt: Bool,
         keyTag: UInt16? = nil,
         inception: UInt32 = DNSSECFixtureBuilder.inception,
-        expiration: UInt32 = DNSSECFixtureBuilder.expiration
+        expiration: UInt32 = DNSSECFixtureBuilder.expiration,
+        labels: UInt8? = nil
     ) throws -> Data {
         let spec = RRSIGSpec(
             signer: signer,
@@ -866,7 +911,7 @@ enum DNSSECFixtureBuilder {
             inception: inception,
             expiration: expiration
         )
-        let rrsig = try rrsigRdata(owner: owner, type: type, rdatas: [rdata], spec: spec)
+        let rrsig = try rrsigRdata(owner: owner, type: type, rdatas: [rdata], spec: spec, labels: labels)
         let question = DNSQuestion(name: owner, type: type, klass: DNSType.internet)
         let record = DNSRR(name: owner, type: type, klass: DNSType.internet, ttl: ttl, rdata: rdata)
         let signatureRR = DNSRR(name: owner, type: DNSType.rrsig, klass: DNSType.internet, ttl: ttl, rdata: rrsig)
@@ -889,13 +934,19 @@ enum DNSSECFixtureBuilder {
 
     /// Signs `rdatas` with one key. The RRSIG key tag is `spec.keyTag`, which for a
     /// revoked DNSKEY is ``DNSSECCrypto/keyTag(_:)`` of the revoked rdata.
-    private static func rrsigRdata(owner: DNSName, type: UInt16, rdatas: [Data], spec: RRSIGSpec) throws -> Data {
-        let labels = UInt8(owner.labelCount)
+    private static func rrsigRdata(
+        owner: DNSName,
+        type: UInt16,
+        rdatas: [Data],
+        spec: RRSIGSpec,
+        labels: UInt8? = nil
+    ) throws -> Data {
+        let labelCount = labels ?? UInt8(owner.labelCount)
         guard let material = DNSSECCrypto.signedMaterial(
             owner: owner,
             type: type,
             algorithm: 13,
-            labels: labels,
+            labels: labelCount,
             originalTTL: ttl,
             expiration: spec.expiration,
             inception: spec.inception,
@@ -912,7 +963,7 @@ enum DNSSECFixtureBuilder {
         var rrsig = Data()
         rrsig.appendU16(type)
         rrsig.append(13)
-        rrsig.append(labels)
+        rrsig.append(labelCount)
         rrsig.appendU32(ttl)
         rrsig.appendU32(spec.expiration)
         rrsig.appendU32(spec.inception)
@@ -1151,6 +1202,105 @@ struct DNSSECLocalVerificationTests {
         let walk = DNSSECWalk(fetcher: built.fetcher, anchors: built.anchors, now: DNSSECFixtureBuilder.now, retiredAnchors: RetiredRootAnchorStore.memory())
         let name = try #require(DNSName(presentation: "securitymodels.siikkari.net"))
         #expect(await walk.txtModels(name: name) == .failed)
+    }
+
+    /// ``DNSSECCrypto/signedMaterial`` accepts an exact name and a one-label
+    /// wildcard. `*.example` is in zone `example` and is not in zone `www.example`.
+    /// Labels wider than the owner, or a gap of two, produce no bytes.
+    ///
+    /// - SeeAlso: ``DNSSECCrypto/signedMaterial(owner:type:algorithm:labels:originalTTL:expiration:inception:keyTag:signer:rdatas:)``,
+    ///   ``<doc:Security-Invariants>`` Invariant 2
+    @Test("A wildcard signature covers one label, and only inside the signer zone")
+    func wildcardSignedMaterialRejectsAWiderGap() throws {
+        let zone = try #require(DNSName(presentation: "example"))
+        let expanded = try #require(DNSName(presentation: "www.example"))
+        let deeper = try #require(DNSName(presentation: "a.b.example"))
+        let rdata = Data("kailuakona".utf8)
+        let oneLabel = DNSSECCrypto.signedMaterial(
+            owner: expanded,
+            type: DNSType.txt,
+            algorithm: 13,
+            labels: 1,
+            originalTTL: DNSSECFixtureBuilder.ttl,
+            expiration: DNSSECFixtureBuilder.expiration,
+            inception: DNSSECFixtureBuilder.inception,
+            keyTag: 1,
+            signer: zone,
+            rdatas: [rdata]
+        )
+        let wildcard = try #require(DNSName(presentation: "*.example"))
+        #expect(oneLabel?.range(of: wildcard.canonicalWire) != nil)
+        #expect(DNSSECCrypto.signedMaterial(
+            owner: expanded,
+            type: DNSType.txt,
+            algorithm: 13,
+            labels: 1,
+            originalTTL: DNSSECFixtureBuilder.ttl,
+            expiration: DNSSECFixtureBuilder.expiration,
+            inception: DNSSECFixtureBuilder.inception,
+            keyTag: 1,
+            signer: expanded,
+            rdatas: [rdata]
+        ) == nil)
+        #expect(DNSSECCrypto.signedMaterial(
+            owner: deeper,
+            type: DNSType.txt,
+            algorithm: 13,
+            labels: 1,
+            originalTTL: DNSSECFixtureBuilder.ttl,
+            expiration: DNSSECFixtureBuilder.expiration,
+            inception: DNSSECFixtureBuilder.inception,
+            keyTag: 1,
+            signer: zone,
+            rdatas: [rdata]
+        ) == nil)
+        #expect(DNSSECCrypto.signedMaterial(
+            owner: expanded,
+            type: DNSType.txt,
+            algorithm: 13,
+            labels: 3,
+            originalTTL: DNSSECFixtureBuilder.ttl,
+            expiration: DNSSECFixtureBuilder.expiration,
+            inception: DNSSECFixtureBuilder.inception,
+            keyTag: 1,
+            signer: zone,
+            rdatas: [rdata]
+        ) == nil)
+        #expect(DNSSECCrypto.signedMaterial(
+            owner: .root,
+            type: DNSType.dnskey,
+            algorithm: 13,
+            labels: 0,
+            originalTTL: DNSSECFixtureBuilder.ttl,
+            expiration: DNSSECFixtureBuilder.expiration,
+            inception: DNSSECFixtureBuilder.inception,
+            keyTag: 1,
+            signer: .root,
+            rdatas: [rdata]
+        ) != nil)
+    }
+
+    /// The same RRSIG is attached to `www.example` and to `a.b.example`.
+    /// The expanded name verifies. The deeper name does not. No NSEC proof is involved.
+    ///
+    /// - SeeAlso: ``DNSSECWalk/txtModels(name:)``, ``<doc:Security-Invariants>`` Invariant 2
+    @Test("A one-label wildcard verifies, and the same signature does not cover a deeper name")
+    func wildcardExpansionStopsAtOneLabel() async throws {
+        let gap = try DNSSECFixtureBuilder.wildcardLabelGap()
+        let expandedWalk = DNSSECWalk(
+            fetcher: gap.expanded.fetcher,
+            anchors: gap.expanded.anchors,
+            now: DNSSECFixtureBuilder.now,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
+        let deeperWalk = DNSSECWalk(
+            fetcher: gap.deeper.fetcher,
+            anchors: gap.deeper.anchors,
+            now: DNSSECFixtureBuilder.now,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
+        #expect(await expandedWalk.txtModels(name: gap.expandedName) == .verified(["kailuakona"]))
+        #expect(await deeperWalk.txtModels(name: gap.deeperName) == .failed)
     }
 
     @Test("A bad signature is not a verified set")

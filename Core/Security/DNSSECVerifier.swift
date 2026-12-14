@@ -24,6 +24,12 @@
 //  the key is built, so padding a short modulus out to 256 bytes does not
 //  raise it to the 2048-bit floor.
 //
+//  An RRSIG Labels value equals the owner label count, or is one less when
+//  the signed name is a single wildcard label. `*.example` covers `www.example`
+//  and does not cover `a.b.example`. A wider gap is rejected. The signed name
+//  must sit in the signer zone. This walker does not evaluate NSEC, so it does
+//  not treat that wider gap as a deeper match.
+//
 //  A root trust anchor is suppressed after the signed root DNSKEY set shows
 //  that same key with the REVOKE bit set and that key signs the set. The
 //  bytes in ``SecurityConfiguration/ianaRootTrustAnchors`` stay. There is no
@@ -176,6 +182,25 @@ enum DNSSECCrypto {
     }
 
     /// Canonical bytes an RRSIG signs (RFC 4034 §6). The signature itself is not included.
+    ///
+    /// `labels` is the RRSIG Labels field. It may equal ``DNSName/labelCount`` or
+    /// be one less, for a single wildcard label. A wider gap returns nil: this
+    /// walker does not evaluate NSEC, and `*.example` does not cover `a.b.example`.
+    /// The reconstructed name must be in `signer`'s zone.
+    ///
+    /// - Parameters:
+    ///   - owner: Owner name on the answer. Wildcard expansion may already have replaced `*`.
+    ///   - type: Covered RR type.
+    ///   - algorithm: DNSSEC algorithm number stored in the RRSIG prefix. Not checked here.
+    ///   - labels: RRSIG Labels field. Does not count a wildcard asterisk.
+    ///   - originalTTL: Original TTL from the RRSIG.
+    ///   - expiration: RRSIG expiration, unix seconds.
+    ///   - inception: RRSIG inception, unix seconds. Must be less than or equal to `expiration`.
+    ///   - keyTag: RRSIG key tag.
+    ///   - signer: RRSIG signer name. The signed owner must be in this zone.
+    ///   - rdatas: Covered RDATA, one element per RR. Each must fit in a 16-bit length.
+    /// - Returns: Canonical signed bytes, or nil when the time order, label gap, zone, or RDATA length is unacceptable.
+    /// - SeeAlso: ``verify(algorithm:publicKey:signature:message:signer:)``, ``<doc:Security-Invariants>`` Invariant 2
     static func signedMaterial(
         owner: DNSName,
         type: UInt16,
@@ -189,7 +214,10 @@ enum DNSSECCrypto {
         rdatas: [Data]
     ) -> Data? {
         guard inception <= expiration else { return nil }
-        guard let signedOwner = signedOwnerName(owner: owner, labels: labels) else { return nil }
+        guard let signedOwner = signedOwnerName(owner: owner, labels: labels),
+              signedOwner.isInZone(signer) else {
+            return nil
+        }
         var prefix = Data()
         prefix.appendU16(type)
         prefix.append(algorithm)
@@ -257,11 +285,32 @@ enum DNSSECCrypto {
         }
     }
 
+    /// Owner name an RRSIG actually covers (RFC 4034 §3.1.3, RFC 4035 §5.3.2).
+    ///
+    /// The Labels field does not count a wildcard asterisk. An exact name has
+    /// `labels == owner.labelCount`. One wildcard label has a gap of one:
+    /// `*.example` and the expanded name `www.example` both carry Labels 1
+    /// under the zone `example`. A gap larger than one is not a single wildcard.
+    /// `*.example` does not synthesize `a.b.example`. This walker does not
+    /// evaluate NSEC, so that wider gap is rejected rather than authenticated.
+    ///
+    /// - Parameters:
+    ///   - owner: Name on the answer, already expanded when a wildcard matched.
+    ///   - labels: RRSIG Labels field.
+    /// - Returns: `owner` when the gap is zero, or `*` plus the rightmost `labels`
+    ///   labels when the gap is one. Nil when `labels` exceeds the owner or the gap is wider.
+    /// - SeeAlso: ``signedMaterial(owner:type:algorithm:labels:originalTTL:expiration:inception:keyTag:signer:rdatas:)``,
+    ///   ``<doc:Security-Invariants>`` Invariant 2
     private static func signedOwnerName(owner: DNSName, labels: UInt8) -> DNSName? {
         let count = owner.labelCount
-        if Int(labels) > count { return nil }
-        if Int(labels) == count { return owner }
-        let tail = Array(owner.labels.suffix(Int(labels)))
+        let signedLabels = Int(labels)
+        if signedLabels > count { return nil }
+        let replaced = count - signedLabels
+        if replaced == 0 { return owner }
+        // One wildcard label replaces exactly one label (RFC 4592). A root
+        // wildcard is the name `*` (Labels 0) and covers a single label only.
+        if replaced > 1 { return nil }
+        let tail = Array(owner.labels.suffix(signedLabels))
         return DNSName(labels: [Data("*".utf8)] + tail)
     }
 
