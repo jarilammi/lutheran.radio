@@ -4778,9 +4778,12 @@ class RadioLiveActivityManagerTests: XCTestCase {
     /// ICY-only update looks committed while the card still shows the prior title.
     /// One delayed same-candidate re-push uses in-flight confirmation / coalesced
     /// flush — not a metadata ensure rail and not a visual flip. A second immediate
-    /// push for the same language, visual, and title is suppressed. A different
-    /// visual or language still pushes. The first same-visual update, including on
-    /// a paused card, is still allowed.
+    /// push for the same language, visual, and title is suppressed. No title on
+    /// both sides is that same tuple, and a candidate with no title does not
+    /// replace a title already submitted or already in flight. A different non-nil
+    /// title still pushes. A different visual or language still pushes. The first
+    /// same-visual update, including on a paused card and including a first update
+    /// that has no title, is still allowed.
     func testMetadataOnlyContentPushFollowThroughIsUncommittedAndDoesNotConsumeLanguageEnsure() {
         let priorTitle = StreamProgramMetadata(programTitle: "Morning Prayer", speaker: "Reader")
         let newTitle = StreamProgramMetadata(programTitle: "Evening Hymn", speaker: "Choir")
@@ -5039,6 +5042,237 @@ class RadioLiveActivityManagerTests: XCTestCase {
                 inFlightMetadata: sameTitle
             ),
             "The delayed follow-through runs after in-flight is cleared, so this exemption does not block it"
+        )
+        XCTAssertTrue(
+            RadioLiveActivityManager.shouldCoalesceVisualDifferingContentPushWhileInFlight(
+                inFlightVisual: .playing,
+                candidateVisual: .playing,
+                ownedVisual: .playing,
+                candidateLanguage: "fi",
+                inFlightLanguage: "fi",
+                candidateMetadata: nil,
+                inFlightMetadata: nil
+            ),
+            "Two candidates with the same language and visual and no title must not both call Activity.update"
+        )
+        XCTAssertTrue(
+            RadioLiveActivityManager.shouldCoalesceVisualDifferingContentPushWhileInFlight(
+                inFlightVisual: .playing,
+                candidateVisual: .playing,
+                ownedVisual: .playing,
+                candidateLanguage: "fi",
+                inFlightLanguage: "fi",
+                candidateMetadata: nil,
+                inFlightMetadata: sameTitle
+            ),
+            "A candidate with no title must not replace an in-flight title"
+        )
+        XCTAssertFalse(
+            RadioLiveActivityManager.shouldCoalesceVisualDifferingContentPushWhileInFlight(
+                inFlightVisual: .playing,
+                candidateVisual: .playing,
+                ownedVisual: .playing,
+                candidateLanguage: "fi",
+                inFlightLanguage: "fi",
+                candidateMetadata: sameTitle,
+                inFlightMetadata: nil
+            ),
+            "A new title still updates when the in-flight candidate has no title"
+        )
+        XCTAssertFalse(
+            RadioLiveActivityManager.shouldCoalesceVisualDifferingContentPushWhileInFlight(
+                inFlightVisual: .playing,
+                candidateVisual: .playing,
+                ownedVisual: .playing,
+                candidateLanguage: "de",
+                inFlightLanguage: "fi",
+                candidateMetadata: nil,
+                inFlightMetadata: sameTitle
+            ),
+            "A language change still updates when the candidate has no title"
+        )
+
+        XCTAssertFalse(
+            manager._test_shouldSuppressDuplicateImmediateMetadataOnlyContentPush(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                submittedLanguage: nil,
+                submittedVisual: nil,
+                submittedMetadata: nil,
+                isDelayedMetadataFollowThrough: false
+            ),
+            "The first same-visual update with no title is still allowed"
+        )
+        XCTAssertTrue(
+            manager._test_shouldSuppressDuplicateImmediateMetadataOnlyContentPush(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                submittedLanguage: "de",
+                submittedVisual: .playing,
+                submittedMetadata: nil,
+                isDelayedMetadataFollowThrough: false
+            ),
+            "A second immediate update with no title must not run"
+        )
+        XCTAssertTrue(
+            manager._test_shouldSuppressDuplicateImmediateMetadataOnlyContentPush(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                submittedLanguage: "de",
+                submittedVisual: .playing,
+                submittedMetadata: title,
+                isDelayedMetadataFollowThrough: false
+            ),
+            "A candidate with no title must not replace a title already submitted"
+        )
+        XCTAssertFalse(
+            manager._test_shouldSuppressDuplicateImmediateMetadataOnlyContentPush(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                submittedLanguage: "de",
+                submittedVisual: .playing,
+                submittedMetadata: title,
+                isDelayedMetadataFollowThrough: true
+            ),
+            "The delayed follow-through still pushes when the candidate has no title"
+        )
+        XCTAssertFalse(
+            manager._test_shouldSuppressDuplicateImmediateMetadataOnlyContentPush(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: title,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                submittedLanguage: "de",
+                submittedVisual: .playing,
+                submittedMetadata: nil,
+                isDelayedMetadataFollowThrough: false
+            ),
+            "A new title still pushes after a no-title submission"
+        )
+        XCTAssertTrue(
+            RadioLiveActivityManager.shouldRecordImmediateMetadataOnlySubmission(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                ownedMetadata: title
+            ),
+            "A no-title metadata-only update is recorded so the next one is held"
+        )
+        XCTAssertTrue(
+            RadioLiveActivityManager.shouldRecordImmediateMetadataOnlySubmission(
+                candidateLanguage: "de",
+                candidateVisual: .playing,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                ownedMetadata: nil
+            ),
+            "A repeated no-title update is still a submission to remember"
+        )
+        XCTAssertFalse(
+            RadioLiveActivityManager.shouldRecordImmediateMetadataOnlySubmission(
+                candidateLanguage: "de",
+                candidateVisual: .userPaused,
+                candidateMetadata: nil,
+                ownedLanguage: "de",
+                ownedVisual: .playing,
+                ownedMetadata: nil
+            ),
+            "A visual change is not recorded as a metadata-only submission"
+        )
+    }
+
+    /// A held update with no title must not become the remembered flush over an
+    /// in-flight title, and a no-title duplicate must not replace a remembered pause.
+    ///
+    /// **Invariant protected:** ``coalescedContentPushCandidateToRemember(candidate:inFlight:pending:)``
+    /// keeps the in-flight title out of ``pendingCoalescedContentPushCandidate`` when
+    /// the held candidate has no metadata. A different visual still becomes the
+    /// remembered candidate. Does not call `Activity.update`. Does not claim
+    /// lock-screen paint.
+    ///
+    /// Why this pattern is required: ``updateCurrentActivity()`` snapshots program
+    /// metadata before its later awaits. The coalesce gate holds the stale no-title
+    /// candidate; storing that candidate would schedule a flush that clears the line.
+    ///
+    /// - SeeAlso: ``RadioLiveActivityManager/coalescedContentPushCandidateToRemember(candidate:inFlight:pending:)``,
+    ///   ``RadioLiveActivityManager/shouldCoalesceVisualDifferingContentPushWhileInFlight(inFlightVisual:candidateVisual:ownedVisual:languageOnlyPreservingOwnedVisual:candidateLanguage:inFlightLanguage:candidateMetadata:inFlightMetadata:)``.
+    func testNoTitleCandidateDoesNotReplaceInFlightTitleInCoalescedMemory() {
+        let title = StreamProgramMetadata(programTitle: "Evening Hymn", speaker: "Choir")
+        let titledPlaying = makeContentState(
+            visualState: .playing,
+            metadata: title,
+            currentLanguage: "fi"
+        )
+        let untitledPlaying = makeContentState(
+            visualState: .playing,
+            metadata: nil,
+            currentLanguage: "fi"
+        )
+        let paused = makeContentState(
+            visualState: .userPaused,
+            metadata: title,
+            currentLanguage: "fi"
+        )
+
+        XCTAssertNil(
+            RadioLiveActivityManager.coalescedContentPushCandidateToRemember(
+                candidate: untitledPlaying,
+                inFlight: titledPlaying,
+                pending: nil
+            ),
+            "A no-title hold must not be stored over an in-flight title"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.coalescedContentPushCandidateToRemember(
+                candidate: untitledPlaying,
+                inFlight: titledPlaying,
+                pending: paused
+            )?.visualState,
+            .userPaused,
+            "A no-title hold must keep a remembered pause"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.coalescedContentPushCandidateToRemember(
+                candidate: untitledPlaying,
+                inFlight: untitledPlaying,
+                pending: paused
+            )?.visualState,
+            .userPaused,
+            "A no-title duplicate must not replace a remembered pause"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.coalescedContentPushCandidateToRemember(
+                candidate: paused,
+                inFlight: titledPlaying,
+                pending: untitledPlaying
+            )?.visualState,
+            .userPaused,
+            "A different visual is still the remembered candidate"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.coalescedContentPushCandidateToRemember(
+                candidate: titledPlaying,
+                inFlight: titledPlaying,
+                pending: nil
+            )?.streamMetadata,
+            title,
+            "A same-title hold is still remembered"
         )
     }
 

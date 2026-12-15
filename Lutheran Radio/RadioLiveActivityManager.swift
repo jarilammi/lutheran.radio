@@ -85,6 +85,9 @@ import WidgetSurface
 /// pair: remember it, do not call `Activity.update` again. Pause (``.userPaused``) is
 /// a different visual and is **not** held behind that unconfirmed playing apply.
 /// Language-only candidates (visual matches in-flight **and** owned visual) still update.
+/// A second candidate with the same language, the same visual, and the same program
+/// title does not, including when both sides have no title. A candidate with no title
+/// does not replace an in-flight title.
 /// When a delayed re-read or `contentUpdates` yield still shows ``.prePlay`` for that
 /// playing candidate, clear the in-flight playing candidate and do **not** flush another
 /// identical ``.playing`` update. That observation also closes the apply: dual-axis and
@@ -576,7 +579,8 @@ class RadioLiveActivityManager: ObservableObject {
     /// while those axes already equaled owned content.
     ///
     /// Further status callbacks for that same tuple must not call `Activity.update`
-    /// again. This is the title we submitted, not a claim that ActivityKit accepted it:
+    /// again. The metadata field is nil when that submission had no program title.
+    /// This is the tuple we submitted, not a claim that ActivityKit accepted it:
     /// ``suppressMemoryAfterActivityUpdate(candidate:acceptedSystemContent:)`` still stores
     /// system-held content, so ``lastPushedContent`` can keep the previous title.
     /// A visual or language change still pushes. Cleared with the follow-through latch
@@ -1625,7 +1629,10 @@ class RadioLiveActivityManager: ObservableObject {
     /// (latest wins). A later ``.playing`` candidate while in-flight is ``.playing`` and
     /// owned visual is still ``.prePlay`` is remembered and not pushed again. Pause
     /// (``.userPaused``) is not held behind that unconfirmed playing apply. Language-only
-    /// same-visual candidates still update. After a committed observation that still shows
+    /// same-visual candidates still update, except a repeat of the in-flight program
+    /// title. No title on both sides is that repeat. A candidate with no title does not
+    /// replace an in-flight title or become the remembered flush over that title.
+    /// After a committed observation that still shows
     /// ``.prePlay`` for that playing candidate, clear in-flight and do not flush another
     /// identical ``.playing`` update. The post-quiet long-horizon playing retry is the
     /// next `Activity.update` for that pair. Other coalesced candidates still flush once
@@ -1638,7 +1645,9 @@ class RadioLiveActivityManager: ObservableObject {
     /// schedules **one** delayed same-candidate re-push via in-flight confirmation /
     /// coalesced flush. After that first metadata-only `Activity.update` for a title,
     /// further status callbacks with the same language, visual, and title do not call
-    /// `Activity.update` again. The latch stores the submitted title, not acceptance.
+    /// `Activity.update` again. No title on both sides is that same tuple, and a
+    /// candidate with no title does not replace a title already submitted. The latch
+    /// stores the submitted tuple, including a no-title submission, not acceptance.
     /// Do not add a metadata ensure rail. Do not flip visual to force Apple apply.
     /// A visual or language change still pushes and may carry the current title.
     /// Pause/play still preserve metadata via ``replacingVisualState(_:)``.
@@ -1992,9 +2001,10 @@ class RadioLiveActivityManager: ObservableObject {
         }
 
         // Same language, visual, and title already submitted as a metadata-only update.
-        // Suppress memory still holds system content, so a later status callback would
-        // otherwise look new. The delayed follow-through passes the bypass flag.
-        // A visual or language change does not take this return.
+        // No title on both sides is that same tuple. A candidate with no title does not
+        // replace a title already submitted. Suppress memory still holds system content,
+        // so a later status callback would otherwise look new. The delayed follow-through
+        // passes the bypass flag. A visual or language change does not take this return.
         if Self.shouldSuppressDuplicateImmediateMetadataOnlyContentPush(
             candidateLanguage: candidate.currentLanguage,
             candidateVisual: candidate.visualState,
@@ -2056,7 +2066,13 @@ class RadioLiveActivityManager: ObservableObject {
             candidateMetadata: candidate.streamMetadata,
             inFlightMetadata: inFlightContentPushCandidate?.streamMetadata
         ) {
-            pendingCoalescedContentPushCandidate = candidate
+            // A missing title must not become the remembered flush over an in-flight
+            // title, and a no-title duplicate must not replace a different visual.
+            pendingCoalescedContentPushCandidate = Self.coalescedContentPushCandidateToRemember(
+                candidate: candidate,
+                inFlight: inFlightContentPushCandidate,
+                pending: pendingCoalescedContentPushCandidate
+            )
             #if DEBUG
             let coalesceSig = Self.stalledContentDiagnosticsSignature(
                 candidateLanguage: candidate.currentLanguage,
@@ -3043,12 +3059,16 @@ class RadioLiveActivityManager: ObservableObject {
     ///   - candidateLanguage: Language on the new candidate. Together with metadata, a
     ///     same-visual duplicate title coalesces. Omitted by callers that are not metadata.
     ///   - inFlightLanguage: Language on ``inFlightContentPushCandidate``.
-    ///   - candidateMetadata: Program metadata on the new candidate.
+    ///   - candidateMetadata: Program metadata on the new candidate. `nil` is a real
+    ///     value: both sides absent is the same content, and `nil` must not replace
+    ///     an in-flight title.
     ///   - inFlightMetadata: Program metadata on the in-flight candidate.
     /// - Returns: `true` when IPC must be skipped and the caller should remember the latest
-    ///   candidate. `false` for pause while an unconfirmed ``.playing`` apply still shows
-    ///   owned ``.prePlay``, for language-only same-visual updates, and whenever nothing
-    ///   is in flight.
+    ///   candidate, except a no-title candidate that would clear an in-flight title
+    ///   (``coalescedContentPushCandidateToRemember(candidate:inFlight:pending:)`` keeps
+    ///   the previous remembered candidate). `false` for pause while an unconfirmed
+    ///   ``.playing`` apply still shows owned ``.prePlay``, for a language change, for a
+    ///   different non-nil title, and whenever nothing is in flight.
     /// - SeeAlso: ``updateCurrentActivity()``,
     ///   ``shouldFlushCoalescedContentPushAfterObservation(coalesced:observed:)``,
     ///   ``flushCoalescedContentPushIfNeeded(observed:)``,
@@ -3067,17 +3087,22 @@ class RadioLiveActivityManager: ObservableObject {
         if languageOnlyPreservingOwnedVisual, candidateVisual == ownedVisual {
             return false
         }
-        // Same visual as in-flight and already on the owned surface: language-only
-        // still updates. A second immediate metadata candidate with the same language
-        // and the same title does not — that exemption was a second `Activity.update`
-        // for a title the first update already submitted. The delayed follow-through
-        // runs only after in-flight is cleared, so it does not take this branch.
+        // Same visual as in-flight and already on the owned surface: a language change
+        // still updates. A second immediate candidate with the same language and the
+        // same title does not. Both sides having no title is that same content.
+        // A candidate with no title also does not replace an in-flight title:
+        // ``updateCurrentActivity()`` snapshots metadata before its later awaits, so
+        // a call that observed no title yet can resume after a newer call submitted
+        // one. A different non-nil title still updates. The delayed follow-through runs
+        // only after in-flight is cleared, so it does not take this branch.
         if candidateVisual == inFlightVisual, ownedVisual == candidateVisual {
             if let candidateLanguage,
                let inFlightLanguage,
                candidateLanguage == inFlightLanguage,
-               let candidateMetadata,
-               candidateMetadata == inFlightMetadata {
+               Self.programMetadataCandidateRepeatsExisting(
+                   candidateMetadata: candidateMetadata,
+                   existingMetadata: inFlightMetadata
+               ) {
                 return true
             }
             return false
@@ -3089,6 +3114,75 @@ class RadioLiveActivityManager: ObservableObject {
             return false
         }
         return true
+    }
+
+    /// Whether this program metadata must not replace metadata already in flight or
+    /// already submitted for the same language and visual.
+    ///
+    /// Equal values include both `nil`: neither side has a program title, so the
+    /// content is the same. A `nil` candidate also repeats when the existing side
+    /// already has a title. ``updateCurrentActivity()`` snapshots
+    /// ``SharedPlayerManager/currentStreamMetadata`` before its later awaits, and a
+    /// call that observed no title yet can resume after a newer call submitted one.
+    /// Sending that `nil` candidate replaces ``inFlightContentPushCandidate`` and the
+    /// lock-screen line falls back to the live-stream title. A different non-nil
+    /// title returns `false`.
+    ///
+    /// - Parameters:
+    ///   - candidateMetadata: Program metadata on the newer candidate.
+    ///   - existingMetadata: Program metadata already in flight or already submitted.
+    /// - Returns: `true` when the candidate must not start another `Activity.update`
+    ///   for this metadata pair.
+    /// - SeeAlso: ``shouldCoalesceVisualDifferingContentPushWhileInFlight(inFlightVisual:candidateVisual:ownedVisual:languageOnlyPreservingOwnedVisual:candidateLanguage:inFlightLanguage:candidateMetadata:inFlightMetadata:)``,
+    ///   ``shouldSuppressDuplicateImmediateMetadataOnlyContentPush(candidateLanguage:candidateVisual:candidateMetadata:ownedLanguage:ownedVisual:submittedLanguage:submittedVisual:submittedMetadata:isDelayedMetadataFollowThrough:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    static func programMetadataCandidateRepeatsExisting(
+        candidateMetadata: StreamProgramMetadata?,
+        existingMetadata: StreamProgramMetadata?
+    ) -> Bool {
+        if candidateMetadata == existingMetadata {
+            return true
+        }
+        return candidateMetadata == nil && existingMetadata != nil
+    }
+
+    /// Candidate stored in ``pendingCoalescedContentPushCandidate`` when an update is held.
+    ///
+    /// Visual-differing holds store `candidate` (latest wins). A same-language,
+    /// same-visual hold with no program title does not replace an in-flight title,
+    /// and a no-title duplicate does not replace a remembered candidate whose visual
+    /// differs. The flush rebuilds from the actor, so storing the empty title would
+    /// schedule a clear of the line the in-flight update already submitted.
+    ///
+    /// - Parameters:
+    ///   - candidate: Content the coalesce gate just held.
+    ///   - inFlight: ``inFlightContentPushCandidate`` at that decision.
+    ///   - pending: ``pendingCoalescedContentPushCandidate`` before this hold.
+    /// - Returns: The content to store. `pending` when the candidate must not replace
+    ///   it, including when `pending` is `nil`.
+    /// - SeeAlso: ``shouldCoalesceVisualDifferingContentPushWhileInFlight(inFlightVisual:candidateVisual:ownedVisual:languageOnlyPreservingOwnedVisual:candidateLanguage:inFlightLanguage:candidateMetadata:inFlightMetadata:)``,
+    ///   ``programMetadataCandidateRepeatsExisting(candidateMetadata:existingMetadata:)``,
+    ///   ``flushCoalescedContentPushIfNeeded(observed:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    static func coalescedContentPushCandidateToRemember(
+        candidate: LutheranRadioLiveActivityAttributes.ContentState,
+        inFlight: LutheranRadioLiveActivityAttributes.ContentState?,
+        pending: LutheranRadioLiveActivityAttributes.ContentState?
+    ) -> LutheranRadioLiveActivityAttributes.ContentState? {
+        guard let inFlight else { return candidate }
+        let sameLanguageAndVisual =
+            candidate.visualState == inFlight.visualState
+            && candidate.currentLanguage == inFlight.currentLanguage
+        guard sameLanguageAndVisual, candidate.streamMetadata == nil else {
+            return candidate
+        }
+        if inFlight.streamMetadata != nil {
+            return pending
+        }
+        if let pending, pending.visualState != candidate.visualState {
+            return pending
+        }
+        return candidate
     }
 
     /// Whether a remembered coalesced candidate should issue one `Activity.update` after
@@ -3569,21 +3663,28 @@ class RadioLiveActivityManager: ObservableObject {
     /// already submitted with the same language and visual.
     ///
     /// The first metadata-only `Activity.update` for a title is allowed, including on
-    /// a paused card. Further callbacks for that same tuple are not. A different visual
-    /// or language returns `false` so that push still runs and may carry the title.
-    /// The delayed follow-through passes `isDelayedMetadataFollowThrough` so the single
-    /// re-push is not suppressed. Does not store acceptance: the submitted tuple is
-    /// what we sent, and suppress memory still stores system-held content.
+    /// a paused card. Further callbacks for that same tuple are not. No program title
+    /// on both the candidate and the submitted update is that same tuple. A candidate
+    /// with no title does not replace a title already submitted for this language and
+    /// visual. A different visual or language returns `false` so that push still runs
+    /// and may carry the title. A different non-nil title still pushes. The delayed
+    /// follow-through passes `isDelayedMetadataFollowThrough` so the single re-push
+    /// is not suppressed. Does not store acceptance: the submitted tuple is what we
+    /// sent, and suppress memory still stores system-held content.
     ///
     /// - Parameters:
     ///   - candidateLanguage: Language on the candidate.
     ///   - candidateVisual: Visual on the candidate.
-    ///   - candidateMetadata: Program metadata on the candidate.
+    ///   - candidateMetadata: Program metadata on the candidate. `nil` is a submitted
+    ///     value, not an absent latch.
     ///   - ownedLanguage: Owned `content.state.currentLanguage`.
     ///   - ownedVisual: Owned `content.state.visualState`.
     ///   - submittedLanguage: Language of the last metadata-only submission, if any.
+    ///     `nil` means nothing has been submitted; a submitted update with no title
+    ///     still has this language set.
     ///   - submittedVisual: Visual of that submission, if any.
-    ///   - submittedMetadata: Title of that submission, if any.
+    ///   - submittedMetadata: Title of that submission. `nil` when that submission had
+    ///     no program title, or when nothing has been submitted.
     ///   - isDelayedMetadataFollowThrough: The single delayed same-candidate re-push.
     /// - Returns: `true` when this immediate push must be skipped.
     /// - SeeAlso: ``shouldRecordImmediateMetadataOnlySubmission(candidateLanguage:candidateVisual:candidateMetadata:ownedLanguage:ownedVisual:ownedMetadata:)``,
@@ -3604,22 +3705,27 @@ class RadioLiveActivityManager: ObservableObject {
         if isDelayedMetadataFollowThrough { return false }
         guard candidateLanguage == ownedLanguage else { return false }
         guard candidateVisual == ownedVisual else { return false }
-        guard let candidateMetadata,
-              let submittedLanguage,
-              let submittedVisual,
-              let submittedMetadata else {
+        // Language and visual identify the latch. Metadata may be nil: a no-title
+        // submission is still a submission, and a nil candidate must not clear a
+        // title this latch already holds.
+        guard let submittedLanguage, let submittedVisual else { return false }
+        guard candidateLanguage == submittedLanguage,
+              candidateVisual == submittedVisual else {
             return false
         }
-        return candidateLanguage == submittedLanguage
-            && candidateVisual == submittedVisual
-            && candidateMetadata == submittedMetadata
+        return Self.programMetadataCandidateRepeatsExisting(
+            candidateMetadata: candidateMetadata,
+            existingMetadata: submittedMetadata
+        )
     }
 
     /// Whether this `Activity.update` is the metadata-only submission to remember.
     ///
-    /// Language and visual already equal owned, and program metadata differs. Remember
-    /// the submitted title so the next status callback for that tuple does not push
-    /// again. Does not mean ActivityKit accepted the title.
+    /// Language and visual already equal owned, and program metadata differs — or the
+    /// candidate has no title. Remember that tuple, including a no-title submission,
+    /// so the next status callback does not push again. A no-title candidate is still
+    /// recorded when it replaces a title, so a second empty update is held. Does not
+    /// mean ActivityKit accepted the title.
     ///
     /// - Parameters:
     ///   - candidateLanguage: Language submitted.
@@ -3640,8 +3746,13 @@ class RadioLiveActivityManager: ObservableObject {
     ) -> Bool {
         guard candidateLanguage == ownedLanguage else { return false }
         guard candidateVisual == ownedVisual else { return false }
-        guard let candidateMetadata else { return false }
-        return candidateMetadata != ownedMetadata
+        // A title that already matches owned is not a new submission. A nil candidate
+        // is recorded so the next no-title callback is suppressed, including when this
+        // update is the one that clears a title.
+        if let candidateMetadata {
+            return candidateMetadata != ownedMetadata
+        }
+        return true
     }
 
     /// Whether an ICY-bearing `Activity.update` is uncommitted apply.

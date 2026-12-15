@@ -92,12 +92,25 @@ struct AlternativeStreamCodesTests {
 
 struct LiveActivityMetadataLayoutTests {
 
-    /// DI uses single-line, shorter fixed slots than Lock Screen (ActivityKit height band).
+    /// DI uses a single line. Lock Screen keeps two lines in a slot tall enough
+    /// for `.footnote` at the default content size (about 18 points per line).
+    ///
+    /// **Invariant protected:** ``LiveActivityMetadataLayout/lockScreen`` title
+    /// height is ``LiveActivityMetadataLayout/lockScreenTitleSlotHeight`` (40),
+    /// which is at least two 18-point lines. A slot of one line clips the second
+    /// because the frame maximum equals the minimum and the text is centered.
+    /// ``LiveActivityMetadataBlock`` scales that base with the footnote text style.
+    /// This check does not render the card or run VoiceOver.
+    ///
+    /// - SeeAlso: ``LiveActivityMetadataLayout/titleHeight``,
+    ///   ``LiveActivityMetadataBlock``.
     @Test func dynamicIslandSlotsAreTighterThanLockScreen() {
         let di = LiveActivityMetadataLayout.dynamicIsland
         let lock = LiveActivityMetadataLayout.lockScreen
         #expect(di.titleLineLimit == 1)
         #expect(lock.titleLineLimit == 2)
+        #expect(lock.titleHeight == LiveActivityMetadataLayout.lockScreenTitleSlotHeight)
+        #expect(lock.titleHeight >= 36)
         #expect(di.titleHeight < lock.titleHeight)
         #expect(di.speakerHeight <= lock.speakerHeight)
     }

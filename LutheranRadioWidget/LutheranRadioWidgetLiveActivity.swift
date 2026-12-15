@@ -472,9 +472,14 @@ struct LutheranRadioLiveActivityWidget: Widget {
 ///   docs/Widget-Presentation-Dataflow.md, <doc:Architecture>, `RadioLiveActivityManager`.
 ///
 /// AGENT NOTE: The shared display model must remain in use for title/speaker stability.
-/// Prefer fixed modest slot heights + `lineLimit`/`minimumScaleFactor` over tall frames.
-/// Test lock-screen presentation (not only DI or canvas previews). The language row
-/// uses plain non-scrolling buttons (flag+name density) with explicit horizontal padding.
+/// The lock-screen title slot is two `.footnote` lines and scales with that text style
+/// (``LiveActivityMetadataLayout/lockScreenTitleSlotHeight``). Dynamic Island stays
+/// one line. Test lock-screen presentation (not only DI or canvas previews). The
+/// language row uses plain non-scrolling buttons (flag+name density) with explicit
+/// horizontal padding. Each chip's VoiceOver label is the language name; the flag
+/// emoji is hidden in ``LiveActivityStreamSwitchChipLabel``. The play/pause control's
+/// VoiceOver label is ``liveActivityPlaybackControlActionLabel(isActivelyPlaying:)``,
+/// the same string as the visible caption, so the glyph is not spoken as well.
 struct LockScreenLiveActivityView: View {
     let context: ActivityViewContext<LutheranRadioLiveActivityAttributes>
     
@@ -502,11 +507,13 @@ struct LockScreenLiveActivityView: View {
         // Derive via pure WidgetSurface helper from the narrow control presentation value.
         let lockScreenControlImage = liveActivityLockScreenControlSystemImage(from: controlPres.systemImage)
 
-        // Hoisted once for the action caption beside the control glyph.
-        // ``isActivelyPlaying`` chooses pause vs play wording. The glyph stays on
-        // ``controlPres``. The status line above already says whether the station
-        // is playing or paused, so this caption is the tap, not ``status_paused``.
+        // Hoisted once for the action caption beside the control glyph and for the
+        // VoiceOver label. ``isActivelyPlaying`` chooses pause vs play wording.
+        // The glyph stays on ``controlPres`` and is hidden from VoiceOver. The
+        // status line above already says whether the station is playing or paused,
+        // so this caption is the tap, not ``status_paused``.
         let isPlaying = context.state.visualState.isActivelyPlaying
+        let controlActionLabel = liveActivityPlaybackControlActionLabel(isActivelyPlaying: isPlaying)
 
         VStack(spacing: 6) {
             // Header
@@ -560,6 +567,10 @@ struct LockScreenLiveActivityView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    // Same spoken name as the expanded Dynamic Island chip. The flag
+                    // emoji is already hidden inside the label; this keeps the button
+                    // on the language name if the children are combined.
+                    .accessibilityLabel(displayLanguageName(for: langCode))
                 }
 
                 Spacer()
@@ -567,18 +578,23 @@ struct LockScreenLiveActivityView: View {
                 Button(intent: LiveActivityTogglePlaybackIntent()) {
                     VStack(spacing: 2) {
                         // Glyph from narrow control presentation (circle variant for Lock Screen weight).
+                        // Hidden from VoiceOver: the system name of the pause glyph would
+                        // be spoken beside the action caption. The button label below is
+                        // that caption.
                         Image(systemName: lockScreenControlImage)
                             .font(.title2)
                             .foregroundStyle(controlPres.tint)
+                            .accessibilityHidden(true)
 
                         // Action caption. Status text above already names the station.
-                        Text(liveActivityPlaybackControlActionLabel(isActivelyPlaying: isPlaying))
+                        Text(controlActionLabel)
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(controlActionLabel)
             }
             .padding(.horizontal, 8)
         }

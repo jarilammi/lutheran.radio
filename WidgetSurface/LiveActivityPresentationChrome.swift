@@ -41,14 +41,33 @@ import SwiftUI
 /// so the expanded center band stays inside ActivityKit size limits (avoids the
 /// system yellow layout-compliance overlay).
 ///
+/// Lock Screen asks for two title lines. The title font is `.footnote`, about
+/// 18 points per line at the default content size, so the slot is
+/// ``lockScreenTitleSlotHeight`` (40) rather than a single line. The frame is
+/// both the minimum and the maximum; a shorter maximum clips the second line
+/// because the text is vertically centered. ``LiveActivityMetadataBlock`` scales
+/// that slot with the footnote text style. Dynamic Island stays one 14-point line.
+///
 /// - Important: Do not reintroduce tall multi-line title frames or `ScrollView` in
 ///   Dynamic Island expanded regions — that is a primary cause of OS yellow warnings.
-/// - SeeAlso: ``LiveActivityMetadataBlock``, `LutheranRadioWidgetLiveActivity`.
+///   The Lock Screen slot must stay tall enough for two footnote lines.
+/// - SeeAlso: ``LiveActivityMetadataBlock``, `LutheranRadioWidgetLiveActivity`,
+///   docs/Widget-Presentation-Dataflow.md.
 public enum LiveActivityMetadataLayout: Sendable, Equatable {
     /// Dynamic Island expanded `.center` region (compact, single-line title).
     case dynamicIsland
-    /// Lock Screen Live Activity card (slightly taller, up to two title lines).
+    /// Lock Screen Live Activity card (two title lines, footnote slot).
     case lockScreen
+
+    /// Lock-screen title slot at the default content size, in points.
+    ///
+    /// Two `.footnote` lines are about 36 points (18 + 18). The slot is 40 so the
+    /// second line fits inside a frame whose maximum equals its minimum.
+    /// ``LiveActivityMetadataBlock`` uses this as the ``ScaledMetric`` base and
+    /// scales it with `.footnote`. Dynamic Island does not use this value.
+    ///
+    /// - SeeAlso: ``titleHeight``, ``LiveActivityMetadataBlock``.
+    public static let lockScreenTitleSlotHeight: CGFloat = 40
 
     public var titleFont: Font {
         switch self {
@@ -80,10 +99,13 @@ public enum LiveActivityMetadataLayout: Sendable, Equatable {
     }
 
     /// Fixed title slot height (min == max) so ICY churn never grows the region.
+    ///
+    /// Lock Screen is ``lockScreenTitleSlotHeight`` at the default content size.
+    /// The metadata block scales that case with Dynamic Type. Dynamic Island stays 14.
     public var titleHeight: CGFloat {
         switch self {
         case .dynamicIsland: 14
-        case .lockScreen: 20
+        case .lockScreen: Self.lockScreenTitleSlotHeight
         }
     }
 
@@ -104,14 +126,33 @@ public enum LiveActivityMetadataLayout: Sendable, Equatable {
 /// - Important: Keep the fixed-height slot contract (always two lines). Conditional
 ///   row insertion destabilizes Dynamic Island and Lock Screen layout under ICY churn.
 ///   DI slots are intentionally shorter than Lock Screen — see ``LiveActivityMetadataLayout``.
+///   The Lock Screen title frame uses the scaled two-line slot so `.footnote` can
+///   show ``titleLineLimit`` lines inside a vertically centered maximum. The slot
+///   grows with the footnote text style.
 /// - SeeAlso: ``WidgetNowPlayingDisplayModel``, ``LiveActivityMetadataLayout``.
 public struct LiveActivityMetadataBlock: View {
     public let model: WidgetNowPlayingDisplayModel
     public let layout: LiveActivityMetadataLayout
 
+    /// Lock-screen title slot. Base is two default footnote lines; the metric
+    /// tracks the footnote text style so a larger content size does not clip the glyphs.
+    @ScaledMetric(relativeTo: .footnote)
+    private var scaledLockScreenTitleHeight = LiveActivityMetadataLayout.lockScreenTitleSlotHeight
+
     public init(model: WidgetNowPlayingDisplayModel, layout: LiveActivityMetadataLayout) {
         self.model = model
         self.layout = layout
+    }
+
+    /// Title frame height. Dynamic Island stays the fixed single-line token.
+    /// Lock Screen uses the scaled two-line slot.
+    private var resolvedTitleHeight: CGFloat {
+        switch layout {
+        case .dynamicIsland:
+            layout.titleHeight
+        case .lockScreen:
+            scaledLockScreenTitleHeight
+        }
     }
 
     public var body: some View {
@@ -126,8 +167,8 @@ public struct LiveActivityMetadataBlock: View {
                 .opacity(model.emphasis.opacity)
                 .frame(
                     maxWidth: .infinity,
-                    minHeight: layout.titleHeight,
-                    maxHeight: layout.titleHeight,
+                    minHeight: resolvedTitleHeight,
+                    maxHeight: resolvedTitleHeight,
                     alignment: .center
                 )
 
@@ -150,6 +191,9 @@ public struct LiveActivityMetadataBlock: View {
 // MARK: - Language chrome
 
 /// Compact flag + localized language name for Live Activity headers and leading regions.
+///
+/// The flag is drawn and hidden from VoiceOver. The spoken label is `name`, so
+/// VoiceOver does not announce the emoji's country name beside the language.
 ///
 /// - SeeAlso: ``displayFlag(for:)``, ``displayLanguageName(for:preferredStreamLanguage:)``.
 public struct LiveActivityLanguageLabel: View {
@@ -194,20 +238,27 @@ public struct LiveActivityLanguageLabel: View {
         HStack(spacing: spacing) {
             Text(flag)
                 .font(flagFont)
+                // The flag emoji's VoiceOver name is a country ("Finland"), not the
+                // station language. The name text is the spoken label.
+                .accessibilityHidden(true)
             Text(name)
                 .font(nameFont)
                 .fontWeight(.medium)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(name)
     }
 }
 
 /// Density for Live Activity stream-switch chip chrome.
 ///
-/// - ``flagAndName``: Vertical flag + localized name (Lock Screen row).
+/// - ``flagAndName``: Vertical flag + localized name (Lock Screen row). The flag
+///   emoji is hidden from VoiceOver; the spoken label is the language name.
 /// - ``flagOnly``: Flag alone for the narrow Dynamic Island expanded bottom band.
-///   Names remain available via the accessibility label on the surrounding `Button`.
+///   Names remain available via the accessibility label on the flag and on the
+///   surrounding `Button`.
 ///
 /// - Important: Dynamic Island expanded regions must not host scrollable chip rows.
 ///   Prefer ``flagOnly`` + a non-scrolling `HStack` capped by ``alternativeStreamCodes``
@@ -223,6 +274,8 @@ public enum LiveActivityStreamSwitchChipDensity: Sendable, Equatable {
 ///
 /// Extension views wrap this in `Button(intent: LiveActivitySwitchStreamIntent(...))`.
 /// The chip itself is presentation-only so WidgetSurface never depends on AppIntents.
+/// ``flagAndName`` speaks the language name once. The flag emoji stays visible and
+/// is omitted from the accessibility tree.
 ///
 /// - Important: Do not place these chips inside a `ScrollView` in Dynamic Island
 ///   expanded regions. Use a width-fitting non-scrolling `HStack` instead.
@@ -271,11 +324,16 @@ public struct LiveActivityStreamSwitchChipLabel: View {
                 VStack(spacing: 2) {
                     Text(flag)
                         .font(.system(size: 16))
+                        // Hide the emoji. VoiceOver would otherwise speak the country
+                        // and then the language name drawn below it.
+                        .accessibilityHidden(true)
                     Text(name)
                         .font(nameFont)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(name)
             case .flagOnly:
                 Text(flag)
                     .font(.system(size: 18))
