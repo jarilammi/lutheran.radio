@@ -94,6 +94,22 @@ extension SharedPlayerManager {
     }
 
     /// Updates the in-process session snapshot (never written to UserDefaults).
+    ///
+    /// A nil `streamMetadata` keeps the previous program title only when `language`
+    /// is unchanged. A different language stores nil so lock-screen content cannot
+    /// show the previous station's title under the destination language.
+    /// ``clearStreamMetadata`` always stores nil.
+    ///
+    /// - Parameters:
+    ///   - visualState: Visual chrome to store (mapped through ``visualStateForPersistenceWrite(_:)``).
+    ///   - language: Language code this snapshot now describes.
+    ///   - streamMetadata: Replacement program title. Nil keeps the previous title only for the same language.
+    ///   - hasError: Whether permanent-error chrome is stored.
+    ///   - clearStreamMetadata: When true, the stored title is nil even if `streamMetadata` is non-nil.
+    /// - SeeAlso: ``persistedStreamMetadata(matchingLanguage:)``,
+    ///   ``saveCombinedWidgetState(language:)``,
+    ///   ``RadioLiveActivityManager/updateCurrentActivity()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
     nonisolated static func updateInMemorySessionSnapshot(
         visualState: PlayerVisualState,
         language: String,
@@ -107,8 +123,14 @@ extension SharedPlayerManager {
             resolvedMetadata = nil
         } else if let streamMetadata {
             resolvedMetadata = streamMetadata
+        } else if let existing = unsafe inMemorySessionWidgetSnapshot,
+                  existing.currentLanguage == language {
+            // Same-language visual saves and ICY gaps omit a title. Keep the program
+            // already stored for this language.
+            resolvedMetadata = existing.streamMetadata
         } else {
-            resolvedMetadata = unsafe inMemorySessionWidgetSnapshot?.streamMetadata
+            // Language change with no replacement title. Do not carry the previous station.
+            resolvedMetadata = nil
         }
         unsafe inMemorySessionWidgetSnapshot = PersistedWidgetState(
             visualState: visualToStore,
@@ -244,6 +266,8 @@ extension SharedPlayerManager {
             return
         }
 
+        // Nil keeps the actor title when that field is still set. The snapshot writer
+        // then keeps a previous snapshot title only when `language` is unchanged.
         let metadataToPersist = streamMetadata ?? currentStreamMetadata
         let visualForWrite = Self.visualStateForPersistenceWrite(visualState)
         Self.updateInMemorySessionSnapshot(
@@ -317,9 +341,37 @@ extension SharedPlayerManager {
         )
     }
 
-    /// Returns the latest persisted stream program metadata, if any.
+    /// Returns the session snapshot's program metadata with no language check.
+    ///
+    /// Lock-screen content must use ``persistedStreamMetadata(matchingLanguage:)``
+    /// so a previous station's title is not published under a new language.
+    ///
+    /// - Returns: The snapshot title, or nil when no session snapshot exists.
+    /// - SeeAlso: ``persistedStreamMetadata(matchingLanguage:)``,
+    ///   ``updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``.
     nonisolated static func loadPersistedStreamMetadata() -> StreamProgramMetadata? {
         loadPersistedWidgetState()?.streamMetadata
+    }
+
+    /// Session-snapshot program title when that snapshot's language is `language`.
+    ///
+    /// Live Activity content falls back here only while the actor title is nil.
+    /// A matching language keeps the current program across a same-language visual
+    /// save. A different snapshot language returns nil so the previous station's
+    /// title cannot appear under the destination language.
+    ///
+    /// - Parameter language: Content language the caller is about to publish.
+    /// - Returns: The snapshot title when `currentLanguage` equals `language`; otherwise nil.
+    /// - SeeAlso: ``loadPersistedStreamMetadata()``,
+    ///   ``updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``,
+    ///   ``RadioLiveActivityManager/updateCurrentActivity()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    nonisolated static func persistedStreamMetadata(matchingLanguage language: String) -> StreamProgramMetadata? {
+        guard let snapshot = loadPersistedWidgetState(),
+              snapshot.currentLanguage == language else {
+            return nil
+        }
+        return snapshot.streamMetadata
     }
 
     /// Nonisolated static writer for the combined `PersistedWidgetState` snapshot.
@@ -1254,9 +1306,12 @@ extension SharedPlayerManager {
     ///
     /// - Parameter language: Destination stream language code (e.g. after `switchToStream`).
     /// - Postcondition: When the privacy gate allows, in-process session snapshot language equals
-    ///   `language`, live-chrome mirror projects current visual + destination language (identity
-    ///   skip OK), and ``PlayerEvent/persistedWidgetStateDidUpdate`` has been emitted.
+    ///   `language`. A destination that differs from the previous snapshot stores
+    ///   `streamMetadata == nil` so the previous station's program is not carried. Live-chrome
+    ///   mirror projects current visual + destination language (identity skip OK), and
+    ///   ``PlayerEvent/persistedWidgetStateDidUpdate`` has been emitted.
     /// - SeeAlso: ``saveCurrentState()``, ``savePersistedWidgetState(visualState:language:streamMetadata:hasError:)``,
+    ///   ``persistedStreamMetadata(matchingLanguage:)``,
     ///   ``stampHomeWidgetLiveChromeFromSession(visualState:language:hasError:reason:)``,
     ///   ``RadioPlayerCoordinator/updateUserDefaultsLanguage(_:)``,
     ///   ``PersistedLanguageResolution``,
@@ -1269,8 +1324,9 @@ extension SharedPlayerManager {
             #endif
             return
         }
-        // Language change path: clear stale program metadata for the snapshot.
-        // Uses the same helper as the Now-Playing-oriented clear to keep the nil-ing in one place.
+        // Language change: nil the actor title. A nil metadata argument keeps the
+        // snapshot title only when the language is unchanged, so this destination
+        // write drops the previous station's program.
         _clearIcyMetadataStash()
 
         // Destination already stamped with matching visual + cleared metadata → no second write.

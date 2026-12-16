@@ -619,6 +619,69 @@ final class SharedPlayerManagerMediaSurfaceTests: XCTestCase {
         XCTAssertEqual(display.artist, "\(language) • \(station)")
     }
 
+    /// Protects lock-screen language hygiene: a destination-language snapshot write drops the
+    /// previous station's program title, and ``persistedStreamMetadata(matchingLanguage:)``
+    /// returns a title only when the snapshot language matches. A later same-language nil
+    /// write keeps the new station's title (ICY gap / visual-only save).
+    ///
+    /// - SeeAlso: ``SharedPlayerManager/updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``,
+    ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
+    ///   ``SharedPlayerManager/saveCombinedWidgetState(language:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testLanguageChangeDropsSessionSnapshotTitleAndSameLanguageNilKeepsIt() async {
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+        SharedPlayerManager.clearInMemorySessionSnapshot()
+
+        await manager.didUpdateStreamMetadata("Evening Hymn")
+        let evening = StreamProgramMetadata.from(rawICYMetadata: "Evening Hymn")
+        let stamped = SharedPlayerManager.loadPersistedWidgetState()
+        let stampedLanguage = stamped?.currentLanguage ?? ""
+        XCTAssertFalse(stampedLanguage.isEmpty)
+        XCTAssertEqual(stamped?.streamMetadata, evening)
+        XCTAssertEqual(
+            SharedPlayerManager.persistedStreamMetadata(matchingLanguage: stampedLanguage),
+            evening
+        )
+        let otherLanguage = stampedLanguage == "de" ? "et" : "de"
+        XCTAssertNil(
+            SharedPlayerManager.persistedStreamMetadata(matchingLanguage: otherLanguage),
+            "A different content language must not read the previous station's title"
+        )
+
+        await manager.saveCombinedWidgetState(language: otherLanguage)
+        let cleared = SharedPlayerManager.loadPersistedWidgetState()
+        XCTAssertEqual(cleared?.currentLanguage, otherLanguage)
+        XCTAssertNil(
+            cleared?.streamMetadata,
+            "A language change must drop the session-snapshot program title"
+        )
+        XCTAssertNil(SharedPlayerManager.persistedStreamMetadata(matchingLanguage: stampedLanguage))
+        XCTAssertNil(SharedPlayerManager.persistedStreamMetadata(matchingLanguage: otherLanguage))
+
+        await manager.didUpdateStreamMetadata("Morning Prayer")
+        let morning = StreamProgramMetadata.from(rawICYMetadata: "Morning Prayer")
+        let afterMorning = SharedPlayerManager.loadPersistedWidgetState()
+        XCTAssertEqual(afterMorning?.currentLanguage, otherLanguage)
+        XCTAssertEqual(afterMorning?.streamMetadata, morning)
+
+        SharedPlayerManager.updateInMemorySessionSnapshot(
+            visualState: afterMorning?.visualState ?? .prePlay,
+            language: otherLanguage,
+            streamMetadata: nil
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.streamMetadata,
+            morning,
+            "A same-language nil write must keep the current program title"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.persistedStreamMetadata(matchingLanguage: otherLanguage),
+            morning
+        )
+    }
+
     /// Protects privacy write suppression for program metadata: while ``hasActiveWidgets`` is
     /// false, ICY still mutates in-memory SSOT / Live Activity path but must **not** write the
     /// privacy-gated home-widget App Group program-metadata mirror.

@@ -1428,10 +1428,12 @@ class RadioLiveActivityManager: ObservableObject {
 
         // Safe actor access (now allowed because function is async)
         let visualState = await manager.currentVisualState
-        let streamMetadata = await manager.currentStreamMetadata
-            ?? SharedPlayerManager.loadPersistedStreamMetadata()
         // Prefer hold-time connecting language when a stream switch is in flight.
+        // Resolve it before the snapshot fallback so a previous station's title
+        // is not published under the destination language.
         let currentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        let streamMetadata = await manager.currentStreamMetadata
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: currentLanguage)
 
         let initialContentState = LutheranRadioLiveActivityAttributes.ContentState(
             visualState: visualState,
@@ -1740,19 +1742,20 @@ class RadioLiveActivityManager: ObservableObject {
 
         let manager = SharedPlayerManager.shared
         
-        // Prefer the live in-memory values (decoupled path). Persisted is only fallback
-        // so that an early push before the first mutation still has something reasonable.
+        // Prefer the live actor title. The session snapshot is a same-language fallback
+        // for an early push before the first mutation. A different snapshot language
+        // must not supply the previous station's program title.
         // This is the key separation: LA does not *require* a PersistedWidgetState write.
         //
         // Metadata + language first (await hops). Visual/hold/connecting are sampled **last**
         // so a concurrent ``setPlaying()`` cannot be overwritten by a stale Connecting publish
         // (yellow lock-screen chrome stuck while audio is already playing — stream-switch
         // optimistic prePlay + fire-and-forget performActualSave LA refresh race).
-        let streamMetadata = await manager.currentStreamMetadata
-            ?? SharedPlayerManager.loadPersistedStreamMetadata()
         // Hold-time target language advances with Connecting so the card never shows the
         // prior stream’s flag/name for one content push while the engine model is still old.
         let currentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        let streamMetadata = await manager.currentStreamMetadata
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: currentLanguage)
 
         // Authoritative visual at push time — after all prior suspension points.
         // Hold is sampled with visual so freeze-path language-only preserve still
@@ -8815,6 +8818,7 @@ class RadioLiveActivityManager: ObservableObject {
     ///   ``shouldSuppressVisualDifferingPlayingContentPushWhileIneligible(isRequestEligible:freezeSoftBudgetExhausted:ownedVisual:candidateVisual:)``,
     ///   ``recordOptimisticStreamSwitchContent(language:visualState:)``,
     ///   ``streamMetadataForOptimisticSameLanguageToggle(actorMetadata:actorLanguage:systemHeldMetadata:resolvedLanguage:)``,
+    ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
     ///   ``WidgetIntentExecution/performLiveActivityToggle()``,
     ///   ``WidgetIntentExecution/executeOptimisticToggle(plan:language:)``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
@@ -8843,13 +8847,11 @@ class RadioLiveActivityManager: ObservableObject {
         cancelPostQuietLongHorizonPlayingEnsure()
         cancelPostQuietLongHorizonDualAxisEnsure()
         clearContentPushDiagnosticsSignatures()
-        let systemHeldMetadata =
-            lastPushedContent?.streamMetadata
-            ?? currentActivity?.content.state.streamMetadata
-            ?? SharedPlayerManager.loadPersistedStreamMetadata()
         // Prefer stream-attach / durable mirror over lagging lastPushed language so pause after
         // a stream switch cannot freeze prior-language suppress memory while the engine already
         // plays the destination (device residual: lastPushed stayed prior across switch).
+        // Language is resolved first so the snapshot fallback cannot reattach the previous
+        // station's title after an optimistic switch cleared last-pushed and owned metadata.
         let resolved = Self.languageForOptimisticToggleContentAlignment(
             lastPushedLanguage: lastPushedContent?.currentLanguage,
             ownedContentLanguage: currentActivity?.content.state.currentLanguage,
@@ -8859,6 +8861,10 @@ class RadioLiveActivityManager: ObservableObject {
         let language = resolved.isEmpty
             ? SharedPlayerManager.mainAppLiveActivityLanguageCode()
             : resolved
+        let systemHeldMetadata =
+            lastPushedContent?.streamMetadata
+            ?? currentActivity?.content.state.streamMetadata
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: language)
         // Same-language actor title is what the accepted pause/play update must carry.
         // Callers that omit actorLanguage keep system-held metadata.
         let metadata = Self.streamMetadataForOptimisticSameLanguageToggle(
