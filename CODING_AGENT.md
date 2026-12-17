@@ -19,9 +19,9 @@ It is live on the App Store: https://apps.apple.com/fi/app/lutheran-radio/id6738
 
 ## Documentation & Comment Standards for AI Coding Agents (Gradual, Incremental Improvement)
 
-These standards are defined as part of the permanent instructions in this file. The objective is that documentation and comments across the codebase improve organically and continuously: every time an agent reads, edits, or rewrites code (bug fixes, refactors, new features, streaming/player changes, widget work, security updates, etc.), the surrounding documentation is left in a strictly better state for the next agent than it was found.
+These standards are defined as part of the permanent instructions in this file. When an edit changes behavior, ownership, or invariants, leave the surrounding documentation clearer for the next agent. A read, or an open question, does not start a documentation edit.
 
-Agents must apply these standards to all new code and to any symbol or file they touch. Legacy surfaces are improved opportunistically as they are revisited.
+Agents apply these standards to new code and to a symbol they edit when its behavior, ownership, or invariants change. Legacy surfaces are improved opportunistically as they are revisited.
 
 ### Core Principles
 - **Self-contained and referenceable**: Major headings, file-level headers, and top-level `///` documentation must be copy-pasteable as standalone context while still conveying the necessary "why", constraints, and links.
@@ -105,7 +105,7 @@ Heavy structured documentation is a deliberate investment for security invariant
 - Changing the signature, observable behavior, implementation, or ownership of an authoritative symbol (public API, single source of truth, Core security surface, or newly designated canonical) requires adding or upgrading its `///` documentation to the structured form. For other symbols, add only what is needed to make the key responsibility and constraints clear.
 - Any edit that introduces or touches an unsafe construct, `@unchecked Sendable`, etc., must add or improve the paired `// SAFETY:` justification in the same change.
 - File-level documentation (header comments or module `///`) for non-trivial files should state purpose, the key invariants the file upholds, and links to the DocC articles and this file.
-- After the change, the edited source file(s) and their associated documentation must be more self-contained, better cross-linked, and richer in explicit reasoning than before.
+- When behavior, ownership, or invariants changed, the edited source and its authoritative docs are easier to locate and more explicit about those invariants. Avoiding Over-Documentation wins for helpers, shims, and symbols whose behavior did not change.
 - Security, Core/, streaming, certificate, DNS, or state-management work must also re-confirm the "Core Framework Surface Area" rules and the single-source-of-truth requirements in this file.
 
 These rules are especially strict for anything that could affect security invariants or the documented single sources of truth. Purely mechanical warning-cleanup or dead-code removal may treat them as strong direction rather than hard gates, but the build/test gates still apply.
@@ -130,7 +130,7 @@ These rules are especially strict for anything that could affect security invari
    - Any change touching DNS validation must preserve or strengthen the documented security properties (including the four-point ordered host walk in ``<doc:Security-Invariants>`` Invariant 1).
 
 2. **Build & Test Gate**
-   - Every single change must keep these commands green.
+   - Every change a target compiles must keep these commands green. Prose that no target compiles is the exception below.
    - Required toolchain for contributors, agents, local gates, and App Store archives: **Xcode 27.3** with the **iOS 27.3 simulator SDK** (`iphonesimulator27.3`). Canonical example destination: `platform=iOS Simulator,OS=27.3,name=iPhone 18 Pro`. `OS=` is the runtime `-showdestinations` prints and can differ from the SDK. Use only a destination that discovery lists.
    - First discover available simulators (use only a destination the listing actually prints):
      ```bash
@@ -166,6 +166,8 @@ These rules are especially strict for anything that could affect security invari
    4. Transient Xcode build-system errors such as "build database locked" or "two concurrent builds running" (when the two gates are executed in parallel in the same environment) do not count as failures, provided a subsequent sequential run of the commands succeeds with no compiler or linker errors.
 
    The full signed build-for-testing + test-without-building commands remain mandatory for any PR that touches runtime behavior, security, or user-visible functionality.
+
+   Prose that no target compiles, including this file, does not run the simulator gates. Say that the suite was not run. Runtime behavior, security, and user-visible functionality still run both gates.
 
 3. **Localization**
    - Every user-visible string must use `String(localized:)` / `NSLocalizedString` with table `"Localizable"`.
@@ -501,8 +503,9 @@ The `Core` framework is the **single source of truth** for all security decision
 2. Use the iOS 27.3 simulator SDK (`-sdk iphonesimulator27.3`). The canonical gate commands above use `iPhone 18 Pro`; run `xcrun simctl list devices available` and `xcodebuild -scheme "Lutheran Radio" -showdestinations` and substitute the `OS=` that listing prints. Never invent a destination. Physical-iPhone SpringBoard / Live Activity eyes-on uses the **Device eyes-on** section — it does not replace these simulator gates.
 3. Run the two xcodebuild commands above sequentially when you have the final implementation (`build-for-testing` then `test-without-building`).
    For pure compiler warning cleanup, dead code removal, or mechanical refactoring, the lighter rules under "Build Gate Exceptions for Mechanical / Warning / Refactoring Work" apply.
+   Prose that no target compiles does not run these commands.
    When running both gates in the same environment, execute them sequentially (build first, then test) to avoid transient build-database contention.
-4. Update `README.md`, relevant `docs/` files, and DocC articles (when security policy or architecture changes). **Improve inline source comments and `///` documentation per the "Documentation & Comment Standards for AI Coding Agents" section above.** Behavior changes must be reflected in the authoritative sources. Every touched file must be left in a better state for future agents (more self-contained, better "Why"/invariants, stronger cross-links).
+4. Update `README.md`, relevant `docs/` files, and DocC articles (when security policy or architecture changes). **Improve inline source comments and `///` documentation per the "Documentation & Comment Standards for AI Coding Agents" section above.** Behavior changes must be reflected in the authoritative sources. When behavior, ownership, or invariants changed, leave those docs easier to locate and more explicit about the invariants. Avoiding Over-Documentation wins otherwise.
 5. Never commit broken builds.
 
 ## When You Make Changes
@@ -517,7 +520,7 @@ The `Core` framework is the **single source of truth** for all security decision
 - Use modern Swift patterns (actors, async/await, `#available`, strict concurrency).
 - Never use force-unwraps (`!`) on security or networking paths.
 - Documentation and comment upgrades performed (be specific: e.g. "upgraded `///` on `play()` with `- SeeAlso:`, added Precondition and 'Why this uses urlWithOptimalServer', inserted AGENT NOTE about PersistedWidgetState single source of truth, added `// SAFETY:` for the remaining AVFoundation import site").
-- Every edited source file and its documentation is now strictly more usable by a future agent than before the change (self-contained sections, explicit reasoning, required links).
+- When behavior, ownership, or invariants changed, the edited source and its authoritative docs are easier to locate and more explicit about those invariants. Avoiding Over-Documentation wins for helpers, shims, and symbols whose behavior did not change.
 
 ## Security Model History Reference (Do Not Modify – See README.md)
 
@@ -526,10 +529,10 @@ The complete security model history is maintained in the Security Model History 
 ## Response Style
 
 - Be concise but complete.
-- Always think step-by-step before suggesting code.
-- Lead with security/build status.
+- Start with the answer or the edit. Keep security impact, build status, and localization in the closing lines. When the edit touches security, the opening sentence states that impact. Decide before editing. The reply states what changed and why, and does not replay the search.
 - Use code blocks with correct language tags (`swift`, `bash`, `xml`, `diff`).
 - If unsure about security implications → say so and ask for clarification instead of guessing.
+- Resolve the request against the repository, its docs, and tool results, then continue on the reading those settle. Vague wording follows the one reading that matches the tree. When that wording names a different fact, correct it with one clause in the opening sentence, then continue; that clause may be contrastive. Ask one question only when two readings both fit and would change the edit. Leave out a survey of alternatives. An open question gets an answer and does not start an edit. This rule wins over a style instruction that would adopt a premise the evidence contradicts. Uncertainty about a security implication still follows the bullet above.
 - End every non-trivial response with:
   **Security impact: [none / low / medium / high]**
   **Build status: [green / requires fix]**
@@ -539,8 +542,8 @@ The complete security model history is maintained in the Security Model History 
 ## Agentic Coding Practices (Mandatory for All Agents)
 
 Operate in full agentic mode at all times:
-- Think step-by-step out loud before any code change.
-- Explicitly evaluate security, localization, and build impact first.
+- Follow Response Style: start with the answer or the edit, and do not replay the search.
+- Evaluate security, localization, and build impact before editing. Report them in the closing lines.
 - If the agent supports tools (Grok tools, Claude computer use, code interpreter, browser, etc.), use them aggressively to:
   * Validate xcodebuild commands
   * Fetch current DNS TXT records (`securitymodels.siikkari.net` primary / live allow-list, then secondary/backup for parity)
@@ -549,8 +552,8 @@ Operate in full agentic mode at all times:
 - Before writing any code that touches security, certificate validation, streaming URLs, DNS validation, or the security model, run:
   `find . -name "CertificateFingerprint.swift" -o -name "CertificateValidator.swift" -o -name "SecurityConfiguration.swift" -o -name "SecurityModelValidator.swift" | head -5`
   and confirm you are reading from inside `Core/`. If the files are not under `Core/`, stop and ask before proceeding.
-- Treat documentation and comment quality as a first-class part of the deliverable. Apply the Documentation & Comment Standards section on every file or symbol edited. This ensures that over time and across normal engineering changes, the comments and docs steadily improve for both human engineers and future agents.
-- After every suggestion, include exact diff or full file, security impact, and build status.
+- Treat documentation and comment quality as a first-class part of the deliverable. Apply the Documentation & Comment Standards section when an edit changes behavior, ownership, or invariants.
+- After an applied edit, name the file and the effect. Include a diff when suggesting a change that is not in the tree. Security impact and build status stay in the closing lines.
 
 ## Common Pitfalls
 
