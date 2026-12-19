@@ -16,8 +16,8 @@
 //    `NWPathMonitor`, ``hasInternetConnection``, publish via ``onNetworkPathChange``.
 //  - **Host (this domain):** UI chrome + cellular alert presentation only — never a second
 //    monitor or HTTP connectivity probe timer.
-//  - **CellularPermissionManager:** ternary preference decision + persistence (migration-only
-//    legacy bool). Host presents the alert; manager owns the durable ask/always/session SSOT.
+//  - **CellularPermissionManager:** ternary preference decision + persistence (retired
+//    legacy bool is purge-only). Host presents the alert; manager owns the durable ask/always/session SSOT.
 //  - **SharedPlayerManager:** sticky intent / technical recovery via ``play()`` (never
 //    ``userRequestedPlay()`` on reconnect — resurrection hazard).
 //

@@ -15,7 +15,7 @@
 //    PlayerEvent emission, and widget/LA session snapshot writes (saveCurrentState /
 //    performActualSave / persistWidgetSnapshot). Engine paths call into the actor; they are
 //    not the visual SSOT and do not “always” persist after every engine mutation.
-//  - Cellular ternary preference → CellularPermissionManager (migration-only legacy bool).
+//  - Cellular ternary preference → CellularPermissionManager (retired bool is purge-only).
 //  - DNS / certificate / security-model policy → Core/ only.
 //
 //  Security invariant: all media items via makeSecuredPlayerItem → resource loader →
@@ -93,7 +93,7 @@ protocol StreamingPlayerDelegate: AnyObject {
 /// paths use separate instant-feedback / snapshot helpers under privacy write suppression.
 ///
 /// **Cellular preference SSOT:** ternary `cellularDataPermission` via `CellularPermissionManager`
-/// on `UserDefaults.standard` (legacy dismiss bool is migration-read only). Not App Group.
+/// on `UserDefaults.standard` (retired dismiss bool is purge-only). Not App Group.
 ///
 /// **Security SSOT:** DNS TXT model validation, pinned digests, ATS SPKI pins, and time-skew
 /// policy live exclusively under `Core/` (`SecurityModelValidator`, `CertificateValidator`,
@@ -168,8 +168,8 @@ protocol StreamingPlayerDelegate: AnyObject {
 ///   - No telemetry or third-party reporting endpoints.
 /// - **Minimal Anonymous Preferences**:
 ///   - Cellular data permission is a ternary preference (`ask` / `alwaysAllow` / `sessionAllow`)
-///     owned by `CellularPermissionManager` on standard `UserDefaults` — not dual-written with the
-///     retired legacy bool (migration-read only when ternary is absent).
+///     owned by `CellularPermissionManager` on standard `UserDefaults` — not written with the
+///     retired legacy bool (purge-only on launch).
 ///   - Cannot be used for user identification or tracking; removed when the app is deleted.
 ///
 /// ## Why This Matters

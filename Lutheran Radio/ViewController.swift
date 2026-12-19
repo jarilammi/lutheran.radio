@@ -153,7 +153,7 @@ class ViewController: UIViewController {
     // - Sole free-running NWPathMonitor + hasInternetConnection → DirectStreamingPlayer (+NetworkPath)
     // - PlayerVisualState / PlaybackIntent / PlayerEvent / session snapshots → SharedPlayerManager
     // - Stream switch / drain / sleep / chrome distribution / tuning clips → RadioPlayerCoordinator
-    // - Ternary cellular prefs + migration → CellularPermissionManager
+    // - Ternary cellular prefs + retired-key purge → CellularPermissionManager
     // - DNS TXT / cert digests / ATS SPKI → Core only
     // - Audio session category / setActive → DirectStreamingPlayer+AudioSession
     // - Pending-action drain / mailbox keys → RadioPlayerCoordinator+PendingActions
@@ -175,7 +175,7 @@ class ViewController: UIViewController {
     // distribution, pending-action drain, metadata callbacks) lives exclusively in
     // RadioPlayerCoordinator. This host keeps only lifecycle, path observation, and thin public shims.
     
-    // Cellular permission state + migration + per-launch prompting is fully extracted to CellularPermissionManager
+    // Cellular permission state + retired-key purge + per-launch prompting is fully extracted to CellularPermissionManager
     // (alert presentation lives in ViewController+NetworkPathObservation; path *samples* come from
     // DirectStreamingPlayer's sole NWPathMonitor via onNetworkPathChange — the host never starts a
     // second monitor). `internal` so the path-observation domain can present + mark prompts.
@@ -393,7 +393,7 @@ class ViewController: UIViewController {
         // Play/pause + sleep timer + volume/AirPlay chrome live in SwiftUI
         // (PlaybackControlsView / VolumeAndAirPlayRow / AirPlayButton); no host UIKit control install.
         // Reset per-launch cellular permission flags early (before path observation can fire the expensive path).
-        // The manager itself seeds the persisted permission + does legacy migration on init.
+        // The manager itself seeds the persisted permission and purges the retired dismissed key on init.
         // Path observation + cellular alert presentation: ViewController+NetworkPathObservation.
         cellularPermissionManager.resetPerLaunchFlags()
         // Single path monitor lives on DirectStreamingPlayer; host only observes.

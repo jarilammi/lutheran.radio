@@ -5,10 +5,9 @@
 //  Created by Jari Lammi on 24.7.2026.
 //
 //  Protects the cellular data preference SSOT: durable writes use only
-//  `cellularDataPermission` (ask / alwaysAllow / sessionAllow). The pre-ternary
-//  `hasDismissedDataUsageNotification` bool is migration-read only when ternary is
-//  absent, is never dual-written by `setAlwaysAllow()`, and is removed after a
-//  successful ternary load or migration.
+//  `cellularDataPermission` (ask / alwaysAllow / sessionAllow). The retired
+//  `hasDismissedDataUsageNotification` bool is purge-only: launch deletes it
+//  when present, never reads it as a preference, and never dual-writes it.
 //
 //  - SeeAlso: `CellularPermissionManager`, ViewController expensive-path prompt host.
 //
@@ -16,7 +15,7 @@
 import XCTest
 @testable import Lutheran_Radio
 
-/// Ternary cellular preference + one-way legacy migration contracts.
+/// Ternary cellular preference + retired-key purge contracts.
 ///
 /// Uses `UserDefaults.standard` with save/restore of the two production keys so
 /// suite isolation does not depend on injecting a suite into the manager.
@@ -62,22 +61,36 @@ final class CellularPermissionManagerTests: XCTestCase {
         ud.removeObject(forKey: Keys.legacyDismissed)
     }
 
-    // MARK: - Migration (legacy read only when ternary absent)
+    // MARK: - Retired boolean is purge-only
 
-    /// Pre-ternary "Don't show again" installs seed `.alwaysAllow`, write ternary, remove legacy.
-    func testLegacyDismissedTrueMigratesToAlwaysAllowAndRemovesLegacy() {
+    /// A leftover true dismissed flag must not seed Always Allow. Missing ternary is `.ask`.
+    func testLegacyDismissedTrueWithoutTernaryDefaultsToAskAndRemovesLegacy() {
         let ud = UserDefaults.standard
         ud.set(true, forKey: Keys.legacyDismissed)
 
         let manager = CellularPermissionManager()
 
-        XCTAssertEqual(manager.currentPermission, .alwaysAllow)
-        XCTAssertEqual(ud.string(forKey: Keys.ternary), "alwaysAllow")
+        XCTAssertEqual(manager.currentPermission, .ask)
+        XCTAssertNil(ud.object(forKey: Keys.ternary),
+                     "Retired dismissed flag must not invent a ternary Always Allow write")
         XCTAssertNil(ud.object(forKey: Keys.legacyDismissed),
-                     "Legacy dismissed flag must be removed after successful migration")
+                     "Retired dismissed flag must be removed on launch")
     }
 
-    /// Absent ternary + legacy false/absent defaults to `.ask` without inventing keys.
+    /// A leftover false dismissed flag is also purged. Missing ternary stays `.ask`.
+    func testLegacyDismissedFalseWithoutTernaryDefaultsToAskAndRemovesLegacy() {
+        let ud = UserDefaults.standard
+        ud.set(false, forKey: Keys.legacyDismissed)
+
+        let manager = CellularPermissionManager()
+
+        XCTAssertEqual(manager.currentPermission, .ask)
+        XCTAssertNil(ud.object(forKey: Keys.ternary))
+        XCTAssertNil(ud.object(forKey: Keys.legacyDismissed),
+                     "Retired dismissed flag must be removed even when it is false")
+    }
+
+    /// Absent ternary and absent retired key defaults to `.ask` without inventing keys.
     func testNoTernaryAndNoLegacyDefaultsToAsk() {
         let manager = CellularPermissionManager()
 
@@ -86,7 +99,7 @@ final class CellularPermissionManagerTests: XCTestCase {
         XCTAssertNil(UserDefaults.standard.object(forKey: Keys.legacyDismissed))
     }
 
-    /// Ternary wins over a leftover dual-written legacy bool; legacy is cleaned up.
+    /// Ternary wins; leftover retired bool is cleaned up and does not change the preference.
     func testTernaryAlwaysAllowWinsAndStripsLegacyResidue() {
         let ud = UserDefaults.standard
         ud.set("alwaysAllow", forKey: Keys.ternary)
@@ -97,10 +110,10 @@ final class CellularPermissionManagerTests: XCTestCase {
         XCTAssertEqual(manager.currentPermission, .alwaysAllow)
         XCTAssertEqual(ud.string(forKey: Keys.ternary), "alwaysAllow")
         XCTAssertNil(ud.object(forKey: Keys.legacyDismissed),
-                     "Dual-written legacy residue must be removed once ternary is loaded")
+                     "Retired dismissed residue must be removed once ternary is loaded")
     }
 
-    /// Ternary `.ask` is authoritative even if legacy true remains (edge dual-write residue).
+    /// Ternary `.ask` is authoritative even if the retired flag is still true.
     func testTernaryAskWinsOverLegacyTrue() {
         let ud = UserDefaults.standard
         ud.set("ask", forKey: Keys.ternary)
@@ -114,7 +127,7 @@ final class CellularPermissionManagerTests: XCTestCase {
 
     // MARK: - Durable write path is ternary only
 
-    /// `setAlwaysAllow()` must not dual-write the pre-ternary bool.
+    /// `setAlwaysAllow()` must not write the retired pre-ternary bool.
     func testSetAlwaysAllowWritesTernaryOnlyAndDoesNotCreateLegacy() {
         let ud = UserDefaults.standard
         let manager = CellularPermissionManager()
@@ -124,19 +137,19 @@ final class CellularPermissionManagerTests: XCTestCase {
         XCTAssertEqual(manager.currentPermission, .alwaysAllow)
         XCTAssertEqual(ud.string(forKey: Keys.ternary), "alwaysAllow")
         XCTAssertNil(ud.object(forKey: Keys.legacyDismissed),
-                     "setAlwaysAllow must not dual-write hasDismissedDataUsageNotification")
+                     "setAlwaysAllow must not write hasDismissedDataUsageNotification")
     }
 
-    /// If legacy is still present when the user chooses Always Allow, remove it.
+    /// If the retired flag is still present when the user chooses Always Allow, remove it.
     func testSetAlwaysAllowRemovesExistingLegacyFlag() {
         let ud = UserDefaults.standard
         ud.set(true, forKey: Keys.legacyDismissed)
-        // Seed ternary so init does not migrate/remove before setAlwaysAllow.
+        // Seed ternary so init loads Always Allow's sibling `.ask` rather than inventing a write.
         ud.set("ask", forKey: Keys.ternary)
 
         let manager = CellularPermissionManager()
         XCTAssertEqual(manager.currentPermission, .ask)
-        // Init already strips legacy when ternary loads; re-seed to prove setAlwaysAllow cleans.
+        // Init already strips the retired key; re-seed to prove setAlwaysAllow cleans.
         ud.set(true, forKey: Keys.legacyDismissed)
 
         manager.setAlwaysAllow()
