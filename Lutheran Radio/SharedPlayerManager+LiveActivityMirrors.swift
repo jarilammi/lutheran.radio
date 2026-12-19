@@ -178,9 +178,10 @@ extension SharedPlayerManager {
     ///
     /// Instant-feedback **write** and ``loadSharedState()`` **read** use the same freshness
     /// helper; this function is the play/pause **proposal** so ``handleWidgetPlay()`` /
-    /// ``handleWidgetStop()`` and Live Activity toggle mirror warming do not pass leftover
-    /// session into ``writeInstantFeedback(language:)`` or ``persistLiveActivityLanguageMirror(_:)``.
-    /// Writer coerce and the read ignore remain defense in depth.
+    /// ``handleWidgetStop()`` and extension Live Activity toggle mirror warming do not pass
+    /// leftover session into ``writeInstantFeedback(language:)`` or
+    /// ``persistLiveActivityLanguageMirror(_:)``. Writer coerce and the read ignore remain
+    /// defense in depth.
     ///
     /// ``settledSessionOrHomeLiveChromeLanguages()`` stays session-first for callers that
     /// only need “a settled stream exists” — do not use that list’s ``.first`` here.
@@ -188,6 +189,10 @@ extension SharedPlayerManager {
     /// Live Activity **views** must not call this — they use `context.state.currentLanguage` only.
     ///
     /// - Returns: Non-empty language code for optimistic play/pause writes.
+    /// - Note: Main-app ``performLiveActivityToggle()`` warms the durable language
+    ///   mirror from ``liveActivityLanguageCodeForContentPush()`` so a destination
+    ///   stamp is not rewritten to a lagging settled session. Extension toggle and
+    ///   home/Control play/pause still propose this resolve.
     /// - SeeAlso: ``writeInstantFeedback(language:)``, ``loadSharedState()``,
     ///   ``persistLiveActivityLanguageMirror(_:)``,
     ///   ``settledSessionOrHomeLiveChromeLanguages()``,
@@ -195,6 +200,8 @@ extension SharedPlayerManager {
     ///   ``languageForInstantFeedbackWrite(_:)``,
     ///   ``WidgetIntentExecution/performLiveActivityToggle()``,
     ///   ``WidgetIntentExecution/languageForPlayPauseOptimisticWrite(resolutionLanguage:)``,
+    ///   ``WidgetIntentExecution/executeOptimisticToggle(plan:language:)``,
+    ///   ``liveActivityLanguageCodeForContentPush()``,
     ///   docs/Home-Live-Chrome-App-Group-Mirror-Design.md (§5.3).
     nonisolated static func languageForLiveActivityOrWidgetOptimistic() -> String {
         if let settled = settledLanguageForInstantFeedback() {

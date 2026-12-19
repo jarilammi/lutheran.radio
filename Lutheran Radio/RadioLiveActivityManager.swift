@@ -3347,13 +3347,16 @@ class RadioLiveActivityManager: ObservableObject {
     ///
     /// - Parameters:
     ///   - actorMetadata: ``SharedPlayerManager/currentStreamMetadata``.
-    ///   - actorLanguage: Language the actor title belongs to.
+    ///   - actorLanguage: Language the actor title belongs to
+    ///     (``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``).
+    ///     The content-push destination stamp is not that language.
     ///   - systemHeldMetadata: ``lastPushedContent`` or owned `content.state` metadata.
     ///   - resolvedLanguage: Language the optimistic toggle will publish.
     /// - Returns: Actor metadata when it is displayable and the language matches;
     ///   otherwise `systemHeldMetadata`.
     /// - SeeAlso: ``streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
-    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:)``,
+    ///   ``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
+    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:destinationLanguage:)``,
     ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
     /// - Note: `nonisolated` so the optimistic pause/Play path can copy the title
@@ -3380,13 +3383,20 @@ class RadioLiveActivityManager: ObservableObject {
     /// non-empty and differ, the previous station's title must not ride under the
     /// new language. The actor title may ride only when it is displayable and
     /// belongs to the destination language; otherwise the title is cleared.
+    /// Destination language may already be on the card while
+    /// ``SharedPlayerManager/currentStreamMetadata`` still holds the previous
+    /// station's title. Same-language copy must not treat the content-push
+    /// destination stamp as proof that leftover title belongs to dest.
     /// Language-changing stream switch still clears metadata on
     /// ``recordOptimisticStreamSwitchContent(language:visualState:)`` and
     /// ``LutheranRadioLiveActivityAttributes/ContentState/replacingCurrentLanguage(_:)``.
     ///
     /// - Parameters:
     ///   - actorMetadata: ``SharedPlayerManager/currentStreamMetadata``.
-    ///   - actorLanguage: Language the actor title belongs to.
+    ///   - actorLanguage: Language the actor title belongs to
+    ///     (``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``).
+    ///     Do not pass ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``
+    ///     while the dest station is not yet attached and the actor stash is uncleared.
     ///   - systemHeldMetadata: ``lastPushedContent`` or owned `content.state` metadata.
     ///   - systemHeldLanguage: Language that system-held metadata belongs to.
     ///   - resolvedLanguage: Language the optimistic toggle will publish.
@@ -3394,7 +3404,8 @@ class RadioLiveActivityManager: ObservableObject {
     ///   `nil` on a language change with no destination title; otherwise the
     ///   same-language toggle result.
     /// - SeeAlso: ``streamMetadataForOptimisticSameLanguageToggle(actorMetadata:actorLanguage:systemHeldMetadata:resolvedLanguage:)``,
-    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:)``,
+    ///   ``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
+    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:destinationLanguage:)``,
     ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
     ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
@@ -5805,28 +5816,70 @@ class RadioLiveActivityManager: ObservableObject {
         )
     }
 
+    /// Language the optimistic pause or Play ContentState should publish.
+    ///
+    /// Co-heal uses ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``
+    /// so a destination stamp that is already on the card wins while
+    /// ``DirectStreamingPlayer/selectedStream`` still names the previous station.
+    /// Same-language toggles keep the owned language. Does **not** invent a
+    /// hard-default privacy `"en"` when content-push language is empty.
+    ///
+    /// - Parameters:
+    ///   - ownedContentLanguage: Owned `content.state.currentLanguage`.
+    ///   - contentPushLanguage: ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``.
+    /// - Returns: `contentPushLanguage` when it is non-empty and differs from owned;
+    ///   otherwise `ownedContentLanguage`.
+    /// - SeeAlso: ``languageForOptimisticToggleContentAlignment(lastPushedLanguage:ownedContentLanguage:selectedStreamLanguage:durableLanguageMirror:destinationLanguage:)``,
+    ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    /// - Note: `nonisolated` so the optimistic pause/Play path can choose language
+    ///   without hopping onto this manager. The function reads no actor state.
+    nonisolated static func languageForOptimisticToggleContentCoHeal(
+        ownedContentLanguage: String,
+        contentPushLanguage: String
+    ) -> String {
+        if !contentPushLanguage.isEmpty, ownedContentLanguage != contentPushLanguage {
+            return contentPushLanguage
+        }
+        return ownedContentLanguage
+    }
+
     /// Resolves language chrome for visual-only optimistic toggle ``lastPushedContent`` alignment.
     ///
-    /// Prefer stream-attach language over lagging suppress memory so pause/play after a stream
-    /// switch cannot re-stamp a prior `currentLanguage` into ``lastPushedContent`` while the
-    /// engine already plays the destination. Does **not** invent a hard-default privacy `"en"`
-    /// when stream attach is empty — falls through to owned / durable mirror / last-pushed.
+    /// Prefer content-push / destination-stamp language over a lagging
+    /// ``DirectStreamingPlayer/selectedStream`` so pause or Play during an in-flight
+    /// chip switch cannot snap ``lastPushedContent`` back to the previous station.
+    /// When that destination is empty, prefer stream-attach language over lagging
+    /// suppress memory so pause/play after the engine has already advanced cannot
+    /// re-stamp a prior `currentLanguage`. Does **not** invent a hard-default privacy
+    /// `"en"` when stream attach is empty — falls through to owned / durable mirror /
+    /// last-pushed.
     ///
     /// - Parameters:
     ///   - lastPushedLanguage: ``lastPushedContent.currentLanguage``, if any.
     ///   - ownedContentLanguage: Owned `content.state.currentLanguage`, if any.
     ///   - selectedStreamLanguage: ``DirectStreamingPlayer/selectedStream`` language (empty when unset).
     ///   - durableLanguageMirror: ``SharedPlayerManager/loadLiveActivityLanguageMirror()``, if any.
+    ///   - destinationLanguage: Content-push / destination-stamp language, if any.
+    ///     Empty or `nil` leaves the selected-stream preference in place.
     /// - Returns: Non-empty language when any source provides one; otherwise empty (caller may
     ///   fall back to ``mainAppLiveActivityLanguageCode()`` for a non-empty product default).
-    /// - SeeAlso: ``recordOptimisticToggleContent(visualState:)``,
+    /// - SeeAlso: ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:destinationLanguage:)``,
+    ///   ``languageForOptimisticToggleContentCoHeal(ownedContentLanguage:contentPushLanguage:)``,
+    ///   ``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
     static func languageForOptimisticToggleContentAlignment(
         lastPushedLanguage: String?,
         ownedContentLanguage: String?,
         selectedStreamLanguage: String,
-        durableLanguageMirror: String?
+        durableLanguageMirror: String?,
+        destinationLanguage: String? = nil
     ) -> String {
+        if let destination = destinationLanguage, !destination.isEmpty {
+            return destination
+        }
         if !selectedStreamLanguage.isEmpty {
             return selectedStreamLanguage
         }
@@ -5840,6 +5893,34 @@ class RadioLiveActivityManager: ObservableObject {
             return last
         }
         return ""
+    }
+
+    /// Language the actor program title belongs to on an optimistic pause or Play.
+    ///
+    /// Title ownership follows the station the player has actually attached
+    /// (``DirectStreamingPlayer/attachedItemLanguageCode``). Language chrome,
+    /// durable-mirror warm, co-heal, and ``lastPushedContent`` alignment follow
+    /// ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()`` instead.
+    /// An empty attach means a leftover actor title must not ride under dest
+    /// while the dest station is not yet attached and the stash is uncleared.
+    ///
+    /// - Parameter attachedItemLanguageCode: Language bound to the current or
+    ///   soft-paused item; `nil` after hard teardown.
+    /// - Returns: Non-empty attached language, otherwise empty.
+    /// - SeeAlso: ``streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
+    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:destinationLanguage:)``,
+    ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
+    ///   ``DirectStreamingPlayer/attachedItemLanguageCode``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    /// - Note: `nonisolated` so the optimistic pause/Play path can choose title
+    ///   language without hopping onto this manager. The function reads no actor state.
+    nonisolated static func languageForOptimisticToggleActorTitle(
+        attachedItemLanguageCode: String?
+    ) -> String {
+        guard let attached = attachedItemLanguageCode, !attached.isEmpty else {
+            return ""
+        }
+        return attached
     }
 
     /// Whether soft playing-ensure pushes should run now, or stay quiet after budget exhaustion.
@@ -8849,8 +8930,14 @@ class RadioLiveActivityManager: ObservableObject {
     ///   - visualState: Optimistic control visual (`.userPaused`, `.playing`, or Connecting).
     ///   - actorProgramMetadata: ``SharedPlayerManager/currentStreamMetadata`` when the
     ///     caller has it. Default `nil` keeps system-held metadata on a same-language toggle.
-    ///   - actorLanguage: Language that title belongs to. Default `nil` keeps system-held
-    ///     metadata on a same-language toggle so existing callers do not change alignment.
+    ///   - actorLanguage: Language that title belongs to
+    ///     (``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``).
+    ///     Default `nil` keeps system-held metadata on a same-language toggle so
+    ///     existing callers do not copy an actor title they did not name.
+    ///   - destinationLanguage: Content-push / destination-stamp language
+    ///     ``lastPushedContent`` should publish. Default `nil` keeps selected-stream
+    ///     alignment so existing callers do not change alignment. Do not pass the
+    ///     dest stamp as `actorLanguage` while the dest station is not yet attached.
     /// - Postcondition: ``lastPushedContent`` reflects `visualState` and language when any
     ///   source is available. Same-language displayable `actorProgramMetadata` replaces
     ///   system-held metadata. A language change drops previous-station metadata unless
@@ -8877,6 +8964,7 @@ class RadioLiveActivityManager: ObservableObject {
     ///   ``shouldSuppressVisualDifferingPlayingContentPushWhileIneligible(isRequestEligible:freezeSoftBudgetExhausted:ownedVisual:candidateVisual:)``,
     ///   ``recordOptimisticStreamSwitchContent(language:visualState:)``,
     ///   ``streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
+    ///   ``languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
     ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
     ///   ``WidgetIntentExecution/performLiveActivityToggle()``,
     ///   ``WidgetIntentExecution/executeOptimisticToggle(plan:language:)``,
@@ -8885,7 +8973,8 @@ class RadioLiveActivityManager: ObservableObject {
     func recordOptimisticToggleContent(
         visualState: PlayerVisualState,
         actorProgramMetadata: StreamProgramMetadata? = nil,
-        actorLanguage: String? = nil
+        actorLanguage: String? = nil,
+        destinationLanguage: String? = nil
     ) {
         // A new pause or Play owns the next playing update. The previous station's
         // closed Connecting apply must not hold that update until the spaced retry.
@@ -8906,16 +8995,19 @@ class RadioLiveActivityManager: ObservableObject {
         cancelPostQuietLongHorizonPlayingEnsure()
         cancelPostQuietLongHorizonDualAxisEnsure()
         clearContentPushDiagnosticsSignatures()
-        // Prefer stream-attach / durable mirror over lagging lastPushed language so pause after
-        // a stream switch cannot freeze prior-language suppress memory while the engine already
-        // plays the destination (device residual: lastPushed stayed prior across switch).
+        // Prefer content-push / destination-stamp language over lagging selectedStream
+        // so pause during an in-flight chip switch cannot snap lastPushed back to the
+        // previous station. Title selection uses actorLanguage (attached station),
+        // not that destination stamp. When destination is omitted, stream-attach still
+        // outranks lagging lastPushed after the engine has already advanced.
         // Language is resolved first so the snapshot fallback cannot reattach the previous
         // station's title after an optimistic switch cleared last-pushed and owned metadata.
         let resolved = Self.languageForOptimisticToggleContentAlignment(
             lastPushedLanguage: lastPushedContent?.currentLanguage,
             ownedContentLanguage: currentActivity?.content.state.currentLanguage,
             selectedStreamLanguage: DirectStreamingPlayer.shared.selectedStream.languageCode,
-            durableLanguageMirror: SharedPlayerManager.loadLiveActivityLanguageMirror()
+            durableLanguageMirror: SharedPlayerManager.loadLiveActivityLanguageMirror(),
+            destinationLanguage: destinationLanguage
         )
         let language = resolved.isEmpty
             ? SharedPlayerManager.mainAppLiveActivityLanguageCode()
@@ -8928,9 +9020,11 @@ class RadioLiveActivityManager: ObservableObject {
             lastPushedContent?.currentLanguage
             ?? currentActivity?.content.state.currentLanguage
             ?? ""
-        // Same-language actor title is what the accepted pause/play update must carry.
-        // A language co-heal must not keep the previous station's title. Callers that
-        // omit actorLanguage keep system-held metadata only when language is unchanged.
+        // Same-language actor title is what the accepted pause/play update must carry,
+        // and only when actorLanguage names the attached station that title belongs to.
+        // Dest chrome already on the card is not that proof. A language co-heal must
+        // not keep the previous station's title. Callers that omit actorLanguage keep
+        // system-held metadata only when language is unchanged.
         let metadata = Self.streamMetadataForOptimisticToggle(
             actorMetadata: actorLanguage == nil ? nil : actorProgramMetadata,
             actorLanguage: actorLanguage ?? "",
@@ -10766,13 +10860,15 @@ class RadioLiveActivityManager: ObservableObject {
         lastPushedLanguage: String?,
         ownedContentLanguage: String?,
         selectedStreamLanguage: String,
-        durableLanguageMirror: String?
+        durableLanguageMirror: String?,
+        destinationLanguage: String? = nil
     ) -> String {
         Self.languageForOptimisticToggleContentAlignment(
             lastPushedLanguage: lastPushedLanguage,
             ownedContentLanguage: ownedContentLanguage,
             selectedStreamLanguage: selectedStreamLanguage,
-            durableLanguageMirror: durableLanguageMirror
+            durableLanguageMirror: durableLanguageMirror,
+            destinationLanguage: destinationLanguage
         )
     }
 

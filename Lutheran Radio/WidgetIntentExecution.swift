@@ -259,8 +259,11 @@ enum WidgetIntentExecution {
     /// ActivityKit content and the durable mirror so a rapid second tap resolves from the
     /// post-toggle glyph rather than stale pre-tap content. Same-language toggles keep
     /// program metadata; a language co-heal drops the previous station's title.
-    /// Main-app ``RadioLiveActivityManager/lastPushedContent`` is aligned so actor-driven
-    /// pushes do not thrash the optimistic glyph before sticky lock / soft silence converge.
+    /// Main-app language-mirror warm uses ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``
+    /// so a destination stamp already live during a chip switch is not rewritten to the
+    /// previous station. Main-app ``RadioLiveActivityManager/lastPushedContent`` is aligned
+    /// so actor-driven pushes do not thrash the optimistic glyph before sticky lock /
+    /// soft silence converge.
     ///
     /// **Post-term / reboot:** when ``SharedPlayerManager/shouldDistrustDurableMirrorPlayPlanning()``
     /// is true, durable mirror alone must not plan `.play` (stale App Group after dirty
@@ -278,6 +281,7 @@ enum WidgetIntentExecution {
     ///   ``WidgetIntentCoordinators/planLiveActivityToggle(resolution:distrustDurableMirrorPlay:isConnectingPlayback:)``,
     ///   ``pushOptimisticLiveActivityToggleContent(visualState:)``,
     ///   ``SharedPlayerManager/persistLiveActivityToggleVisualStateMirror(_:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
     ///   ``SharedPlayerManager/shouldDistrustDurableMirrorPlayPlanning()``,
     ///   ``SharedPlayerManager/isConnectingPlayback``,
     ///   ``PlayerVisualState/optimisticLiveActivityVisualAfterPlayPlan(canSoftResumeSameStream:)``,
@@ -339,11 +343,15 @@ enum WidgetIntentExecution {
             return
         }
         SharedPlayerManager.persistLiveActivityToggleVisualStateMirror(optimisticTarget)
-        // Warm the language mirror from freshness-settled session / live chrome (same
-        // resolve as play/pause proposal). Do not re-stamp leftover session or a lagging
-        // ContentState language when the settled stream has already advanced — that prior
-        // code would then win the durable-mirror fallback on the next play/pause.
+        // Main-app Live Activity language follows content-push so a destination stamp
+        // already warmed by a chip switch is not rewritten to the previous station
+        // while selectedStream still lags. Extension hosts keep the play/pause
+        // proposal: settled session / live chrome, then the durable language mirror.
+        #if LUTHERAN_MAIN_APP
+        let optimisticLanguage = await SharedPlayerManager.shared.liveActivityLanguageCodeForContentPush()
+        #else
         let optimisticLanguage = SharedPlayerManager.languageForLiveActivityOrWidgetOptimistic()
+        #endif
         if !optimisticLanguage.isEmpty {
             SharedPlayerManager.persistLiveActivityLanguageMirror(optimisticLanguage)
         }
@@ -389,12 +397,16 @@ enum WidgetIntentExecution {
     ///
     /// Updates every active/stale `Activity` whose content visual differs from `visualState`.
     /// On the main app, a same-language pause or Play copies the actor's current program
-    /// title onto that ContentState when it is displayable
+    /// title onto that ContentState when it is displayable and belongs to the attached
+    /// station
     /// (``RadioLiveActivityManager/streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``).
-    /// A language co-heal (selected stream language differs from owned content language)
-    /// drops the previous station's ``streamMetadata`` unless the actor already has a
-    /// displayable destination title. Extension hosts keep visual-only replace. On the
-    /// main app, aligns ``RadioLiveActivityManager/lastPushedContent`` to the same title
+    /// Destination language may already be on the card while the actor title still
+    /// belongs to the previous station; same-language copy must not treat the
+    /// content-push destination stamp as proof of title ownership. A language co-heal
+    /// (content-push language differs from owned content language) drops the previous
+    /// station's ``streamMetadata`` unless the actor already has a displayable
+    /// destination title. Extension hosts keep visual-only replace. On the main app,
+    /// aligns ``RadioLiveActivityManager/lastPushedContent`` to the same title
     /// and glyph so subsequent ``updateCurrentActivity()`` calls do not regress while the
     /// actor catches up.
     ///
@@ -407,10 +419,15 @@ enum WidgetIntentExecution {
     ///   ActivityKit service) so those hosts stay free of system-service connection failures;
     ///   main-app last-pushed alignment
     ///   still runs so white-box suppression tests can exercise the thrash guard. On the main
-    ///   app, when ``DirectStreamingPlayer/selectedStream`` language differs from owned
-    ///   ContentState language, the optimistic push co-heals language with the visual flip so
-    ///   pause after stream switch does not re-stamp lagging prior-language chrome, and it
-    ///   does not keep the previous station's program title under the new language.
+    ///   app, when ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()`` differs
+    ///   from owned ContentState language, the optimistic push co-heals language with the
+    ///   visual flip so pause after stream switch does not re-stamp lagging prior-language
+    ///   chrome, and it does not keep the previous station's program title under the new
+    ///   language. Content-push language prefers ``streamSwitchConnectingLanguageCode``
+    ///   while that stamp is live, so pause during an in-flight chip switch cannot snap
+    ///   the card back to ``DirectStreamingPlayer/selectedStream``. Title selection
+    ///   follows ``RadioLiveActivityManager/languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
+    ///   not that destination stamp.
     /// - Important: While request is ineligible, Connecting (``.prePlay``) over owned
     ///   ``.userPaused`` or ``.playing`` does not call `Activity.update`, including explicit
     ///   fresh-attach Play. The main-app record below still runs. ``.prePlay`` sets
@@ -425,7 +442,10 @@ enum WidgetIntentExecution {
     ///   ``pushOptimisticLiveActivityStreamSwitchContent(languageCode:visualState:)``,
     ///   ``LutheranRadioLiveActivityAttributes/ContentState/replacingVisualState(_:)``,
     ///   ``RadioLiveActivityManager/streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
-    ///   ``RadioLiveActivityManager/languageForOptimisticToggleContentAlignment(lastPushedLanguage:ownedContentLanguage:selectedStreamLanguage:durableLanguageMirror:)``,
+    ///   ``RadioLiveActivityManager/languageForOptimisticToggleContentCoHeal(ownedContentLanguage:contentPushLanguage:)``,
+    ///   ``RadioLiveActivityManager/languageForOptimisticToggleContentAlignment(lastPushedLanguage:ownedContentLanguage:selectedStreamLanguage:durableLanguageMirror:destinationLanguage:)``,
+    ///   ``RadioLiveActivityManager/languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
     ///   ``RadioLiveActivityManager/shouldSuppressConnectingContentPushWhileIneligible(isRequestEligible:ownedVisual:candidateVisual:explicitFreshAttachPlay:)``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md (explicit Play visual, Home-widget Play).
     static func pushOptimisticLiveActivityToggleContent(visualState: PlayerVisualState) async {
@@ -435,8 +455,14 @@ enum WidgetIntentExecution {
         #if LUTHERAN_MAIN_APP
         // Read before ActivityKit IPC. ``stop()`` is already suspended on this await,
         // so the actor hop is re-entrant and sees the title the player already has.
+        // Content-push language is chrome. Title ownership follows the attached station.
         let actorMetadata = await SharedPlayerManager.shared.currentStreamMetadata
-        let actorLanguage = await SharedPlayerManager.shared.liveActivityLanguageCodeForContentPush()
+        let contentPushLanguage = await SharedPlayerManager.shared.liveActivityLanguageCodeForContentPush()
+        let actorTitleLanguage = await MainActor.run {
+            RadioLiveActivityManager.languageForOptimisticToggleActorTitle(
+                attachedItemLanguageCode: DirectStreamingPlayer.shared.attachedItemLanguageCode
+            )
+        }
         #endif
 
         if !skipActivityKitIPC {
@@ -471,21 +497,24 @@ enum WidgetIntentExecution {
                     continue
                 }
                 #endif
-                // Main-app: co-heal language chrome when stream attach already advanced but
-                // system-held ContentState language still lags (pause/play after switch must
-                // not re-stamp prior-language via replacingVisualState alone). Same-language
-                // pause/play carries the actor title. A language co-heal drops the previous
-                // station's title unless the actor already has the destination title.
-                // Extension keeps visual-only replace.
+                // Main-app: co-heal language chrome when content-push language already
+                // advanced but system-held ContentState language still lags (pause/play
+                // after switch must not re-stamp prior-language via replacingVisualState
+                // alone). Content-push prefers the destination stamp while selectedStream
+                // still names the previous station, so pause during that window cannot
+                // snap the card back. Same-language pause/play carries the actor title
+                // only when that title belongs to the attached station. Dest chrome
+                // already on the card is not proof of title ownership. A language
+                // co-heal drops the previous station's title unless the actor already
+                // has the destination title. Extension keeps visual-only replace.
                 #if LUTHERAN_MAIN_APP
-                let selectedLanguage = DirectStreamingPlayer.shared.selectedStream.languageCode
-                let resolvedLanguage =
-                    (!selectedLanguage.isEmpty && current.currentLanguage != selectedLanguage)
-                    ? selectedLanguage
-                    : current.currentLanguage
+                let resolvedLanguage = RadioLiveActivityManager.languageForOptimisticToggleContentCoHeal(
+                    ownedContentLanguage: current.currentLanguage,
+                    contentPushLanguage: contentPushLanguage
+                )
                 let metadata = RadioLiveActivityManager.streamMetadataForOptimisticToggle(
                     actorMetadata: actorMetadata,
-                    actorLanguage: actorLanguage,
+                    actorLanguage: actorTitleLanguage,
                     systemHeldMetadata: current.streamMetadata,
                     systemHeldLanguage: current.currentLanguage,
                     resolvedLanguage: resolvedLanguage
@@ -513,7 +542,8 @@ enum WidgetIntentExecution {
             RadioLiveActivityManager.shared.recordOptimisticToggleContent(
                 visualState: visualState,
                 actorProgramMetadata: actorMetadata,
-                actorLanguage: actorLanguage
+                actorLanguage: actorTitleLanguage,
+                destinationLanguage: contentPushLanguage
             )
         }
         #endif

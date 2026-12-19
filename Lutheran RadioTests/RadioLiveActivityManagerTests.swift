@@ -69,6 +69,7 @@ class RadioLiveActivityManagerTests: XCTestCase {
         // Singleton suppress memory must not leak across tests (optimistic stream-switch
         // / attribute-events cases write lastPushedContent without endActivity).
         manager._test_clearLastPushedContent()
+        await SharedPlayerManager.shared.clearStreamSwitchDestinationLanguageIfNotHolding()
     }
     
     override func tearDown() async throws {
@@ -83,6 +84,8 @@ class RadioLiveActivityManagerTests: XCTestCase {
         manager?.stopLocalUpdateTimer()
         manager?.activityObservationTask?.cancel()
         SharedPlayerManager._test_setIsRunningAsIOSAppOnMac(nil)
+        // Destination stamp must not leak into a later toggle-alignment case.
+        await SharedPlayerManager.shared.clearStreamSwitchDestinationLanguageIfNotHolding()
         // The seam cancel stops the work; the observer is reset on next use.
         manager = nil
         try await super.tearDown()
@@ -2048,6 +2051,42 @@ class RadioLiveActivityManagerTests: XCTestCase {
             ),
             "",
             "Empty sources must not invent a language code"
+        )
+        // Destination stamp / content-push language outranks a lagging selectedStream.
+        XCTAssertEqual(
+            manager._test_languageForOptimisticToggleContentAlignment(
+                lastPushedLanguage: "sv",
+                ownedContentLanguage: "fi",
+                selectedStreamLanguage: "sv",
+                durableLanguageMirror: "fi",
+                destinationLanguage: "fi"
+            ),
+            "fi",
+            "Destination stamp must outrank lagging selectedStream / lastPushed"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.languageForOptimisticToggleContentCoHeal(
+                ownedContentLanguage: "fi",
+                contentPushLanguage: "fi"
+            ),
+            "fi",
+            "Pause must keep destination language already on the card"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.languageForOptimisticToggleContentCoHeal(
+                ownedContentLanguage: "sv",
+                contentPushLanguage: "fi"
+            ),
+            "fi",
+            "Owned language that still lags content-push must co-heal forward"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.languageForOptimisticToggleContentCoHeal(
+                ownedContentLanguage: "fi",
+                contentPushLanguage: ""
+            ),
+            "fi",
+            "Empty content-push language must not invent a replacement"
         )
     }
 
@@ -5379,7 +5418,7 @@ class RadioLiveActivityManagerTests: XCTestCase {
     /// The destination actor title may ride. Same-language copy stays.
     /// Does **not** add a metadata ensure rail. Does **not** claim lock-screen paint.
     ///
-    /// Why this pattern is required: after a station change, selected-stream language
+    /// Why this pattern is required: after a station change, content-push language
     /// can already be the destination while owned ContentState still shows the prior
     /// language and prior program title. Pause then co-heals language. Keeping the
     /// system-held title would publish the previous program under the new flag.
@@ -5480,6 +5519,145 @@ class RadioLiveActivityManagerTests: XCTestCase {
             "Language co-heal may store the destination actor title"
         )
         XCTAssertEqual(manager.lastPushedContent?.currentLanguage, destLanguage)
+    }
+
+    /// Pause during an in-flight chip switch must keep the destination language
+    /// already stamped for content push, even while ``selectedStream`` still names
+    /// the previous station. A leftover previous-station title must not ride under
+    /// that dest chrome.
+    ///
+    /// Protects lock-screen language chrome: the chip path stamps dest and can
+    /// publish dest ContentState before ``prepareStreamChoice`` advances
+    /// ``selectedStream``. Optimistic pause that co-heals to selectedStream would
+    /// snap the flag and name back. After dest is already on the card, same-language
+    /// copy must not treat the dest stamp as proof that the leftover actor title
+    /// belongs to dest.
+    /// Does **not** add a metadata ensure rail. Does **not** claim lock-screen paint.
+    ///
+    /// Why this pattern is required: dest stamp, durable language mirror, and
+    /// last-pushed dest can all be live while the engine model still lags and the
+    /// actor stash still holds the previous program. Language chrome follows
+    /// content-push. Title selection follows the attached station.
+    ///
+    /// - SeeAlso: ``RadioLiveActivityManager/languageForOptimisticToggleContentCoHeal(ownedContentLanguage:contentPushLanguage:)``,
+    ///   ``RadioLiveActivityManager/languageForOptimisticToggleContentAlignment(lastPushedLanguage:ownedContentLanguage:selectedStreamLanguage:durableLanguageMirror:destinationLanguage:)``,
+    ///   ``RadioLiveActivityManager/recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:destinationLanguage:)``,
+    ///   ``RadioLiveActivityManager/languageForOptimisticToggleActorTitle(attachedItemLanguageCode:)``,
+    ///   ``RadioLiveActivityManager/streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
+    ///   ``SharedPlayerManager/stampStreamSwitchDestinationLanguage(_:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testOptimisticToggleKeepsDestinationLanguageWhileSelectedStreamLags() async {
+        let priorLanguage = DirectStreamingPlayer.shared.selectedStream.languageCode
+        XCTAssertFalse(priorLanguage.isEmpty, "Precondition: selected stream language must be set")
+        let destLanguage = priorLanguage == "fi" ? "et" : "fi"
+        let priorTitle = StreamProgramMetadata(programTitle: "Prior Title", speaker: "Reader")
+        let priorMirror = SharedPlayerManager.loadLiveActivityLanguageMirror()
+
+        await SharedPlayerManager.shared.stampStreamSwitchDestinationLanguage(destLanguage)
+        let contentPushLanguage = await SharedPlayerManager.shared.liveActivityLanguageCodeForContentPush()
+        XCTAssertEqual(
+            contentPushLanguage,
+            destLanguage,
+            "Precondition: content-push language must already be the destination stamp"
+        )
+        XCTAssertEqual(
+            DirectStreamingPlayer.shared.selectedStream.languageCode,
+            priorLanguage,
+            "Precondition: selectedStream must still name the previous station"
+        )
+        let actorTitleLanguage = RadioLiveActivityManager.languageForOptimisticToggleActorTitle(
+            attachedItemLanguageCode: DirectStreamingPlayer.shared.attachedItemLanguageCode
+        )
+        XCTAssertNotEqual(
+            actorTitleLanguage,
+            destLanguage,
+            "Precondition: dest is chrome, not the attached station that owns the leftover title"
+        )
+
+        XCTAssertEqual(
+            RadioLiveActivityManager.languageForOptimisticToggleContentCoHeal(
+                ownedContentLanguage: destLanguage,
+                contentPushLanguage: contentPushLanguage
+            ),
+            destLanguage,
+            "Owned destination language must not snap back to lagging selectedStream"
+        )
+        XCTAssertEqual(
+            manager._test_languageForOptimisticToggleContentAlignment(
+                lastPushedLanguage: destLanguage,
+                ownedContentLanguage: destLanguage,
+                selectedStreamLanguage: priorLanguage,
+                durableLanguageMirror: destLanguage,
+                destinationLanguage: contentPushLanguage
+            ),
+            destLanguage,
+            "lastPushed alignment must keep dest while selectedStream still lags"
+        )
+
+        let pausedDest = makeActivityContent(
+            visualState: .playing,
+            metadata: nil,
+            currentLanguage: destLanguage
+        )
+        let stream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
+            continuation.yield(pausedDest)
+            continuation.finish()
+        }
+        manager._test_beginObservingSyntheticContentUpdates(stream)
+        let seeded = await waitUntil({ self.manager.lastPushedContent == pausedDest.state })
+        XCTAssertTrue(seeded, "Precondition: lastPushedContent already shows the destination language")
+
+        manager.recordOptimisticToggleContent(
+            visualState: .userPaused,
+            actorProgramMetadata: priorTitle,
+            actorLanguage: actorTitleLanguage,
+            destinationLanguage: contentPushLanguage
+        )
+        XCTAssertEqual(manager.lastPushedContent?.visualState, .userPaused)
+        XCTAssertEqual(
+            manager.lastPushedContent?.currentLanguage,
+            destLanguage,
+            "Optimistic pause must keep destination language while selectedStream still lags"
+        )
+        XCTAssertNil(
+            manager.lastPushedContent?.streamMetadata,
+            "Pause during the dest stamp must not restore a previous-station title"
+        )
+        XCTAssertNil(
+            RadioLiveActivityManager.streamMetadataForOptimisticToggle(
+                actorMetadata: priorTitle,
+                actorLanguage: actorTitleLanguage,
+                systemHeldMetadata: nil,
+                systemHeldLanguage: destLanguage,
+                resolvedLanguage: destLanguage
+            ),
+            "A leftover previous-station title must not ride under dest chrome"
+        )
+        XCTAssertNil(
+            RadioLiveActivityManager.streamMetadataForOptimisticToggle(
+                actorMetadata: priorTitle,
+                actorLanguage: RadioLiveActivityManager.languageForOptimisticToggleActorTitle(
+                    attachedItemLanguageCode: nil
+                ),
+                systemHeldMetadata: nil,
+                systemHeldLanguage: destLanguage,
+                resolvedLanguage: destLanguage
+            ),
+            "An uncleared leftover title must not ride after attach is already torn down"
+        )
+
+        await SharedPlayerManager.shared.clearStreamSwitchDestinationLanguageIfNotHolding()
+        if let priorMirror, !priorMirror.isEmpty {
+            SharedPlayerManager.persistLiveActivityLanguageMirror(priorMirror)
+        } else {
+            SharedPlayerManager.persistLiveActivityLanguageMirror(priorLanguage)
+        }
+        XCTAssertEqual(
+            DirectStreamingPlayer.shared.selectedStream.languageCode,
+            priorLanguage,
+            "Clearing the dest stamp must leave selectedStream on the previous station"
+        )
     }
 
     /// Ineligible Connecting must not spend an ActivityKit visual apply over committed
