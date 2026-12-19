@@ -230,7 +230,7 @@ iOS renders **both** system Now Playing and Live Activity when both are active â
 
 **Hardening (2026-07-15):** Factory reset explicitly clears the durable LA toggle mirror (not only LA-end / termination). After termination sentinel or device reboot (recorded boot identity mismatch), durable mirror alone must not plan **play** â€” ActivityKit `ContentState` remains trusted for real lock-screen glyphs (and for Connecting when no definitive peer exists).
 
-**Optimistic ContentState (2026-07-18):** Toggle intents publish the post-toggle control visual into ActivityKit content (program metadata preserved) and align main-app ``lastPushedContent`` so a rapid second tap resolves from the post-toggle glyph rather than stale pre-tap content. The durable mirror remains the empty-activities fallback.
+**Optimistic ContentState (2026-07-18):** Toggle intents publish the post-toggle control visual into ActivityKit content and align main-app ``lastPushedContent`` so a rapid second tap resolves from the post-toggle glyph rather than stale pre-tap content. Same-language toggles keep program metadata. A language co-heal drops the previous station's title. The durable mirror remains the empty-activities fallback.
 
 **Pause honesty while owned visual is still Connecting (2026-07-29):** ``stop()`` and home/Control ``executeOptimisticToggle`` warm the durable LA toggle mirror to ``.userPaused`` and publish optimistic ContentState (language preserved) without requiring prior owned ``.playing``. Multi-source resolve prefers definitive peers over frozen Connecting. See [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md).
 

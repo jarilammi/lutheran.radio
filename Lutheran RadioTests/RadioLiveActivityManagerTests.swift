@@ -376,9 +376,23 @@ class RadioLiveActivityManagerTests: XCTestCase {
     /// Protects lock-screen toggle latency: intent-path optimistic content must record
     /// ``lastPushedContent`` without ActivityKit IPC under test isolation so engine-complete
     /// ``updateCurrentActivity`` can suppress when actor visual matches the glyph.
+    /// Seeds the language alignment will publish so this stays a same-language preserve.
     func testOptimisticToggleAlignmentPreservesMetadataAndSuppressesMatchingCandidate() async {
         let metadata = StreamProgramMetadata(programTitle: "Morning Prayer", speaker: "Reader")
-        let playing = makeActivityContent(visualState: .playing, metadata: metadata, currentLanguage: "sv")
+        let expectedLanguage: String = {
+            let resolved = manager._test_languageForOptimisticToggleContentAlignment(
+                lastPushedLanguage: "sv",
+                ownedContentLanguage: nil,
+                selectedStreamLanguage: DirectStreamingPlayer.shared.selectedStream.languageCode,
+                durableLanguageMirror: SharedPlayerManager.loadLiveActivityLanguageMirror()
+            )
+            return resolved.isEmpty ? SharedPlayerManager.mainAppLiveActivityLanguageCode() : resolved
+        }()
+        let playing = makeActivityContent(
+            visualState: .playing,
+            metadata: metadata,
+            currentLanguage: expectedLanguage
+        )
         let stream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
             continuation.yield(playing)
             continuation.finish()
@@ -396,16 +410,7 @@ class RadioLiveActivityManagerTests: XCTestCase {
             "Optimistic control flip must not clear program title/speaker"
         )
         // Language prefers selectedStream / durable mirror over lagging lastPushed (heal residual);
-        // when those are empty, seeded lastPushed "sv" is preserved.
-        let expectedLanguage: String = {
-            let resolved = manager._test_languageForOptimisticToggleContentAlignment(
-                lastPushedLanguage: "sv",
-                ownedContentLanguage: nil,
-                selectedStreamLanguage: DirectStreamingPlayer.shared.selectedStream.languageCode,
-                durableLanguageMirror: SharedPlayerManager.loadLiveActivityLanguageMirror()
-            )
-            return resolved.isEmpty ? SharedPlayerManager.mainAppLiveActivityLanguageCode() : resolved
-        }()
+        // when those are empty, the seeded lastPushed language is preserved.
         XCTAssertEqual(
             manager.lastPushedContent?.currentLanguage,
             expectedLanguage,
@@ -435,9 +440,23 @@ class RadioLiveActivityManagerTests: XCTestCase {
     ///
     /// Protects pause honesty after stream-switch visual freeze: replace Connecting with
     /// `.userPaused` while language chrome stays on the destination stream.
+    /// Seeds the language alignment will publish so this stays a same-language preserve.
     func testOptimisticPauseFromPrePlayPreservesLanguageWithoutPriorPlaying() async {
         let metadata = StreamProgramMetadata(programTitle: "Predigt", speaker: "Pfarrer")
-        let connecting = makeActivityContent(visualState: .prePlay, metadata: metadata, currentLanguage: "de")
+        let expectedLanguage: String = {
+            let resolved = manager._test_languageForOptimisticToggleContentAlignment(
+                lastPushedLanguage: "de",
+                ownedContentLanguage: nil,
+                selectedStreamLanguage: DirectStreamingPlayer.shared.selectedStream.languageCode,
+                durableLanguageMirror: SharedPlayerManager.loadLiveActivityLanguageMirror()
+            )
+            return resolved.isEmpty ? SharedPlayerManager.mainAppLiveActivityLanguageCode() : resolved
+        }()
+        let connecting = makeActivityContent(
+            visualState: .prePlay,
+            metadata: metadata,
+            currentLanguage: expectedLanguage
+        )
         let stream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
             continuation.yield(connecting)
             continuation.finish()
@@ -449,15 +468,6 @@ class RadioLiveActivityManagerTests: XCTestCase {
         manager.recordOptimisticToggleContent(visualState: .userPaused)
 
         XCTAssertEqual(manager.lastPushedContent?.visualState, .userPaused)
-        let expectedLanguage: String = {
-            let resolved = manager._test_languageForOptimisticToggleContentAlignment(
-                lastPushedLanguage: "de",
-                ownedContentLanguage: nil,
-                selectedStreamLanguage: DirectStreamingPlayer.shared.selectedStream.languageCode,
-                durableLanguageMirror: SharedPlayerManager.loadLiveActivityLanguageMirror()
-            )
-            return resolved.isEmpty ? SharedPlayerManager.mainAppLiveActivityLanguageCode() : resolved
-        }()
         XCTAssertEqual(
             manager.lastPushedContent?.currentLanguage,
             expectedLanguage,
@@ -465,17 +475,16 @@ class RadioLiveActivityManagerTests: XCTestCase {
         )
         XCTAssertEqual(manager.lastPushedContent?.streamMetadata, metadata)
         // Owned surface still Connecting → suppress denied (ActivityKit push still required).
-        // Use owned language "de" (system-held Connecting freeze) even when lastPushed healed
-        // to a newer stream code — pause honesty is visual, not language invent on suppress gate.
+        // Pause honesty is visual, not language invent on the suppress gate.
         XCTAssertFalse(
             RadioLiveActivityManager.shouldSuppressLiveActivityContentPush(
                 lastPushed: manager.lastPushedContent,
                 candidate: LutheranRadioLiveActivityAttributes.ContentState(
                     visualState: .userPaused,
                     streamMetadata: metadata,
-                    currentLanguage: "de"
+                    currentLanguage: expectedLanguage
                 ),
-                ownedContentLanguage: "de",
+                ownedContentLanguage: expectedLanguage,
                 ownedContentVisual: .prePlay
             ),
             "Owned Connecting vs candidate userPaused must not suppress (pause honesty)"
@@ -5322,15 +5331,6 @@ class RadioLiveActivityManagerTests: XCTestCase {
             "Missing actor metadata keeps the system-held title"
         )
 
-        let playing = makeActivityContent(visualState: .playing, metadata: systemHeld, currentLanguage: "fi")
-        let stream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
-            continuation.yield(playing)
-            continuation.finish()
-        }
-        manager._test_beginObservingSyntheticContentUpdates(stream)
-        let seeded = await waitUntil({ self.manager.lastPushedContent == playing.state })
-        XCTAssertTrue(seeded, "Precondition: lastPushedContent carries the system-held title")
-
         let expectedLanguage: String = {
             let resolved = manager._test_languageForOptimisticToggleContentAlignment(
                 lastPushedLanguage: "fi",
@@ -5340,6 +5340,19 @@ class RadioLiveActivityManagerTests: XCTestCase {
             )
             return resolved.isEmpty ? SharedPlayerManager.mainAppLiveActivityLanguageCode() : resolved
         }()
+        let playing = makeActivityContent(
+            visualState: .playing,
+            metadata: systemHeld,
+            currentLanguage: expectedLanguage
+        )
+        let stream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
+            continuation.yield(playing)
+            continuation.finish()
+        }
+        manager._test_beginObservingSyntheticContentUpdates(stream)
+        let seeded = await waitUntil({ self.manager.lastPushedContent == playing.state })
+        XCTAssertTrue(seeded, "Precondition: lastPushedContent carries the system-held title")
+
         manager.recordOptimisticToggleContent(
             visualState: .userPaused,
             actorProgramMetadata: actorTitle,
@@ -5360,6 +5373,113 @@ class RadioLiveActivityManagerTests: XCTestCase {
         )
         XCTAssertEqual(manager.lastPushedContent?.currentLanguage, "et")
         XCTAssertEqual(manager.lastPushedContent?.visualState, .prePlay)
+    }
+
+    /// A language co-heal on optimistic pause drops the previous station's title.
+    /// The destination actor title may ride. Same-language copy stays.
+    /// Does **not** add a metadata ensure rail. Does **not** claim lock-screen paint.
+    ///
+    /// Why this pattern is required: after a station change, selected-stream language
+    /// can already be the destination while owned ContentState still shows the prior
+    /// language and prior program title. Pause then co-heals language. Keeping the
+    /// system-held title would publish the previous program under the new flag.
+    ///
+    /// - SeeAlso: ``RadioLiveActivityManager/streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
+    ///   ``RadioLiveActivityManager/recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:)``,
+    ///   ``LutheranRadioLiveActivityAttributes/ContentState/replacingCurrentLanguage(_:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testOptimisticToggleLanguageChangeDropsPreviousStationTitle() async {
+        let priorTitle = StreamProgramMetadata(programTitle: "Prior Title", speaker: "Reader")
+        let destTitle = StreamProgramMetadata(programTitle: "Destination Program", speaker: "Choir")
+        XCTAssertNil(
+            RadioLiveActivityManager.streamMetadataForOptimisticToggle(
+                actorMetadata: nil,
+                actorLanguage: "et",
+                systemHeldMetadata: priorTitle,
+                systemHeldLanguage: "sv",
+                resolvedLanguage: "et"
+            ),
+            "A language change must drop the previous station title"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.streamMetadataForOptimisticToggle(
+                actorMetadata: destTitle,
+                actorLanguage: "et",
+                systemHeldMetadata: priorTitle,
+                systemHeldLanguage: "sv",
+                resolvedLanguage: "et"
+            ),
+            destTitle,
+            "A language change may carry the destination actor title"
+        )
+        XCTAssertNil(
+            RadioLiveActivityManager.streamMetadataForOptimisticToggle(
+                actorMetadata: priorTitle,
+                actorLanguage: "sv",
+                systemHeldMetadata: priorTitle,
+                systemHeldLanguage: "sv",
+                resolvedLanguage: "et"
+            ),
+            "A previous-language actor title must not ride under the destination language"
+        )
+        XCTAssertEqual(
+            RadioLiveActivityManager.streamMetadataForOptimisticToggle(
+                actorMetadata: nil,
+                actorLanguage: "sv",
+                systemHeldMetadata: priorTitle,
+                systemHeldLanguage: "sv",
+                resolvedLanguage: "sv"
+            ),
+            priorTitle,
+            "Same-language pause still keeps the system-held title"
+        )
+
+        let destLanguage = DirectStreamingPlayer.shared.selectedStream.languageCode
+        XCTAssertFalse(destLanguage.isEmpty, "Precondition: selected stream language must be set")
+        let priorLanguage = destLanguage == "sv" ? "de" : "sv"
+        let playing = makeActivityContent(
+            visualState: .playing,
+            metadata: priorTitle,
+            currentLanguage: priorLanguage
+        )
+        let stream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
+            continuation.yield(playing)
+            continuation.finish()
+        }
+        manager._test_beginObservingSyntheticContentUpdates(stream)
+        let seeded = await waitUntil({ self.manager.lastPushedContent == playing.state })
+        XCTAssertTrue(seeded, "Precondition: lastPushedContent carries the previous station title")
+
+        manager.recordOptimisticToggleContent(visualState: .userPaused)
+        XCTAssertEqual(manager.lastPushedContent?.visualState, .userPaused)
+        XCTAssertEqual(
+            manager.lastPushedContent?.currentLanguage,
+            destLanguage,
+            "Optimistic pause must co-heal language to the selected stream"
+        )
+        XCTAssertNil(
+            manager.lastPushedContent?.streamMetadata,
+            "Language co-heal must not keep the previous station title"
+        )
+
+        let reseedStream = AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>> { continuation in
+            continuation.yield(playing)
+            continuation.finish()
+        }
+        manager._test_beginObservingSyntheticContentUpdates(reseedStream)
+        let reseeded = await waitUntil({ self.manager.lastPushedContent == playing.state })
+        XCTAssertTrue(reseeded, "Precondition: lastPushedContent is the previous station again")
+        manager.recordOptimisticToggleContent(
+            visualState: .userPaused,
+            actorProgramMetadata: destTitle,
+            actorLanguage: destLanguage
+        )
+        XCTAssertEqual(
+            manager.lastPushedContent?.streamMetadata,
+            destTitle,
+            "Language co-heal may store the destination actor title"
+        )
+        XCTAssertEqual(manager.lastPushedContent?.currentLanguage, destLanguage)
     }
 
     /// Ineligible Connecting must not spend an ActivityKit visual apply over committed

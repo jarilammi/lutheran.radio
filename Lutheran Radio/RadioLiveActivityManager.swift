@@ -3339,9 +3339,11 @@ class RadioLiveActivityManager: ObservableObject {
     /// The optimistic ContentState is the update ActivityKit accepts on pause. Copying
     /// only system-held metadata leaves the actor's current title off that update.
     /// When the actor already has a displayable title and its language matches the
-    /// toggle language, that title wins. A different language keeps the system-held
-    /// value; language-changing stream switch still clears metadata on
-    /// ``recordOptimisticStreamSwitchContent(language:visualState:)``.
+    /// toggle language, that title wins. A mismatched actor language keeps the
+    /// system-held value. Callers that may publish a different language than the
+    /// system-held ContentState must use
+    /// ``streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``
+    /// so a previous-station title does not ride under the new language.
     ///
     /// - Parameters:
     ///   - actorMetadata: ``SharedPlayerManager/currentStreamMetadata``.
@@ -3350,7 +3352,8 @@ class RadioLiveActivityManager: ObservableObject {
     ///   - resolvedLanguage: Language the optimistic toggle will publish.
     /// - Returns: Actor metadata when it is displayable and the language matches;
     ///   otherwise `systemHeldMetadata`.
-    /// - SeeAlso: ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:)``,
+    /// - SeeAlso: ``streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
+    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:)``,
     ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
     /// - Note: `nonisolated` so the optimistic pause/Play path can copy the title
@@ -3368,6 +3371,59 @@ class RadioLiveActivityManager: ObservableObject {
             return actorMetadata
         }
         return systemHeldMetadata
+    }
+
+    /// Program title for an optimistic pause or Play, including a language co-heal.
+    ///
+    /// Same-language toggles keep the same-language copy. When the system-held
+    /// ContentState language and the language this toggle will publish are both
+    /// non-empty and differ, the previous station's title must not ride under the
+    /// new language. The actor title may ride only when it is displayable and
+    /// belongs to the destination language; otherwise the title is cleared.
+    /// Language-changing stream switch still clears metadata on
+    /// ``recordOptimisticStreamSwitchContent(language:visualState:)`` and
+    /// ``LutheranRadioLiveActivityAttributes/ContentState/replacingCurrentLanguage(_:)``.
+    ///
+    /// - Parameters:
+    ///   - actorMetadata: ``SharedPlayerManager/currentStreamMetadata``.
+    ///   - actorLanguage: Language the actor title belongs to.
+    ///   - systemHeldMetadata: ``lastPushedContent`` or owned `content.state` metadata.
+    ///   - systemHeldLanguage: Language that system-held metadata belongs to.
+    ///   - resolvedLanguage: Language the optimistic toggle will publish.
+    /// - Returns: Destination actor metadata on a language change when it matches;
+    ///   `nil` on a language change with no destination title; otherwise the
+    ///   same-language toggle result.
+    /// - SeeAlso: ``streamMetadataForOptimisticSameLanguageToggle(actorMetadata:actorLanguage:systemHeldMetadata:resolvedLanguage:)``,
+    ///   ``recordOptimisticToggleContent(visualState:actorProgramMetadata:actorLanguage:)``,
+    ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
+    ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    /// - Note: `nonisolated` so the optimistic pause/Play path can choose the title
+    ///   without hopping onto this manager. The function reads no actor state.
+    nonisolated static func streamMetadataForOptimisticToggle(
+        actorMetadata: StreamProgramMetadata?,
+        actorLanguage: String,
+        systemHeldMetadata: StreamProgramMetadata?,
+        systemHeldLanguage: String,
+        resolvedLanguage: String
+    ) -> StreamProgramMetadata? {
+        if !systemHeldLanguage.isEmpty,
+           !resolvedLanguage.isEmpty,
+           systemHeldLanguage != resolvedLanguage {
+            if let actorMetadata,
+               actorMetadata.hasDisplayableContent,
+               !actorLanguage.isEmpty,
+               actorLanguage == resolvedLanguage {
+                return actorMetadata
+            }
+            return nil
+        }
+        return streamMetadataForOptimisticSameLanguageToggle(
+            actorMetadata: actorMetadata,
+            actorLanguage: actorLanguage,
+            systemHeldMetadata: systemHeldMetadata,
+            resolvedLanguage: resolvedLanguage
+        )
     }
 
     /// Whether ``publishAuthoritativePlayingIfNeeded()`` must skip a second Live Activity
@@ -8785,17 +8841,20 @@ class RadioLiveActivityManager: ObservableObject {
     /// engine-complete ``updateCurrentActivity()`` typically sees an equal candidate and
     /// suppresses redundant IPC once the actor sticky-locks or setPlaying — **provided** owned
     /// system-held visual also matches (owned-visual suppress gate). Pause from stale Connecting
-    /// does **not** require prior owned ``.playing``; language and program metadata are preserved.
+    /// does **not** require prior owned ``.playing``. Same-language toggles preserve
+    /// program metadata. A language co-heal clears the previous station's title unless
+    /// the actor already has a displayable destination title.
     ///
     /// - Parameters:
     ///   - visualState: Optimistic control visual (`.userPaused`, `.playing`, or Connecting).
     ///   - actorProgramMetadata: ``SharedPlayerManager/currentStreamMetadata`` when the
-    ///     caller has it. Default `nil` keeps system-held metadata.
+    ///     caller has it. Default `nil` keeps system-held metadata on a same-language toggle.
     ///   - actorLanguage: Language that title belongs to. Default `nil` keeps system-held
-    ///     metadata so existing callers do not change alignment.
+    ///     metadata on a same-language toggle so existing callers do not change alignment.
     /// - Postcondition: ``lastPushedContent`` reflects `visualState` and language when any
     ///   source is available. Same-language displayable `actorProgramMetadata` replaces
-    ///   system-held metadata; otherwise metadata is preserved. Durable toggle mirrors stay the caller's
+    ///   system-held metadata. A language change drops previous-station metadata unless
+    ///   the actor title belongs to the destination language. Durable toggle mirrors stay the caller's
     ///   job (already written before this alignment); ``playingEnsureQuietPending`` cleared
     ///   so a **later eligible** cycle can heal. Clearing playing quiet does **not** authorize
     ///   ineligible visual-differing `.playing` IPC
@@ -8817,7 +8876,7 @@ class RadioLiveActivityManager: ObservableObject {
     ///   ``shouldApplyExplicitPauseDestinationLanguageUpdate(explicitPauseNeedsDestinationLanguageUpdate:candidateVisual:candidateLanguage:ownedContentLanguage:)``,
     ///   ``shouldSuppressVisualDifferingPlayingContentPushWhileIneligible(isRequestEligible:freezeSoftBudgetExhausted:ownedVisual:candidateVisual:)``,
     ///   ``recordOptimisticStreamSwitchContent(language:visualState:)``,
-    ///   ``streamMetadataForOptimisticSameLanguageToggle(actorMetadata:actorLanguage:systemHeldMetadata:resolvedLanguage:)``,
+    ///   ``streamMetadataForOptimisticToggle(actorMetadata:actorLanguage:systemHeldMetadata:systemHeldLanguage:resolvedLanguage:)``,
     ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
     ///   ``WidgetIntentExecution/performLiveActivityToggle()``,
     ///   ``WidgetIntentExecution/executeOptimisticToggle(plan:language:)``,
@@ -8865,12 +8924,18 @@ class RadioLiveActivityManager: ObservableObject {
             lastPushedContent?.streamMetadata
             ?? currentActivity?.content.state.streamMetadata
             ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: language)
+        let systemHeldLanguage =
+            lastPushedContent?.currentLanguage
+            ?? currentActivity?.content.state.currentLanguage
+            ?? ""
         // Same-language actor title is what the accepted pause/play update must carry.
-        // Callers that omit actorLanguage keep system-held metadata.
-        let metadata = Self.streamMetadataForOptimisticSameLanguageToggle(
+        // A language co-heal must not keep the previous station's title. Callers that
+        // omit actorLanguage keep system-held metadata only when language is unchanged.
+        let metadata = Self.streamMetadataForOptimisticToggle(
             actorMetadata: actorLanguage == nil ? nil : actorProgramMetadata,
             actorLanguage: actorLanguage ?? "",
             systemHeldMetadata: systemHeldMetadata,
+            systemHeldLanguage: systemHeldLanguage,
             resolvedLanguage: language
         )
         let ownedLanguage = currentActivity?.content.state.currentLanguage
