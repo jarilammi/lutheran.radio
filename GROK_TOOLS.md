@@ -52,21 +52,21 @@ Run the commands below with `Shell` on Cursor or `run_terminal_command` on the G
 
 On Cursor, `description` is a short phrase with no leading verb and no trailing period. It is shown after the word "Ran".
 
-**Builds and tests** (canonical gates from `CODING_AGENT.md` — Xcode 27.2, iOS 27.2 simulator SDK):
+**Builds and tests** (canonical gates from `CODING_AGENT.md` — Xcode 27.3, iOS 27.3 simulator SDK):
 
 ```bash
 xcrun simctl list devices available
 xcodebuild -scheme "Lutheran Radio" -showdestinations
-xcodebuild -scheme "Lutheran Radio" -sdk iphonesimulator27.2 \
-  -destination 'platform=iOS Simulator,OS=27.2,name=iPhone 18 Pro' clean build-for-testing
+xcodebuild -scheme "Lutheran Radio" -sdk iphonesimulator27.3 \
+  -destination 'platform=iOS Simulator,OS=27.3,name=iPhone 18 Pro' clean build-for-testing
 # Look for: ** TEST BUILD SUCCEEDED **
 
-xcodebuild -scheme "Lutheran Radio" -sdk iphonesimulator27.2 \
-  -destination 'platform=iOS Simulator,OS=27.2,name=iPhone 18 Pro' test-without-building
+xcodebuild -scheme "Lutheran Radio" -sdk iphonesimulator27.3 \
+  -destination 'platform=iOS Simulator,OS=27.3,name=iPhone 18 Pro' test-without-building
 # Look for: ** TEST EXECUTE SUCCEEDED **
 ```
 
-Discover the destination first. Substitute a listed name and `OS=` when `iPhone 18 Pro` / `27.2` is absent. If that pair is ambiguous, pin `id=` from `-showdestinations`. Run the two gates **sequentially**. A second `xcodebuild` while the first still holds the build database produces "build database locked" / "two concurrent builds".
+Discover the destination first. Substitute a listed name and `OS=` when `iPhone 18 Pro` / `27.3` is absent. If that pair is ambiguous, pin `id=` from `-showdestinations`. Run the two gates **sequentially**. A second `xcodebuild` while the first still holds the build database produces "build database locked" / "two concurrent builds".
 
 **How long to wait.** For `build-for-testing` and `test-without-building`, set `block_until_ms` to at least `900000` (15 minutes) on the shell call itself so the gate stays attached. A quiet stretch of 5–15 minutes can still be the suite. Leave that process running until it finishes (`CODING_AGENT.md`, Test Execution Patience). Kill it only when it is actually hung, using the pid in the shell-output header, and then fix the hang before starting another build.
 
@@ -141,7 +141,7 @@ Render helpers, when the session defines them, belong in the final reply only. T
 ## Environment
 
 - Working directory is the repository root.
-- Toolchain: **Xcode 27.2**, language mode `SWIFT_VERSION = 6`, **iOS 27.2 simulator SDK** (`iphonesimulator27.2`). Canonical example: `platform=iOS Simulator,OS=27.2,name=iPhone 18 Pro`. `OS=` is what discovery prints. Minimum deployment target is **iOS 26.2**. GitHub CodeQL stays on Xcode 26.6 and is not the contributor gate.
+- Toolchain: **Xcode 27.3**, language mode `SWIFT_VERSION = 6`, **iOS 27.3 simulator SDK** (`iphonesimulator27.3`). Canonical example: `platform=iOS Simulator,OS=27.3,name=iPhone 18 Pro`. `OS=` is what discovery prints. Minimum deployment target is **iOS 26.2**. GitHub CodeQL stays on Xcode 26.6 and is not the contributor gate.
 - Strict Swift 6 and strict memory safety are on for every target. Clean builds emit zero Swift warnings unless the change is the warning-cleanup exception in `CODING_AGENT.md`.
 - Security logic stays in `Core/`. Home and Control paint is the privacy-gated App Group `homeWidgetLiveChrome` + `homeWidgetStreamMetadata`; `reloadTimelines` is wake-only (`docs/Home-Live-Chrome-App-Group-Mirror-Design.md`, `docs/Widget-Presentation-Dataflow.md`).
 - Live Activity language and lock-stretch work starts from `docs/Live-Activity-Stacking-and-Media-Surfaces.md` and `docs/Widget-Functionality-Roadmap.md`. Product comments use mechanism names.

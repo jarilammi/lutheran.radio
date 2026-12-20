@@ -15,7 +15,7 @@
 | [`docs/Widget-Presentation-Dataflow.md`](Widget-Presentation-Dataflow.md) | Snapshot → Provider → timeline; soft-resume / switch honesty contracts |
 | [`docs/Widget-Functionality-Roadmap.md`](Widget-Functionality-Roadmap.md) | Hybrid two-zone model; permanent optimistic + pending infrastructure |
 | [`docs/Event-Driven-Refactor-Roadmap.md`](Event-Driven-Refactor-Roadmap.md) | OI-1 memory-only visual; non-forcing dual-path refresh |
-| [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md) | LA ContentState + durable mirrors (orthogonal gate policy); lock-stretch language soft ensure + presentable-window heal residual |
+| [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md) | LA ContentState + durable mirrors (orthogonal gate policy); lock-stretch language soft ensure + presentable-window heal when a lag is actually seen. Later locked-phone use outranks an older residual sentence |
 | App Group SSOT table in `Lutheran Radio/SharedPlayerManager.swift` | Authoritative key inventory after ship |
 
 ---
@@ -34,7 +34,7 @@ The incomplete half of that contract is live **cross-process paint**:
 | Surface | How it sees chrome today | Works while main is alive? |
 |---------|--------------------------|----------------------------|
 | Main app UI | Actor `currentVisualState` + session RAM | Yes |
-| Live Activity | ActivityKit `ContentState` + LA durable mirrors (not home-gated) | Yes when ActivityKit accepts; continuous-lock lag (language/visual) may persist until become-active — **home paint is independent** and does not cause or heal LA acceptance residual |
+| Live Activity | ActivityKit `ContentState` + LA durable mirrors (not home-gated) | Yes when ActivityKit accepts. Later locked-phone use found language and visual following the station while the phone stayed locked. An older leftover that continuous-lock lag may persist until become-active described an earlier capture; a later locked-phone look outranks that sentence. **Home paint is independent** and does not cause or heal a Live Activity lag. This row can be wrong relative to a later locked-phone look |
 | Home / Control **Provider** | `loadPersistedWidgetState()` (**process-local RAM**) else factory `.prePlay` | **No** for main-app-driven transitions |
 | Program title on home | Session RAM then privacy-gated `homeWidgetStreamMetadata` | Yes (pattern to copy) |
 
@@ -55,7 +55,7 @@ Give home and Control **Providers** a **privacy-gated, short-lived, extension-re
 
 | Non-goal | Why |
 |----------|-----|
-| Fix LA lock-stretch ContentState acceptance | Separate ActivityKit surface; thrash smart-loosen shipped; acceptance residual still open under continuous lock — see [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md) |
+| Fix LA lock-stretch ContentState acceptance | Separate ActivityKit surface; thrash smart-loosen shipped. Later locked-phone use found the card working well. An older leftover that acceptance residual is still open under continuous lock can be wrong — see [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md) |
 | Collapse dual-path `WidgetRefreshManager` | Non-forcing architecture stays; mirror reduces *need* for complex execute-time authority later |
 | Fold instant-feedback triple “for simplicity” as the only fix | Instant feedback is language-only and ~15 s; not authoritative settle chrome |
 | Reintroduce full on-disk `PersistedWidgetState` blob | Too large; cold-launch restore temptation; OI-1 regression |
@@ -574,7 +574,7 @@ Self-contained manual checklist for §14. **Do not commit device logs**; absorb 
 
 Required delivery for this design is **PR1–PR4 + §14 eyes-on**. PR5 and interactive LIVE / open-host are follow-ons (now shipped).
 
-Do **not** mix Live Activity lock-stretch acceptance work into home live-chrome paint fixes. Installing or removing home widgets does **not** heal system-held LA `ContentState` lag under continuous lock (home WRM honesty ≠ ActivityKit acceptance).
+Do **not** mix Live Activity lock-stretch acceptance work into home live-chrome paint fixes. Installing or removing home widgets does **not** heal a system-held LA `ContentState` mismatch under continuous lock (home WRM honesty ≠ ActivityKit acceptance). Later locked-phone use found the Live Activity working well; if a locked phone still shows a lag, look at the card, then the code. This sentence can be wrong relative to a later locked-phone look.
 
 ---
 

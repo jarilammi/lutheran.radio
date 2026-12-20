@@ -251,9 +251,12 @@ import WidgetSurface
 ///
 /// ## Interactive recreation after stalled ActivityKit updates
 /// Soft retries cannot repair an interactive activity whose system-held
-/// `content.state` never advances (language stuck on a prior stream, or visual stuck
-/// on `.userPaused` / `.prePlay` after soft resume or audible start while audio is
-/// already playing). `Activity.update` apply is **asynchronous**: the immediate
+/// `content.state` never advances. An earlier device look found language stuck on a
+/// prior stream, or visual stuck on `.userPaused` / `.prePlay` after soft resume or
+/// audible start while audio was already playing. Later locked-phone use found the
+/// card working well; a later locked-phone look outranks that freeze sentence. This
+/// comment can be wrong. If the card still lags, look at the card, then the code.
+/// `Activity.update` apply is **asynchronous**: the immediate
 /// `content.state` re-read after `await update` is apply-in-flight, not stall truth.
 /// Stall / quiet / recreation bookkeeping wait for ``handleActivityContentUpdate``
 /// (`contentUpdates`) or a delayed re-read past ``contentPushApplyConfirmationDelayMilliseconds``.
@@ -330,10 +333,14 @@ import WidgetSurface
 /// owned-surface path while still **consuming** language/playing quiet and
 /// ``pendingInteractiveLiveActivityEnsure`` on unlock (and allowing a second pass when chrome
 /// still lags after a first ineligible pass). Eligible-only recreation is a last resort after
-/// soft ensure still fails (never while request is ineligible). ActivityKit may still delay
-/// applying language/visual until the process is presentable; the foreground owned-surface rail
-/// remains the presentable safety rail, not the only allowed mid-lock path. Some ineligible
-/// pushes may still lag; this does **not** claim a lock-screen paint guarantee.
+/// soft ensure still fails (never while request is ineligible). Later locked-phone
+/// use found language and visual applying while the phone stayed locked. An older
+/// leftover that ActivityKit may still delay applying language/visual until the
+/// process is presentable described an earlier capture; a later locked-phone look
+/// outranks that sentence. The foreground owned-surface rail remains the presentable
+/// safety rail when a lag is actually seen, and mid-lock `Activity.update` remains
+/// allowed. This comment can be wrong. Tests and push counts do **not** show the
+/// lock-screen card.
 ///
 /// ## Post-quiet sparse long-horizon ensure (continuous-lock acceptance rail)
 /// Soft ensure + post-settled delayed retries (400/1000/2000 ms) correctly stop status thrash
@@ -412,8 +419,10 @@ import WidgetSurface
 /// while ineligible is skipped for same-stream stalls (long-horizon owns residual). Eligible
 /// presentable cycles still soft-ensure fully; after freeze soft-budget and/or dual-axis
 /// long-horizon exhaust, become-active prefers eligible recreation when soft ensure still lags
-/// — **never** end only interactive LA solely for lag while request ineligible. Does **not**
-/// claim full ActivityKit continuous-lock paint guarantee.
+/// — **never** end only interactive LA solely for lag while request ineligible. Later
+/// locked-phone use found the card working well. This comment does **not** claim
+/// lock-screen paint; tests do not show the card. A later locked-phone look outranks
+/// this sentence.
 ///
 /// ## Test Isolation
 /// All real Activity creation/update/timer paths are short-circuited under
@@ -798,9 +807,12 @@ class RadioLiveActivityManager: ObservableObject {
     /// interactive request was ineligible.
     ///
     /// Soft language ensure often exhausts during the stream-switch attach storm (Connecting),
-    /// enters quiet, then would never re-push when audible start finally clears the hold — leaving
-    /// system-held `content.state.currentLanguage` on the prior stream until unlock. Settled
-    /// acceptance consumes **one** post-hold soft-ensure re-arm per destination after hold clear;
+    /// enters quiet, then would never re-push when audible start finally clears the hold.
+    /// An earlier capture left system-held `content.state.currentLanguage` on the prior
+    /// stream until unlock. Later locked-phone use found destination language landing
+    /// while the phone stayed locked; a later locked-phone look outranks that leftover.
+    /// This comment can be wrong. Settled acceptance consumes **one** post-hold
+    /// soft-ensure re-arm per destination after hold clear;
     /// further soft-resume no-ops skip re-entering settle while ineligible until destination change,
     /// eligibility, become-active, or system `contentUpdates`. Bounded delayed post-settled retries
     /// (``schedulePostSettledLanguageEnsureRetriesIfNeeded(destination:)``) continue soft ensure
@@ -934,8 +946,10 @@ class RadioLiveActivityManager: ObservableObject {
 
     /// Maximum sparse long-horizon soft-ensure fires after quiet pending while request ineligible.
     ///
-    /// Peer to short post-settled retries; longer cadence so residual continuous-lock lag is not
-    /// permanently quiet-frozen after the ~2 s post-settled budget without thrashing status ticks.
+    /// Peer to short post-settled retries; longer cadence so a remaining continuous-lock
+    /// lag is not permanently quiet-frozen after the ~2 s post-settled budget without
+    /// thrashing status ticks. Later locked-phone use found the card working well; this
+    /// comment can be wrong relative to a later locked-phone look.
     ///
     /// - SeeAlso: ``postQuietLongHorizonEnsureDelayedIntervalsMilliseconds``,
     ///   ``armPostQuietLongHorizonPlayingEnsureIfNeeded()``,
@@ -8776,11 +8790,15 @@ class RadioLiveActivityManager: ObservableObject {
     /// Soft language + playing ensure for an **owned** interactive Live Activity on
     /// foreground / become-active, then eligible-only recreation if soft ensure still fails.
     ///
-    /// **Why:** Deferred recreation keeps the interactive card while request is ineligible;
-    /// system-held `content.state` may still trail destination language/visual after unlock.
-    /// Real-device unlock heal (system `contentUpdates` after become-active without an in-app
-    /// stream switch) is the intentional recovery rail: clear lock-stretch quiet, soft-push
-    /// both axes, then optionally recreate only when request-eligible.
+    /// **Why:** Deferred recreation keeps the interactive card while request is ineligible.
+    /// Later locked-phone use found the owned card already following destination language
+    /// and visual while the phone stayed locked. An older leftover that system-held
+    /// `content.state` may still trail destination language/visual after unlock described
+    /// an earlier capture; a later locked-phone look outranks that sentence. This comment
+    /// can be wrong. Unlock heal (system `contentUpdates` after become-active without an
+    /// in-app stream switch) remains the presentable recovery rail when a lag is actually
+    /// seen: clear lock-stretch quiet, soft-push both axes, then optionally recreate only
+    /// when request-eligible.
     /// ``ensureInteractiveLiveActivityIfNeeded()`` restores a **missing** card only
     /// (`currentActivity == nil`); this is the owned-surface peer so become-active does not
     /// leave a present card on prior-stream chrome. Callers gate dual SceneDelegate hooks via
@@ -11852,9 +11870,12 @@ extension RadioLiveActivityManager {
     /// remains lock-screen / background driven. Ending the only interactive surface then leaves
     /// permanent absence until a later start succeeds. Recording
     /// ``pendingInteractiveLiveActivityEnsure`` and retrying on become-active restores the card
-    /// without inventing playback. Separately, an **owned** surface may still hold prior-stream
-    /// language/visual after deferred recreation while ineligible — soft
-    /// ``ensureAuthoritativeContentOnForegroundIfNeeded()`` repairs that without a second SSOT.
+    /// without inventing playback. Separately, an **owned** surface can still hold prior-stream
+    /// language/visual after deferred recreation while ineligible. Later locked-phone use
+    /// found that card following the destination while the phone stayed locked; a later
+    /// locked-phone look outranks an older leftover that the owned card waits for unlock.
+    /// Soft ``ensureAuthoritativeContentOnForegroundIfNeeded()`` repairs a lag that is
+    /// actually seen, without a second SSOT. This comment can be wrong.
     /// Dual SceneDelegate hooks (will-enter-foreground + become-active) are debounced for the
     /// owned-surface path via ``shouldInvokeOwnedSurfaceForegroundEnsure`` while still
     /// consuming language/playing quiet and pending ensure on unlock.
