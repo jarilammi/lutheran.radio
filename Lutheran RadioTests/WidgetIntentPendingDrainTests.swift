@@ -35,6 +35,7 @@ final class WidgetIntentPendingDrainTests: XCTestCase {
             prepareWidgetIntentContractTestIsolation()
         }
         SharedPlayerManager.removeAllLocalPlaybackKeys()
+        await manager._test_resetStreamSwitchOrchestration()
         await manager.setUserIntentToPlay()
         // Discard setUp emissions so live-stream emptiness contracts (widget-process
         // suppress) do not observe buffered ``events`` yields from this suite's setUp.
@@ -46,6 +47,7 @@ final class WidgetIntentPendingDrainTests: XCTestCase {
         await MainActor.run {
             tearDownWidgetIntentContractTestIsolation()
         }
+        await manager._test_resetStreamSwitchOrchestration()
         SharedPlayerManager.removeAllLocalPlaybackKeys()
         try await super.tearDown()
     }

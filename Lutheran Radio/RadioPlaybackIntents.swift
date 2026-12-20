@@ -193,12 +193,16 @@ struct PlayRadioIntent: AppIntent {
             // RadioPlayerCoordinator / widget switch paths. Then use userRequestedPlay()
             // (the single designated entry) to guarantee setUserIntentToPlay + play for
             // clearing sticky states and driving the guarded engine.
+            // End the switch token before userRequestedPlay(): that entry waits for idle
+            // orchestrators, and this intent's own Play must not wait on itself.
+            let streamSwitchToken = await manager.beginStreamSwitchOrchestration()
             let intent = await manager.currentPlaybackIntent
             await manager.resetToPrePlayForNewStream(
                 preserveActiveSleepTimer: intent == .sleepTimer,
                 connectingLanguageCode: targetStream.languageCode
             )
             await manager.switchToStream(targetStream)
+            await manager.endStreamSwitchOrchestration(streamSwitchToken)
         }
 
         // Generic play / resume (or continuation after a parameterized switch above).
@@ -373,12 +377,16 @@ struct SwitchToLanguageIntent: AppIntent {
         // clear, and guarded execution (see resurrection table).
         // External/Siri paths intentionally bypass main-app tuning/needle UX.
         // Preserve an active sleep timer across the switch (symmetric with completeStreamSwitch).
+        // End the switch token before userRequestedPlay(): that entry waits for idle
+        // orchestrators, and this intent's own Play must not wait on itself.
+        let streamSwitchToken = await manager.beginStreamSwitchOrchestration()
         let intent = await manager.currentPlaybackIntent
         await manager.resetToPrePlayForNewStream(
             preserveActiveSleepTimer: intent == .sleepTimer,
             connectingLanguageCode: targetStream.languageCode
         )
         await manager.switchToStream(targetStream)
+        await manager.endStreamSwitchOrchestration(streamSwitchToken)
         await manager.userRequestedPlay()
 
         #if DEBUG

@@ -654,6 +654,37 @@ actor SharedPlayerManager {
     ///   ``resetToPrePlayForNewStream(preserveActiveSleepTimer:connectingLanguageCode:)``
     internal var streamSwitchConnectingLanguageCode: String?
 
+    /// In-flight stream-switch orchestrator tokens.
+    ///
+    /// Explicit ``userRequestedPlay()`` waits until this set is empty so a paused
+    /// language switch can finish engine prep and the destination snapshot write
+    /// before Play aligns ``selectedStream`` and attaches. A Play that attaches
+    /// while that switch is still running can be silent-stopped by
+    /// ``DirectStreamingPlayer/switchToStream(_:)``, leaving
+    /// ``isPlaybackStartPipelineActive`` set and status stuck until pause.
+    ///
+    /// Internal ``play()`` after an attaching switch must not wait: that
+    /// orchestrator still holds its token.
+    ///
+    /// - SeeAlso: ``beginStreamSwitchOrchestration()``,
+    ///   ``endStreamSwitchOrchestration(_:)``,
+    ///   ``waitUntilStreamSwitchOrchestrationIdle()``,
+    ///   ``userRequestedPlay()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md
+    internal var streamSwitchOrchestrationTokens: Set<UInt64> = []
+
+    /// Serial used to mint ``streamSwitchOrchestrationTokens``.
+    internal var streamSwitchOrchestrationSerial: UInt64 = 0
+
+    /// Explicit Play callers suspended until ``streamSwitchOrchestrationTokens`` is empty.
+    internal var streamSwitchOrchestrationIdleWaiters: [CheckedContinuation<Void, Never>] = []
+
+    /// Bumped on explicit pause so a Play that waited for a stream switch does
+    /// not start audio after the user paused during that wait.
+    ///
+    /// - SeeAlso: ``stop()``, ``setUserPaused()``, ``userRequestedPlay()``
+    internal var explicitUserPauseEpoch: UInt64 = 0
+
     /// True while ``play()`` has passed sticky/early guards and has not yet reached authoritative
     /// ``setPlaying()`` or an abort that clears the pipeline (security lock, sticky pause, stop,
     /// **or** a new-stream ``resetToPrePlayForNewStream`` that supersedes this start).
@@ -734,6 +765,83 @@ actor SharedPlayerManager {
     /// - SeeAlso: ``isPlaybackStartPipelineActive``, ``play()``
     internal func clearPlaybackStartPipeline() {
         isPlaybackStartPipelineActive = false
+    }
+
+    /// Marks a stream-switch orchestrator as in flight.
+    ///
+    /// Explicit ``userRequestedPlay()`` waits until every token has ended so a
+    /// paused language switch can finish ``DirectStreamingPlayer/switchToStream(_:)``
+    /// and the destination snapshot write before Play aligns the engine model
+    /// and attaches. Call at orchestrator entry, including optimistic language
+    /// chrome, and pair with ``endStreamSwitchOrchestration(_:)`` on every exit.
+    ///
+    /// - Returns: Token that the same orchestrator must pass to
+    ///   ``endStreamSwitchOrchestration(_:)``.
+    /// - SeeAlso: ``endStreamSwitchOrchestration(_:)``,
+    ///   ``waitUntilStreamSwitchOrchestrationIdle()``,
+    ///   ``userRequestedPlay()``,
+    ///   ``WidgetIntentExecution/executeLiveActivityStreamSwitch(languageCode:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md
+    func beginStreamSwitchOrchestration() -> UInt64 {
+        streamSwitchOrchestrationSerial &+= 1
+        let token = streamSwitchOrchestrationSerial
+        streamSwitchOrchestrationTokens.insert(token)
+        return token
+    }
+
+    /// Ends one stream-switch orchestrator token and wakes explicit Play waiters
+    /// when none remain.
+    ///
+    /// Unknown tokens are ignored so a cancelled orchestrator cannot drop a
+    /// newer switch.
+    ///
+    /// - Parameter token: Value returned by ``beginStreamSwitchOrchestration()``.
+    /// - SeeAlso: ``beginStreamSwitchOrchestration()``,
+    ///   ``waitUntilStreamSwitchOrchestrationIdle()``
+    func endStreamSwitchOrchestration(_ token: UInt64) {
+        streamSwitchOrchestrationTokens.remove(token)
+        resumeStreamSwitchOrchestrationIdleWaitersIfNeeded()
+    }
+
+    /// Suspends until no stream-switch orchestrator token is held.
+    ///
+    /// Actor isolation keeps the empty check and waiter append in one turn, so
+    /// ``endStreamSwitchOrchestration(_:)`` cannot land between them and leave
+    /// Play waiting forever. Internal attaching-switch ``play()`` must not call
+    /// this.
+    ///
+    /// - SeeAlso: ``beginStreamSwitchOrchestration()``, ``userRequestedPlay()``
+    func waitUntilStreamSwitchOrchestrationIdle() async {
+        while !streamSwitchOrchestrationTokens.isEmpty {
+            await withCheckedContinuation { continuation in
+                if streamSwitchOrchestrationTokens.isEmpty {
+                    continuation.resume()
+                } else {
+                    streamSwitchOrchestrationIdleWaiters.append(continuation)
+                }
+            }
+        }
+    }
+
+    /// Drops every in-flight stream-switch token and resumes Play waiters.
+    ///
+    /// Privacy clear and XCTest isolation use this so a leaked token cannot
+    /// stall a later ``userRequestedPlay()``.
+    ///
+    /// - SeeAlso: ``clearAllLocalState()``, ``waitUntilStreamSwitchOrchestrationIdle()``
+    func resetStreamSwitchOrchestration() {
+        streamSwitchOrchestrationTokens.removeAll()
+        resumeStreamSwitchOrchestrationIdleWaitersIfNeeded()
+    }
+
+    /// Resumes ``waitUntilStreamSwitchOrchestrationIdle()`` callers when idle.
+    private func resumeStreamSwitchOrchestrationIdleWaitersIfNeeded() {
+        guard streamSwitchOrchestrationTokens.isEmpty else { return }
+        let waiters = streamSwitchOrchestrationIdleWaiters
+        streamSwitchOrchestrationIdleWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
+        }
     }
 
     /// True when a stream-switch tap already reset to `.prePlay` and enabled the hold

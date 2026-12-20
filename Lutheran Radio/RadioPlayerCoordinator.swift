@@ -246,6 +246,10 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     var streamSwitchTask: Task<Void, Never>?
     var lastStreamSwitchTime: Date?
     let streamSwitchDebounceInterval: TimeInterval = 1.0
+    /// Begin task for the in-app language switch scheduled by ``handleLanguageSelection(at:)``.
+    /// Explicit Play waits on the matching ``SharedPlayerManager`` token until
+    /// ``completeStreamSwitch(stream:index:)`` ends it.
+    var languageSwitchOrchestrationBeginTask: Task<UInt64, Never>?
 
     // Sleep timer UI glue state + Task (owned by +SleepTimer; deep coupling to SharedPlayerManager
     // + SleepTimerNotification remains). Internal access so the extension file and the metadata
@@ -905,6 +909,17 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     // MARK: - Deinit cleanup for coordinator-owned observers
     deinit {
         sleepTimerDisplayTask?.cancel()
+        // `streamSwitchWorkItem` is a non-Sendable `DispatchWorkItem` and cannot be
+        // touched from this nonisolated deinit. The work item already captures
+        // `[weak self]`, so a fire after teardown is a no-op. End a still-pending
+        // Play-wait token here so a leaked begin cannot stall later Play.
+        streamSwitchTask?.cancel()
+        if let pendingBegin = languageSwitchOrchestrationBeginTask {
+            Task {
+                let token = await pendingBegin.value
+                await SharedPlayerManager.shared.endStreamSwitchOrchestration(token)
+            }
+        }
         // Cancel SSOT chrome observation without hopping to MainActor (Task.cancel is
         // nonisolated). Stream onTermination removes the multi-cast subscription.
         visualChromeObservationTask?.cancel()

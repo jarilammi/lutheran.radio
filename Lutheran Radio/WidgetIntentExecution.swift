@@ -983,6 +983,11 @@ enum WidgetIntentExecution {
             return
         }
 
+        // Hold explicit Play until engine prep and destination snapshot write finish.
+        // A paused chip that silent-stops an overlapping Play attach leaves Connecting
+        // stuck until pause. See ``userRequestedPlay()``.
+        let streamSwitchToken = await manager.beginStreamSwitchOrchestration()
+
         // Snapshot visual before switch (playing / paused) drives optimistic chrome for both
         // LA ContentState and the home timeline reload. Do not re-read after switch alone —
         // prefer the pure rule explicitly so a lagging disk playing cannot force a dishonest
@@ -1018,6 +1023,7 @@ enum WidgetIntentExecution {
             immediate: true,
             trigger: .extensionOptimistic
         )
+        await manager.endStreamSwitchOrchestration(streamSwitchToken)
     }
 
     /// Live Activity stream switch: optimistic language ContentState, then engine work.
@@ -1045,6 +1051,10 @@ enum WidgetIntentExecution {
             return false
         }
 
+        // Hold explicit Play until engine prep and destination snapshot write finish.
+        // Optimistic language lands first, so Play after the flag changes must not
+        // attach while this paused switch can still silent-stop that attach.
+        let streamSwitchToken = await manager.beginStreamSwitchOrchestration()
         await publishOptimisticStreamSwitchLanguageChrome(languageCode: languageCode)
 
         #if LUTHERAN_MAIN_APP
@@ -1052,6 +1062,7 @@ enum WidgetIntentExecution {
         #else
         await manager.switchToStream(targetStream)
         #endif
+        await manager.endStreamSwitchOrchestration(streamSwitchToken)
         return true
     }
 

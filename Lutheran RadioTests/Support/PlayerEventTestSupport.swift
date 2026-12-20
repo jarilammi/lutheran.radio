@@ -531,6 +531,7 @@ func prepareSharedPlayerManagerEventTestIsolation(
         SharedPlayerManager._test_setBypassUITestModeForPlaySecurityValidation(false)
     }
 
+    await manager._test_resetStreamSwitchOrchestration()
     await SharedPlayerManager.clearAllLocalState()
     await manager.setUserIntentToPlay()
 
@@ -584,6 +585,7 @@ func tearDownSharedPlayerManagerEventTestIsolation(
         SharedPlayerManager._test_setCaptureAdjacentLanguageOffsets(false)
         SharedPlayerManager._test_resetProcessExitSessionTeardownOnceFlag()
     }
+    await manager._test_resetStreamSwitchOrchestration()
 }
 
 /// Picks a stream guaranteed to differ from the engine's current selection so

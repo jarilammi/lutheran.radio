@@ -181,6 +181,10 @@ extension RadioPlayerCoordinator {
                 self.setIsSwitchingStream(true)
                 defer { self.setIsSwitchingStream(false) }
 
+                // Hold explicit Play across drain + silent widget switch so a paused
+                // language choice cannot overlap Play attach.
+                let streamSwitchToken = await SharedPlayerManager.shared.beginStreamSwitchOrchestration()
+
                 guard let targetStream = DirectStreamingPlayer.availableStreams.first(where: { $0.languageCode == languageCode }),
                       let targetIndex = DirectStreamingPlayer.availableStreams.firstIndex(where: { $0.languageCode == languageCode }) else {
                     #if DEBUG
@@ -188,10 +192,12 @@ extension RadioPlayerCoordinator {
                     #endif
                     // Still clear the action to avoid it sticking around.
                     SharedPlayerManager.shared.clearPendingAction(actionId: actionId)
+                    await SharedPlayerManager.shared.endStreamSwitchOrchestration(streamSwitchToken)
                     return
                 }
 
                 await self.switchToStreamFromWidget(to: targetStream, index: targetIndex, actionId: actionId)
+                await SharedPlayerManager.shared.endStreamSwitchOrchestration(streamSwitchToken)
             }
         }
 
@@ -291,6 +297,13 @@ extension RadioPlayerCoordinator {
     /// explicit-vs-continuation distinction, symmetry with completeStreamSwitch) lives in
     /// these `///` headers and the Precondition.
     private func switchToStreamFromWidget(to stream: DirectStreamingPlayer.Stream, index: Int, actionId: String) async {
+        let streamSwitchToken = await SharedPlayerManager.shared.beginStreamSwitchOrchestration()
+        await performSwitchToStreamFromWidget(to: stream, index: index, actionId: actionId)
+        await SharedPlayerManager.shared.endStreamSwitchOrchestration(streamSwitchToken)
+    }
+
+    /// Body of ``switchToStreamFromWidget(to:index:actionId:)`` while the Play wait token is held.
+    private func performSwitchToStreamFromWidget(to stream: DirectStreamingPlayer.Stream, index: Int, actionId: String) async {
         let playbackIntent = await SharedPlayerManager.shared.currentPlaybackIntent
         let shouldResumeAfterSwitch = playbackIntent.isActivePlaybackIntent
 
@@ -504,6 +517,18 @@ extension RadioPlayerCoordinator {
         lastStreamSwitchTime = now
 
         streamSwitchWorkItem?.cancel()
+        // Begin before the 0.1 s debounce so Play after a paused flag tap waits
+        // for ``completeStreamSwitch`` instead of attaching under that switch.
+        if let previousBegin = languageSwitchOrchestrationBeginTask {
+            languageSwitchOrchestrationBeginTask = nil
+            Task {
+                let token = await previousBegin.value
+                await SharedPlayerManager.shared.endStreamSwitchOrchestration(token)
+            }
+        }
+        languageSwitchOrchestrationBeginTask = Task {
+            await SharedPlayerManager.shared.beginStreamSwitchOrchestration()
+        }
         let workItem = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
             let stream = DirectStreamingPlayer.availableStreams[newIndex]
@@ -682,8 +707,26 @@ extension RadioPlayerCoordinator {
         self.lastStreamSwitchTime = Date()
 
         streamSwitchTask?.cancel()
+        let pendingBegin = languageSwitchOrchestrationBeginTask
+        languageSwitchOrchestrationBeginTask = nil
         streamSwitchTask = Task { @MainActor [weak self] in
-            guard let self else { return }
+            let streamSwitchToken: UInt64
+            if let pendingBegin {
+                streamSwitchToken = await pendingBegin.value
+            } else {
+                streamSwitchToken = await SharedPlayerManager.shared.beginStreamSwitchOrchestration()
+            }
+            guard let self else {
+                await SharedPlayerManager.shared.endStreamSwitchOrchestration(streamSwitchToken)
+                return
+            }
+            await self.performCompleteStreamSwitch(stream: stream, index: index)
+            await SharedPlayerManager.shared.endStreamSwitchOrchestration(streamSwitchToken)
+        }
+    }
+
+    /// Body of ``completeStreamSwitch(stream:index:)`` while the Play wait token is held.
+    private func performCompleteStreamSwitch(stream: DirectStreamingPlayer.Stream, index: Int) async {
             guard !Task.isCancelled else { return }
 
             let visualState = await SharedPlayerManager.shared.currentVisualState
@@ -803,7 +846,6 @@ extension RadioPlayerCoordinator {
             #if DEBUG
             print("[RadioPlayerCoordinator] completeStreamSwitch: Switched to stream \(stream.language), index=\(index)")
             #endif
-        }
     }
 
     // MARK: - Blocked-path chrome gate (paused switch tails)

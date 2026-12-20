@@ -121,6 +121,30 @@ extension SharedPlayerManager {
         streamSwitchConnectingLanguageCode
     }
 
+    /// Holds explicit ``userRequestedPlay()`` until ``_test_endStreamSwitchOrchestration(_:)``.
+    ///
+    /// - Returns: Token for the matching end seam.
+    /// - SeeAlso: ``beginStreamSwitchOrchestration()``,
+    ///   ``waitUntilStreamSwitchOrchestrationIdle()``
+    func _test_beginStreamSwitchOrchestration() -> UInt64 {
+        beginStreamSwitchOrchestration()
+    }
+
+    /// Ends a token from ``_test_beginStreamSwitchOrchestration()``.
+    ///
+    /// - Parameter token: In-flight orchestrator token.
+    /// - SeeAlso: ``endStreamSwitchOrchestration(_:)``
+    func _test_endStreamSwitchOrchestration(_ token: UInt64) {
+        endStreamSwitchOrchestration(token)
+    }
+
+    /// Drops leaked stream-switch tokens so a later Play cannot wait forever.
+    ///
+    /// - SeeAlso: ``resetStreamSwitchOrchestration()``
+    func _test_resetStreamSwitchOrchestration() {
+        resetStreamSwitchOrchestration()
+    }
+
     /// Unit-test seam: force or clear the play start pipeline for Connecting-cancel / idempotent-play gates.
     ///
     /// - Parameter active: When `true`, ``isConnectingPlayback`` is true until visual is `.playing`

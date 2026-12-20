@@ -164,6 +164,7 @@ extension SharedPlayerManager {
 
         // 4. Reset in-memory SSOT (visual + intent + metadata). Use the dedicated no-persist helper
         // (public resetToPrePlayForNewStream would re-persist a snapshot we are trying to erase).
+        await Self.shared.resetStreamSwitchOrchestration()
         await Self.shared.resetStateToClearedForPrivacy()
 
         // 5. Wipe the UD keys (works cross-process for widgets + Live Activities)

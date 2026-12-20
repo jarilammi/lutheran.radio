@@ -31,6 +31,7 @@ final class WidgetIntentContractExtensionTests: XCTestCase {
             WidgetRefreshManager.setHasActiveLutheranWidgets(true)
         }
         SharedPlayerManager.removeAllLocalPlaybackKeys()
+        await manager._test_resetStreamSwitchOrchestration()
         // Extension profile: isWidgetProcess() is always true — no simulate flag needed.
         XCTAssertTrue(
             SharedPlayerManager.isWidgetProcess(),
@@ -40,6 +41,7 @@ final class WidgetIntentContractExtensionTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        await manager._test_resetStreamSwitchOrchestration()
         SharedPlayerManager.removeAllLocalPlaybackKeys()
         try await super.tearDown()
     }

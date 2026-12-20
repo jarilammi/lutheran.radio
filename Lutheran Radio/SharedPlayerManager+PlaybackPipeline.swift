@@ -688,22 +688,25 @@ extension SharedPlayerManager {
     ///
     /// Contract (in order):
     /// 1. Thermal refuse while device is still stressed (policy chrome stays).
-    /// 2. Connecting: fresh connect (inside first-byte grace, no safety-net retry) is an
+    /// 2. Wait until in-flight stream-switch orchestrators finish, then abort if
+    ///    pause arrived during that wait. A paused language switch must not overlap
+    ///    Play attach.
+    /// 3. Connecting: fresh connect (inside first-byte grace, no safety-net retry) is an
     ///    idempotent no-op so a 1 s connect does not stack ``attachAndPlay``. Stale Connecting
     ///    (attach older than first-byte grace, or safety net already retried) nudges
     ///    ``DirectStreamingPlayer/nudgeStaleConnectingPlay()`` on the **existing** item —
     ///    never a second attach.
-    /// 3. Idempotent no-op while already audibly playing the selected language — **before**
+    /// 4. Idempotent no-op while already audibly playing the selected language — **before**
     ///    ``setUserIntentToPlay()`` so chrome is never forced through Connecting and the
     ///    secured item is never rebuilt (engine-truth; no wall-clock bypass).
-    /// 4. (Main-app only) `configureNowPlayingControlsIfNeeded()`
-    /// 5. `setUserIntentToPlay()` — sticky pause/clear → Connecting ``.prePlay`` (skipped when
+    /// 5. (Main-app only) `configureNowPlayingControlsIfNeeded()`
+    /// 6. `setUserIntentToPlay()` — sticky pause/clear → Connecting ``.prePlay`` (skipped when
     ///    same-stream soft-pause resume is available), then
     ///    `updatePlaybackIntent(to: .shouldBePlaying)`, saves.
-    /// 6. `play()` — the execution engine (defensive clear, classify cold/stream-switch/resume,
+    /// 7. `play()` — the execution engine (defensive clear, classify cold/stream-switch/resume,
     ///    sticky/one-shot/security guards, connecting chrome, engine drive; ``setPlaying()`` only
     ///    after soft-resume or readyToPlay audible kick). Soft-paused same-language resume still
-    ///    reaches ``DirectStreamingPlayer/resumeFromSoftPauseIfAvailable()`` (not step 3).
+    ///    reaches ``DirectStreamingPlayer/resumeFromSoftPauseIfAvailable()`` (not step 4).
     ///    On the main app, this entry notes the engine first
     ///    (``noteExplicitUserPlayForBackgroundHold()``) and clears that note when `play()`
     ///    returns. Background ``startPlayback`` may then keep a finite `UIApplication` task
@@ -730,6 +733,7 @@ extension SharedPlayerManager {
     /// - SeeAlso: ``play()``, ``setUserIntentToPlay()``, ``shouldNoOpPlayWhileAlreadyAudible()``,
     ///   ``clearUserPausedLockIfNeeded()``, ``currentPlaybackIntent``,
     ///   ``canProceedWithPlayback()``,
+    ///   ``waitUntilStreamSwitchOrchestrationIdle()``,
     ///   ``DirectStreamingPlayer/nudgeStaleConnectingPlay()``,
     ///   ``DirectStreamingPlayer/isConnectingAttachStale()``,
     ///   ``DirectStreamingPlayer/explicitBackgroundPlayHoldDecision(signal:context:)``,
@@ -756,6 +760,19 @@ extension SharedPlayerManager {
         if currentVisualState.blocksPlannedPlay && Self.isDeviceThermallyStressed() {
             #if DEBUG
             print("[SharedPlayerManager] userRequestedPlay() refused — thermal gate still active")
+            #endif
+            return
+        }
+
+        // A paused language switch silent-stops an overlapping Play attach and leaves
+        // the start pipeline active. Wait until that orchestrator has finished engine
+        // prep and the destination snapshot write. Internal attaching-switch ``play()``
+        // does not enter here.
+        let pauseEpochAtEntry = explicitUserPauseEpoch
+        await waitUntilStreamSwitchOrchestrationIdle()
+        if explicitUserPauseEpoch != pauseEpochAtEntry {
+            #if DEBUG
+            print("[SharedPlayerManager] userRequestedPlay() aborted — pause arrived while waiting for stream switch")
             #endif
             return
         }
@@ -1068,6 +1085,7 @@ extension SharedPlayerManager {
 
         // Cancel Connecting as well as audible play — pipeline must not outlive sticky pause.
         clearPlaybackStartPipeline()
+        explicitUserPauseEpoch &+= 1
 
         // Note: Lock .userPaused IMMEDIATELY at the very top
         // This closes the race window that causes resurrection after pause.
@@ -1475,6 +1493,7 @@ extension SharedPlayerManager {
     /// (including Direct) continue to invoke `setUserPaused()` unchanged.
     func setUserPaused() async {
         ensureVisualStateLoaded()
+        explicitUserPauseEpoch &+= 1
 
         #if LUTHERAN_MAIN_APP
         await cancelSleepTimer(restorePlaybackIntent: false)

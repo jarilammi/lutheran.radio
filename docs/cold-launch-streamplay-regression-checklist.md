@@ -121,7 +121,7 @@ End with security impact, build status, localization needed.
 7. **Hard-teardown guard** — User-action stop activates the playback teardown guard synchronously (same as stream-switch / interruption).
 8. **In-flight discard only** — ``enforceSilenceAfterDiscardedAttach`` may still rate-pause a discarded attach; it is not the unattended user-pause path.
 9. **Stash cleared on language change** — `nowPlayingStreamMetadata` cleared on language switch.
-10. **Pause → switch → play** — Paused on A, model B: no retained item; switch updates model and does not start audio (`attaching=false`); Play reattaches B as ``freshAttachAfterHardTeardown`` (startup safety net + head-start, no warm window, Connecting until authoritative playing).
+10. **Pause → switch → play** — Paused on A, model B: no retained item; switch updates model and does not start audio (`attaching=false`); Play reattaches B as ``freshAttachAfterHardTeardown`` (startup safety net + head-start, no warm window, Connecting until authoritative playing). Explicit ``userRequestedPlay()`` waits until the paused switch orchestrator finishes engine prep and the destination snapshot write, so Play cannot attach under a still-running silent `.streamSwitch` stop.
 11. **Attached item language** — `attachedItemLanguageCode` matches secured item; mismatch → clean reattach.
 12. **Stale Connecting Play** — Fresh Connecting (inside `earlyAttachFirstByteGraceSeconds`, retry count 0) no-ops a second `userRequestedPlay()` so a short connect does not stack `attachAndPlay`. After first-byte grace, or after a safety-net retry, Play nudges the existing item (`nudgeStaleConnectingPlay`) and must not be swallowed until a language switch.
 

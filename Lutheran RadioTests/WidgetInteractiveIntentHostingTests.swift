@@ -40,12 +40,14 @@ final class WidgetInteractiveIntentHostingTests: XCTestCase {
             prepareWidgetIntentContractTestIsolation()
         }
         SharedPlayerManager.removeAllLocalPlaybackKeys()
+        await manager._test_resetStreamSwitchOrchestration()
     }
 
     override func tearDown() async throws {
         await MainActor.run {
             tearDownWidgetIntentContractTestIsolation()
         }
+        await manager._test_resetStreamSwitchOrchestration()
         SharedPlayerManager.removeAllLocalPlaybackKeys()
         try await super.tearDown()
     }

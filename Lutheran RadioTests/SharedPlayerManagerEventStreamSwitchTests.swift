@@ -25,8 +25,9 @@ import WidgetSurface
 /// Language / stream-switch emission contracts for active and paused paths.
 ///
 /// Covers ``resetToPrePlayForNewStream``, hold-time destination language mirrors,
-/// paused-path destination stamp without Connecting hold, and paused switch
-/// metadata clear without visual/intent mutation.
+/// paused-path destination stamp without Connecting hold, paused switch
+/// metadata clear without visual/intent mutation, and explicit Play waiting
+/// until a paused stream-switch orchestrator finishes.
 ///
 /// - SeeAlso: ``SharedPlayerManagerEventTests``,
 ///   ``targetStreamDifferentFromCurrent(in:)``,
@@ -451,6 +452,115 @@ final class SharedPlayerManagerEventStreamSwitchTests: XCTestCase {
         await MainActor.run {
             WidgetRefreshManager.setHasActiveLutheranWidgets(false)
         }
+    }
+
+    /// Explicit Play after pause must not start while a stream-switch orchestrator
+    /// token is held.
+    ///
+    /// Protects the pause → language change → Play overlap: a paused switch that
+    /// silent-stops an in-flight attach leaves ``isPlaybackStartPipelineActive``
+    /// set, so status stays Connecting/Paused until pause clears the pipeline.
+    /// ``userRequestedPlay()`` waits for ``waitUntilStreamSwitchOrchestrationIdle()``
+    /// before ``setUserIntentToPlay()``. Internal attaching-switch ``play()`` does
+    /// not wait. This check does not show the lock-screen card.
+    ///
+    /// - SeeAlso: ``SharedPlayerManager/userRequestedPlay()``,
+    ///   ``SharedPlayerManager/beginStreamSwitchOrchestration()``,
+    ///   ``SharedPlayerManager/waitUntilStreamSwitchOrchestrationIdle()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md,
+    ///   CODING_AGENT.md (Test Execution Patience and Fast, Reliable Test Patterns).
+    func testExplicitPlayWaitsUntilPausedStreamSwitchOrchestrationFinishes() async {
+        await manager.setUserPaused()
+        let intentBefore = await manager.currentPlaybackIntent
+        XCTAssertEqual(intentBefore, .userPaused, "Arrange: Play starts from sticky pause")
+
+        let token = await manager._test_beginStreamSwitchOrchestration()
+        // Capture the actor, not XCTestCase self: Task closures are sending
+        // under Swift 6 complete concurrency.
+        let playManager = manager
+        let playTask = Task {
+            await playManager.userRequestedPlay()
+        }
+
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(150))
+
+        let intentWhileHeld = await manager.currentPlaybackIntent
+        let visualWhileHeld = await manager.currentVisualState
+        XCTAssertEqual(
+            intentWhileHeld,
+            .userPaused,
+            "Explicit Play must not clear sticky pause while the stream-switch token is held"
+        )
+        XCTAssertEqual(
+            visualWhileHeld,
+            .userPaused,
+            "Explicit Play must not stamp Connecting while the stream-switch token is held"
+        )
+
+        await manager._test_endStreamSwitchOrchestration(token)
+        await playTask.value
+
+        let intentAfter = await manager.currentPlaybackIntent
+        XCTAssertTrue(
+            intentAfter.isActivePlaybackIntent,
+            "Explicit Play must proceed after the stream-switch orchestrator ends"
+        )
+    }
+
+    /// Pause during the Play wait must not start audio after the switch finishes.
+    ///
+    /// - SeeAlso: ``SharedPlayerManager/userRequestedPlay()``,
+    ///   ``SharedPlayerManager/stop()``,
+    ///   ``SharedPlayerManager/explicitUserPauseEpoch``
+    func testExplicitPlayAbortsWhenPauseArrivesDuringStreamSwitchWait() async {
+        await manager.setUserPaused()
+        let token = await manager._test_beginStreamSwitchOrchestration()
+        let playManager = manager
+        let playTask = Task {
+            await playManager.userRequestedPlay()
+        }
+
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(150))
+        await manager.stop()
+        await manager._test_endStreamSwitchOrchestration(token)
+        await playTask.value
+
+        let intentAfter = await manager.currentPlaybackIntent
+        let visualAfter = await manager.currentVisualState
+        XCTAssertEqual(intentAfter, .userPaused, "Pause during the Play wait must keep sticky pause")
+        XCTAssertEqual(visualAfter, .userPaused, "Pause during the Play wait must keep paused chrome")
+    }
+
+    /// Internal ``play()`` must not wait on a stream-switch token.
+    ///
+    /// Attaching orchestrators call ``play()`` while they still hold the token.
+    /// Waiting there would deadlock the switch.
+    ///
+    /// - SeeAlso: ``SharedPlayerManager/play()``,
+    ///   ``SharedPlayerManager/userRequestedPlay()``
+    func testInternalPlayDoesNotWaitForStreamSwitchOrchestration() async {
+        await manager.setUserIntentToPlay()
+        let token = await manager._test_beginStreamSwitchOrchestration()
+        let playManager = manager
+
+        let finished = await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                await playManager.play()
+                return true
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(2))
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+
+        await manager._test_endStreamSwitchOrchestration(token)
+        XCTAssertTrue(finished, "Internal play() must finish while a stream-switch token is held")
     }
 
 }
