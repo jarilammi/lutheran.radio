@@ -1772,7 +1772,8 @@ extension DirectStreamingPlayer {
     var test_isPlaybackTeardownActive: Bool { isPlaybackTeardownActive }
 
     /// Test seam: drop leftover user-pause teardown so the next attach/recovery case can run.
-    /// Production attach clears this in ``createAndStartPlayer`` / ``preparePlayerItem``.
+    /// Production attach clears this in ``preparePlayerItem`` (recovery
+    /// ``createAndStartPlayer`` routes through that bind).
     /// - SeeAlso: ``clearPlaybackTeardownGuard()``, ``SharedPlayerManager/stop()``.
     @MainActor
     func test_clearPlaybackTeardownGuard() {

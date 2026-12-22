@@ -5,8 +5,10 @@
 //  Created by Jari Lammi on 26.7.2026.
 //
 //  Engine-owned public play / stop entry surface for the secured AVPlayer streaming engine.
-//  Owns cold-start `play()`, attach-aware `createAndStartPlayer`, and hard-teardown
+//  Owns recovery `play()`, attach-aware `createAndStartPlayer`, and hard-teardown
 //  stop paths (`stop` / `stopAndWait` / `performActualStop` / synchronous cleanup helpers).
+//  Recovery attach rebinds ICY and item observers through `preparePlayerItem` and
+//  defers the first `play()` until ready-to-play / keep-up.
 //  User pause cancels the Icecast URLSession and nils the item — not a retained
 //  live connection. Stream-switch hard stop also `replaceCurrentItem(with: nil)` after
 //  loader cancel so the next language does not attach onto a dirty `AVPlayer` graph.
@@ -38,6 +40,9 @@
 //
 //  Process invariants:
 //  - No-op under UITestMode (`isTesting`) for ``play()`` / ``createAndStartPlayer``.
+//  - Recovery ``createAndStartPlayer`` routes through ``preparePlayerItem(for:)``
+//    (``setupPlaybackObservers()`` / ``ensureICYAttached()``), then ``addObservers()``,
+//    and does not call `player.play()` while the item is unknown.
 //  - ``stop`` under `isTesting` still applies the Icecast teardown postcondition (teardown guard,
 //    `isSoftPaused == false`, item niled, loaders cancelled) on MainActor — it must not hop
 //    `audioQueue` or AVAudioSession (that re-introduces the XCTest-host launch hang).
@@ -75,15 +80,29 @@ extension DirectStreamingPlayer {
 
     /// Starts or resumes playback after validation and server selection.
     ///
-    /// User pause during this method (security validation, server selection, or attach) advances
-    /// ``playbackAttachGeneration`` via ``stop(reason:completion:silent:)``. This method re-checks
-    /// generation + intent after every significant `await` and discards without audible start.
+    /// Engine recovery entry (thermal cool-down, engine network reconnect). Does not enter
+    /// the ``SharedPlayerManager/play()`` attach pipeline. User pause during this method
+    /// (security validation, server selection, or attach) advances
+    /// ``playbackAttachGeneration`` via ``stop(reason:completion:silent:)``. This method
+    /// re-checks generation + intent after every significant `await` and discards without
+    /// audible start.
     ///
-    /// - Returns: `true` if playback was successfully *initiated* (item replaced + play() called).
-    ///            Note: Actual audio may start slightly later when the item becomes readyToPlay.
+    /// Success means ``createAndStartPlayer(for:attachGeneration:)`` initiated the attach.
+    /// The first `player.play()` waits for `.readyToPlay` / keep-up. Callers must not
+    /// publish playing chrome from this return while the item is still unknown.
+    ///
+    /// - Returns: `true` if recovery attach was initiated. `false` under UITestMode, sticky
+    ///   pause / security lock, duplicate in-flight play, failed recovery validation, or a
+    ///   discarded attach. Actual audio starts later when the item is ready and likely to
+    ///   keep up.
     /// - Throws: Only critical unrecoverable errors (rare).
-    /// - SeeAlso: ``shouldContinueInFlightAttach(startedAt:)``, ``attachAndPlay(to:context:)``,
-    ///   ``SharedPlayerManager/canProceedWithPlayback()``.
+    /// - Important: No-op under UITestMode (`isTesting`). Does not call `play()` before
+    ///   readyToPlay.
+    /// - SeeAlso: ``createAndStartPlayer(for:attachGeneration:)``,
+    ///   ``recoveryAttachPlan()``, ``shouldContinueInFlightAttach(startedAt:)``,
+    ///   ``attachAndPlay(to:context:)``, ``SharedPlayerManager/canProceedWithPlayback()``,
+    ///   ``audiblePlaybackKickTiming(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:isSoftPauseSameStreamResume:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
     @MainActor
     func play() async -> Bool {
         // UI Test isolation (defense-in-depth).
@@ -167,15 +186,77 @@ extension DirectStreamingPlayer {
         return true
     }
 
+    // MARK: - Recovery attach bind / kick policy
+
+    /// Recovery attach bind and first-kick plan consulted by ``createAndStartPlayer(for:attachGeneration:)``.
+    ///
+    /// Canonical attach is ``preparePlayerItem(for:)`` → ``setupPlaybackObservers()`` →
+    /// ``ensureICYAttached()``, then ``startPlayback(context:attachGeneration:)`` /
+    /// ``recreatePlayerItem(securedURL:)`` call ``addObservers()`` and the ready-to-play /
+    /// keep-up kick. Recovery attach must use that same bind and must not call
+    /// `player.play()` while the item is unknown.
+    ///
+    /// - SeeAlso: ``recoveryAttachPlan()``, ``preparePlayerItem(for:)``,
+    ///   ``audiblePlaybackKickTiming(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:isSoftPauseSameStreamResume:)``,
+    ///   ``applyLiveAttachAudibleKickIfReady(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:startedAt:)``.
+    struct RecoveryAttachPlan: Equatable, Sendable {
+        /// Rebind item observers and ICY the same way ``preparePlayerItem(for:)`` /
+        /// ``startPlayback(context:attachGeneration:)`` do.
+        var rebindsObserversAndICY: Bool
+        /// Call `player.play()` while `AVPlayerItem.status` is still unknown.
+        var callsPlayWhileItemUnknown: Bool
+        /// Stamp playing chrome from a successful recovery ``play()`` return.
+        /// Success means attach was initiated; the item may still be unknown.
+        var playReturnMayPublishPlayingChrome: Bool
+    }
+
+    /// Pure recovery-attach policy. Production ``createAndStartPlayer(for:attachGeneration:)``
+    /// and network-reconnect chrome consult this plan. Tests stay off `AVPlayer`.
+    ///
+    /// - Returns: Bind, first-kick, and playing-chrome decisions for recovery attach.
+    /// - SeeAlso: ``RecoveryAttachPlan``, ``createAndStartPlayer(for:attachGeneration:)``,
+    ///   ``play()``, ``preparePlayerItem(for:)``,
+    ///   ``audiblePlaybackKickTiming(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:isSoftPauseSameStreamResume:)``.
+    static func recoveryAttachPlan() -> RecoveryAttachPlan {
+        RecoveryAttachPlan(
+            rebindsObserversAndICY: true,
+            callsPlayWhileItemUnknown: false,
+            playReturnMayPublishPlayingChrome: false
+        )
+    }
+
     // MARK: - Main-Actor-Bound Player Creation (Swift 6 safe)
 
-    /// Creates the secured player item and starts AVPlayer when the attach generation is still live.
+    /// Creates the secured player item and defers the first audible kick when the attach
+    /// generation is still live.
+    ///
+    /// Recovery attach uses the same bind as canonical attach:
+    /// ``preparePlayerItem(for:)`` → ``setupPlaybackObservers()`` → ``ensureICYAttached()``,
+    /// then ``addObservers()``. ``removeObserversSynchronously()`` does not invalidate
+    /// `rateObserver` / `statusObserver`; ``setupPlaybackObservers()`` does, so this path
+    /// must rebind after stop. The first `player.play()` uses
+    /// ``audiblePlaybackKickTiming(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:isSoftPauseSameStreamResume:)``
+    /// via ``applyLiveAttachAudibleKickIfReady(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:startedAt:)``.
+    /// An unknown item stays on `.waitForReadyToPlay` and does not call `play()`.
     ///
     /// - Parameters:
     ///   - url: Stream URL from ``urlWithOptimalServer(for:)``.
     ///   - attachGeneration: Snapshot from ``beginInFlightPlaybackAttach()`` for post-await discard.
+    /// - Precondition: Caller already passed ``SecurityValidationFacade`` recovery validation
+    ///   and selected `url`. No-op under UITestMode (`isTesting`).
+    /// - Postcondition: On a live generation, the secured item is attached, ICY and item
+    ///   observers are rebound, ``automaticallyWaitsToMinimizeStalling`` is true, and the
+    ///   first kick is deferred until ready-to-play / keep-up. Does not use `playImmediately`.
     /// - Important: Re-checks generation + intent after audio-session activation so user pause
-    ///   during that `await` cannot leave a late `player.play()` audible.
+    ///   during that `await` cannot leave a late audible start. Consults
+    ///   ``recoveryAttachPlan()``.
+    /// - SeeAlso: ``play()``, ``recoveryAttachPlan()``, ``preparePlayerItem(for:)``,
+    ///   ``setupPlaybackObservers()``, ``ensureICYAttached()``, ``addObservers()``,
+    ///   ``startPlayback(context:attachGeneration:)``, ``recreatePlayerItem(securedURL:)``,
+    ///   ``applyLiveAttachAudibleKickIfReady(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:startedAt:)``,
+    ///   ``configureAudioSessionAsync()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md,
+    ///   docs/cold-launch-streamplay-regression-checklist.md.
     @MainActor
     func createAndStartPlayer(for url: URL, attachGeneration: UInt64) async {
         // UI Test isolation (defense-in-depth). play() already guards, but this protects
@@ -198,17 +279,17 @@ extension DirectStreamingPlayer {
             enforceSilenceAfterDiscardedAttach()
             return
         }
-        
-        let playerItem = makeSecuredPlayerItem(for: url)
-        self.playerItem = playerItem
-        bindAttachedItemToSelectedStream()
-        clearPlaybackTeardownGuard()
-        
-        if self.player == nil {
-            self.player = AVPlayer(playerItem: playerItem)
-        } else {
-            self.player?.replaceCurrentItem(with: playerItem)
+
+        let plan = Self.recoveryAttachPlan()
+        // Canonical bind: preparePlayerItem builds the secured item and rebinds
+        // rate/status observers plus ICY. Do not duplicate makeSecuredPlayerItem attach here.
+        guard plan.rebindsObserversAndICY else {
+            #if DEBUG
+            assertionFailure("Recovery attach must rebind ICY and item observers via preparePlayerItem")
+            #endif
+            return
         }
+        await preparePlayerItem(for: url)
         // Activate the audio session before playback (async, main-thread safe).
         // ``audioSessionMutationTail`` waits for any in-flight factory-reset deactivate
         // mutation before setCategory. SessionCore deactivate of a never-configured
@@ -222,21 +303,40 @@ extension DirectStreamingPlayer {
             print("[DirectStreamingPlayer] [MainActor] Failed to activate AVAudioSession")
         }
         #endif
-        // User pause during session activation must not reach player.play().
+        // User pause during session activation must not reach the deferred kick.
         guard await shouldContinueInFlightAttach(startedAt: attachGeneration) else {
             enforceSilenceAfterDiscardedAttach()
             return
         }
         // ========================================================
-        
+
         self.player?.automaticallyWaitsToMinimizeStalling = true
         // Last guard before this item becomes audible. Pipeline starts already requested
         // unity; this covers a reused `AVPlayer` whose volume was still faded.
         restoreUnityPlaybackGain()
-        self.player?.play()
+        if plan.callsPlayWhileItemUnknown {
+            self.player?.play()
+        } else {
+            // Same first-kick contract as startPlayback / recreatePlayerItem.
+            // Unknown items stay on waitForReadyToPlay; play() waits for keep-up.
+            self.isDeferringFirstPlayKick = true
+            self.hasReceivedLiveStreamMetadata = false
+            self.cancelEarlyICYDropRecreate()
+            self.currentAttachBeganAt = Date()
+            self.addObservers()
+            await self.applyLiveAttachAudibleKickIfReady(
+                itemIsReadyToPlay: self.player?.currentItem?.status == .readyToPlay,
+                isPlaybackLikelyToKeepUp: self.player?.currentItem?.isPlaybackLikelyToKeepUp ?? false,
+                startedAt: attachGeneration
+            )
+        }
 
         #if DEBUG
-        print("[DirectStreamingPlayer] ▶ [MainActor] AVPlayer created + play() called for \(url.lastPathComponent)")
+        if plan.callsPlayWhileItemUnknown {
+            print("[DirectStreamingPlayer] ▶ [MainActor] AVPlayer created + play() called for \(url.lastPathComponent)")
+        } else {
+            print("[DirectStreamingPlayer] ▶ [MainActor] AVPlayer created; first play kick deferred for \(url.lastPathComponent)")
+        }
         #endif
 
         // Do NOT call notifyMainApp here — let SharedPlayerManager do it

@@ -14,6 +14,7 @@
 //  ``shouldSkipForceWidgetSaveOnStableStatus`` /
 //  ``shouldSkipSessionCoreDeactivate`` /
 //  ``audiblePlaybackKickTiming`` /
+//  ``recoveryAttachPlan`` /
 //  ``explicitBackgroundPlayHoldDecision`` /
 //  ``shouldReplaceCurrentItemWithNilOnStop`` /
 //  ``shouldAllowAudiblePlaybackKick(startedAt:)`` /
@@ -26,6 +27,7 @@
 //    ``DirectStreamingPlayer/shouldSettleSessionCoreBeforeFirstPlaybackCategory(hasAppliedPlaybackSessionThisProcess:categoryIsPlayback:)``,
 //    ``DirectStreamingPlayer/shouldSkipForceWidgetSaveOnStableStatus(isPlaying:reasonKey:visual:)``,
 //    ``DirectStreamingPlayer/audiblePlaybackKickTiming(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:isSoftPauseSameStreamResume:)``,
+//    ``DirectStreamingPlayer/recoveryAttachPlan()``,
 //    ``DirectStreamingPlayer/explicitBackgroundPlayHoldDecision(signal:context:)``,
 //    ``DirectStreamingPlayer/shouldReplaceCurrentItemWithNilOnStop(reason:)``,
 //    ``DirectStreamingPlayer/shouldAllowAudiblePlaybackKick(startedAt:)``,
@@ -49,7 +51,8 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
     /// Minimal isolation only: avoid full `clearAllLocalState` / `stop()` in suite setUp
     /// (those paths sticky-pause intent). User-action `stop()` now arms the Icecast teardown
     /// guard; clear it here so a prior pause case cannot suppress the next attach/recovery test.
-    /// Production attach clears the same guard in ``createAndStartPlayer`` / ``preparePlayerItem``.
+    /// Production attach clears the same guard in ``preparePlayerItem`` (recovery
+    /// ``createAndStartPlayer`` routes through that bind).
     override func setUp() async throws {
         try await super.setUp()
         sanitizeLiveActivityLocalState()
@@ -586,6 +589,47 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         XCTAssertFalse(
             canKick,
             "Audible kick must remain blocked after hard teardown"
+        )
+    }
+
+    /// Recovery attach rebinds ICY and item observers, and does not `play()` while unknown.
+    ///
+    /// Protects: ``createAndStartPlayer(for:attachGeneration:)`` must consult
+    /// ``recoveryAttachPlan()``. Recovery attach rebinds ICY and item observers the same
+    /// way ``preparePlayerItem(for:)`` / ``startPlayback(context:attachGeneration:)`` do.
+    /// Recovery attach does not call `player.play()` while the item is unknown.
+    /// A successful recovery ``play()`` return must not publish playing chrome while
+    /// the item is still unknown. ``play()`` and ``createAndStartPlayer(for:attachGeneration:)``
+    /// stay no-ops under UITestMode; this check does not start audio, prove ICY ingest,
+    /// or paint the lock-screen card.
+    ///
+    /// - SeeAlso: ``DirectStreamingPlayer/recoveryAttachPlan()``,
+    ///   ``DirectStreamingPlayer/RecoveryAttachPlan``,
+    ///   ``DirectStreamingPlayer/createAndStartPlayer(for:attachGeneration:)``,
+    ///   ``DirectStreamingPlayer/preparePlayerItem(for:)``,
+    ///   ``DirectStreamingPlayer/audiblePlaybackKickTiming(itemIsReadyToPlay:isPlaybackLikelyToKeepUp:isSoftPauseSameStreamResume:)``.
+    func testRecoveryAttachRebindsICYAndDefersPlayWhileItemUnknown() {
+        let plan = DirectStreamingPlayer.recoveryAttachPlan()
+        XCTAssertTrue(
+            plan.rebindsObserversAndICY,
+            "Recovery attach must rebind ICY and item observers the same way preparePlayerItem / startPlayback do"
+        )
+        XCTAssertFalse(
+            plan.callsPlayWhileItemUnknown,
+            "Recovery attach must not call player.play() while the item is unknown"
+        )
+        XCTAssertFalse(
+            plan.playReturnMayPublishPlayingChrome,
+            "Recovery play() success must not publish playing chrome while the item is still unknown"
+        )
+        XCTAssertEqual(
+            DirectStreamingPlayer.audiblePlaybackKickTiming(
+                itemIsReadyToPlay: false,
+                isPlaybackLikelyToKeepUp: false,
+                isSoftPauseSameStreamResume: false
+            ),
+            .waitForReadyToPlay,
+            "Unknown item must stay on waitForReadyToPlay; recovery attach uses that same kick"
         )
     }
 

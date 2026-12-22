@@ -79,12 +79,14 @@ extension DirectStreamingPlayer {
 
     /// Creates or replaces the current item via ``makeSecuredPlayerItem(for:)`` without auto-play.
     ///
-    /// Used by stream-choice attach after server selection so observers bind before the
+    /// Used by stream-choice attach after server selection, and by recovery
+    /// ``createAndStartPlayer(for:attachGeneration:)``, so observers bind before the
     /// generation-aware play kick. Does not call `play()` — callers own audible start.
     ///
     /// - Parameter url: Absolute HTTPS stream URL from ``urlWithOptimalServer(for:)``.
     /// - Postcondition: `player` / `playerItem` bound, teardown guard cleared, playback observers set.
     /// - SeeAlso: ``makeSecuredPlayerItem(for:)``, ``prepareStreamChoice(for:context:)``,
+    ///   ``createAndStartPlayer(for:attachGeneration:)``,
     ///   ``clearPlaybackTeardownGuard()``, ``setupPlaybackObservers()``.
     @MainActor
     func preparePlayerItem(for url: URL) async {

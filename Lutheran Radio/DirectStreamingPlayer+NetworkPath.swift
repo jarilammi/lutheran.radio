@@ -229,11 +229,22 @@ extension DirectStreamingPlayer {
                         Task { @MainActor in
                             let success = await self.play()
 
-                            let playStatusKey = success ? "status_playing" : "status_stream_unavailable"
-                            self.safeOnStatusChange(
-                                isPlaying: success,
-                                reasonKey: playStatusKey
-                            )
+                            // Recovery attach defers the first play() until ready/keep-up.
+                            // A true return means attach was initiated; do not stamp playing
+                            // chrome from that return while the item is still unknown.
+                            if success {
+                                if Self.recoveryAttachPlan().playReturnMayPublishPlayingChrome {
+                                    self.safeOnStatusChange(
+                                        isPlaying: true,
+                                        reasonKey: "status_playing"
+                                    )
+                                }
+                            } else {
+                                self.safeOnStatusChange(
+                                    isPlaying: false,
+                                    reasonKey: "status_stream_unavailable"
+                                )
+                            }
 
                             #if DEBUG
                             if !success {
