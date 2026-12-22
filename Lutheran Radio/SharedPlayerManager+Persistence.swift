@@ -1295,32 +1295,48 @@ extension SharedPlayerManager {
     /// Persists **current** visual state together with the given language code so widgets and
     /// session readers see the destination language without inventing `.prePlay` (paused switches
     /// keep sticky `.userPaused` chrome). Also projects privacy-gated ``homeWidgetLiveChrome``
-    /// (visual + destination language) via ``savePersistedWidgetState``. Privacy-gated: no write
-    /// when `!hasActiveWidgets`.
+    /// (visual + destination language) via ``savePersistedWidgetState``.
+    ///
+    /// **Privacy gate:** App Group keys, live chrome, program-metadata mirrors, liveness, and
+    /// ``PlayerEvent/persistedWidgetStateDidUpdate`` stay suppressed when `!hasActiveWidgets`.
+    /// A leftover in-memory session snapshot is still readable by Play alignment
+    /// (``setUserIntentToPlay()`` / ``alignSelectedStreamWithPersistedWidgetLanguageIfNeeded(isStreamSwitchPlay:)``).
+    /// Closing the home-widget gate does not drop that leftover snapshot. When the gate is
+    /// closed and a leftover snapshot exists, this write advances **only** that in-memory
+    /// language (and drops a prior-language title) so Play cannot re-apply the previous
+    /// station. It does not invent a snapshot when none exists, and it does not open the
+    /// privacy gate.
     ///
     /// **Ordering:** Stream-switch orchestrators await this via
-    /// ``RadioPlayerCoordinator/updateUserDefaultsLanguage(_:)`` **before** media-surface refresh
-    /// or other ``saveCurrentState()`` work. Do not wrap this call in a fire-and-forget `Task` as
-    /// the sole destination-language writer — concurrent ``saveCurrentState()`` can re-resolve from
-    /// a lagging preferred/snapshot and persist the prior code last.
+    /// ``RadioPlayerCoordinator/updateUserDefaultsLanguage(_:)`` or, on the in-process chip
+    /// path, directly from ``WidgetIntentExecution/executeInProcessStreamSwitch(targetStream:)``
+    /// **before** media-surface refresh or other ``saveCurrentState()`` work. Do not wrap this
+    /// call in a fire-and-forget `Task` as the sole destination-language writer — concurrent
+    /// ``saveCurrentState()`` can re-resolve from a lagging preferred/snapshot and persist the
+    /// prior code last. The in-process write must not depend on
+    /// ``RadioPlayerCoordinator/inProcessLanguageChromeOwner``.
     ///
     /// - Parameter language: Destination stream language code (e.g. after `switchToStream`).
-    /// - Postcondition: When the privacy gate allows, in-process session snapshot language equals
-    ///   `language`. A destination that differs from the previous snapshot stores
-    ///   `streamMetadata == nil` so the previous station's program is not carried. Live-chrome
-    ///   mirror projects current visual + destination language (identity skip OK), and
-    ///   ``PlayerEvent/persistedWidgetStateDidUpdate`` has been emitted.
+    /// - Postcondition: If a session snapshot exists, its `currentLanguage` equals `language`.
+    ///   A destination that differs from the previous snapshot stores `streamMetadata == nil`
+    ///   so the previous station's program is not carried. When the privacy gate allows,
+    ///   live-chrome mirror projects current visual + destination language (identity skip OK),
+    ///   and ``PlayerEvent/persistedWidgetStateDidUpdate`` has been emitted. When the gate is
+    ///   closed, App Group keys are unchanged and a missing snapshot stays nil.
     /// - SeeAlso: ``saveCurrentState()``, ``savePersistedWidgetState(visualState:language:streamMetadata:hasError:)``,
+    ///   ``advanceLeftoverSessionSnapshotLanguageIfPresent(_:)``,
     ///   ``persistedStreamMetadata(matchingLanguage:)``,
     ///   ``stampHomeWidgetLiveChromeFromSession(visualState:language:hasError:reason:)``,
     ///   ``RadioPlayerCoordinator/updateUserDefaultsLanguage(_:)``,
+    ///   ``WidgetIntentExecution/executeInProcessStreamSwitch(targetStream:)``,
     ///   ``PersistedLanguageResolution``,
     ///   docs/Home-Live-Chrome-App-Group-Mirror-Design.md (§5.2 switch, §5.4),
     ///   CODING_AGENT.md (Single Source of Truth Principles).
     func saveCombinedWidgetState(language: String) {
         guard Self.hasActiveWidgets else {
+            advanceLeftoverSessionSnapshotLanguageIfPresent(language)
             #if DEBUG
-            print("[SharedPlayerManager] Suppressing saveCombinedWidgetState (no active widgets — write suppression)")
+            print("[SharedPlayerManager] Suppressing saveCombinedWidgetState App Group writes (no active widgets — write suppression)")
             #endif
             return
         }
@@ -1356,6 +1372,32 @@ extension SharedPlayerManager {
         // Bare App Group `currentLanguage` is retired (purged only). Liveness uses the
         // privacy-gated helper so residual heartbeats cannot reappear with the gate closed.
         Self.bumpWidgetLivenessTimestamp(policy: .immediate)
+    }
+
+    /// Advances a leftover in-memory session snapshot language without App Group writes.
+    ///
+    /// Play alignment reads ``loadPersistedWidgetState()`` even after the home-widget
+    /// privacy gate closes. Gate true→false clears App Group residuals and mirrors; it
+    /// does **not** clear this process-local snapshot. A destination switch with the gate
+    /// closed must therefore move leftover `currentLanguage` to the destination, or Play
+    /// re-applies the prior station. Does not invent a snapshot when none exists. Does
+    /// not stamp live chrome, program-metadata mirrors, or liveness.
+    ///
+    /// - Parameter language: Destination stream language code.
+    /// - SeeAlso: ``saveCombinedWidgetState(language:)``,
+    ///   ``updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``,
+    ///   ``loadPersistedWidgetState()``.
+    private func advanceLeftoverSessionSnapshotLanguageIfPresent(_ language: String) {
+        guard let leftover = Self.loadPersistedWidgetState() else { return }
+        Self.updateInMemorySessionSnapshot(
+            visualState: currentVisualState,
+            language: language,
+            streamMetadata: nil,
+            hasError: leftover.hasError
+        )
+        #if DEBUG
+        print("[SharedPlayerManager] Advanced leftover session snapshot language to \(language) (home-widget gate closed; no App Group write)")
+        #endif
     }
 }
 

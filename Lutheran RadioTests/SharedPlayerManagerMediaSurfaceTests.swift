@@ -682,6 +682,608 @@ final class SharedPlayerManagerMediaSurfaceTests: XCTestCase {
         )
     }
 
+    /// Pause, switch to English, then Play must still accept later ICY for the lock-screen
+    /// candidate. Playing fallback ``widgetLiveStreamFallback`` is what the card shows when
+    /// ``ContentState/streamMetadata`` stays nil. This check covers actor title, snapshot
+    /// language, and the same metadata inputs ``RadioLiveActivityManager/updateCurrentActivity()``
+    /// reads. It does not show the lock-screen card.
+    ///
+    /// - SeeAlso: ``SharedPlayerManager/didUpdateStreamMetadata(_:)``,
+    ///   ``SharedPlayerManager/persistStreamMetadataForWidgets()``,
+    ///   ``SharedPlayerManager/persistedStreamMetadata(matchingLanguage:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
+    ///   ``SharedPlayerManager/saveCombinedWidgetState(language:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testPausedSwitchToEnglishThenPlayKeepsLaterICYMetadata() async {
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+
+        let swedish = SharedPlayerManager.streamForLanguageCode("sv")
+        let english = SharedPlayerManager.streamForLanguageCode("en")
+        XCTAssertEqual(swedish.languageCode, "sv")
+        XCTAssertEqual(english.languageCode, "en")
+
+        await DirectStreamingPlayer.shared.switchToStream(swedish)
+        await manager.saveCombinedWidgetState(language: "sv")
+        await manager.setPlaying()
+        await manager.didUpdateStreamMetadata("Swedish Hymn - Kantor")
+        await manager.stop()
+
+        await manager.stampStreamSwitchDestinationLanguage("en")
+        await manager.saveCombinedWidgetState(language: "en")
+        await DirectStreamingPlayer.shared.switchToStream(english)
+        await manager.saveCombinedWidgetState(language: "en")
+        await manager.clearSoftPauseMetadataStashForLanguageChange()
+        await manager.clearStreamSwitchDestinationLanguageIfNotHolding()
+
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "en",
+            "Paused switch must stamp the English destination before Play"
+        )
+        let metadataAfterSwitch = await manager.currentStreamMetadata
+        XCTAssertNil(
+            metadataAfterSwitch,
+            "Paused switch must drop the previous station title"
+        )
+
+        await manager.setUserIntentToPlay()
+        await manager.setPlaying()
+
+        let firstICY = "English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(firstICY)
+        let firstParsed = StreamProgramMetadata.from(rawICYMetadata: firstICY)
+        let actorAfterFirst = await manager.currentStreamMetadata
+        XCTAssertEqual(actorAfterFirst, firstParsed, "Actor must keep the new English program")
+
+        let contentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        XCTAssertEqual(contentLanguage, "en")
+        let candidateAfterFirst = actorAfterFirst
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterFirst,
+            firstParsed,
+            "Live Activity candidate must carry the English program after Play"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "en",
+            "ICY persist must not rewrite the English snapshot back to the prior language"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.persistedStreamMetadata(matchingLanguage: "en"),
+            firstParsed
+        )
+
+        let laterICY = "Second English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(laterICY)
+        let laterParsed = StreamProgramMetadata.from(rawICYMetadata: laterICY)
+        let actorAfterLater = await manager.currentStreamMetadata
+        XCTAssertEqual(actorAfterLater, laterParsed, "A later track change must replace the program")
+        let candidateAfterLater = actorAfterLater
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterLater,
+            laterParsed,
+            "Live Activity candidate must follow a later English track change"
+        )
+    }
+
+    /// Production pause → lock-screen English chip → Play must keep later ICY on the
+    /// Live Activity candidate. ``executeLiveActivityStreamSwitch`` is the lock-screen
+    /// chip path; ``userRequestedPlay()`` waits until that paused switch finishes.
+    /// ``DirectStreamingPlayer/selectedStream`` clears metadata on language change via
+    /// an unstructured ``safeOnMetadataChange(metadata:)`` task, so this check yields
+    /// after the first English title and then applies a later track change. Playing
+    /// fallback ``widgetLiveStreamFallback`` is what the card shows when
+    /// ``ContentState/streamMetadata`` stays nil. This check does not show the
+    /// lock-screen card.
+    ///
+    /// - SeeAlso: ``WidgetIntentExecution/executeLiveActivityStreamSwitch(languageCode:)``,
+    ///   ``SharedPlayerManager/userRequestedPlay()``,
+    ///   ``SharedPlayerManager/didUpdateStreamMetadata(_:)``,
+    ///   ``DirectStreamingPlayer/safeOnMetadataChange(metadata:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testPausedLiveActivitySwitchToEnglishThenPlayKeepsLaterICYMetadata() async {
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+
+        let swedish = SharedPlayerManager.streamForLanguageCode("sv")
+        let english = SharedPlayerManager.streamForLanguageCode("en")
+        XCTAssertEqual(swedish.languageCode, "sv")
+        XCTAssertEqual(english.languageCode, "en")
+
+        let coordinator: RadioPlayerCoordinator = await MainActor.run {
+            let viewModel = PlayerViewModel()
+            viewModel.selectedStreamIndex = SharedPlayerManager.indexForLanguageCode("sv")
+            let coordinator = RadioPlayerCoordinator(
+                backgroundImageController: BackgroundImageController(),
+                streamingPlayer: DirectStreamingPlayer.shared
+            )
+            coordinator.viewModel = viewModel
+            coordinator.selectedStreamIndex = viewModel.selectedStreamIndex
+            return coordinator
+        }
+
+        await DirectStreamingPlayer.shared.setSelectedStreamModelOnly(to: swedish)
+        await manager.saveCombinedWidgetState(language: "sv")
+        await manager.setPlaying()
+        await manager.didUpdateStreamMetadata("Swedish Hymn - Kantor")
+        await manager.stop()
+
+        let switched = await WidgetIntentExecution.executeLiveActivityStreamSwitch(
+            languageCode: "en"
+        )
+        XCTAssertTrue(switched, "Lock-screen chip must resolve the English stream")
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "en",
+            "Paused lock-screen switch must persist the English destination before Play"
+        )
+        let metadataAfterSwitch = await manager.currentStreamMetadata
+        XCTAssertNil(
+            metadataAfterSwitch,
+            "Paused lock-screen switch must drop the previous station title"
+        )
+        let engineAfterSwitch = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(engineAfterSwitch, "en")
+
+        await manager.userRequestedPlay()
+
+        let engineAfterPlay = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(
+            engineAfterPlay,
+            "en",
+            "Play after a paused English switch must keep the English engine selection"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "en",
+            "Play must not rewrite the English snapshot back to Swedish"
+        )
+
+        let firstICY = "English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(firstICY)
+        await Task.yield()
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(300))
+
+        let firstParsed = StreamProgramMetadata.from(rawICYMetadata: firstICY)
+        let actorAfterFirst = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterFirst,
+            firstParsed,
+            "A late language-change metadata clear must not drop the first English program"
+        )
+        let contentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        XCTAssertEqual(contentLanguage, "en")
+        let candidateAfterFirst = actorAfterFirst
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterFirst,
+            firstParsed,
+            "Live Activity candidate must carry the English program after paused-switch Play"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.persistedStreamMetadata(matchingLanguage: "en"),
+            firstParsed
+        )
+
+        let laterICY = "Second English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(laterICY)
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(150))
+        let laterParsed = StreamProgramMetadata.from(rawICYMetadata: laterICY)
+        let actorAfterLater = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterLater,
+            laterParsed,
+            "A later English track change must replace the program after paused-switch Play"
+        )
+        let candidateAfterLater = actorAfterLater
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterLater,
+            laterParsed,
+            "Live Activity candidate must follow a later English track change"
+        )
+        _ = coordinator
+    }
+
+    /// Paused lock-screen English switch with no in-process chrome owner must still keep
+    /// later ICY on the Live Activity candidate. Destination snapshot language is written
+    /// by ``WidgetIntentExecution/executeInProcessStreamSwitch(targetStream:)`` even when
+    /// ``RadioPlayerCoordinator/syncInProcessLanguageChromeIfPresent(for:isAttaching:)``
+    /// no-ops. ``setUserIntentToPlay()`` and Play alignment must not re-apply a leftover
+    /// Swedish snapshot after that completed switch. Playing fallback
+    /// ``widgetLiveStreamFallback`` is what the card shows when
+    /// ``ContentState/streamMetadata`` stays nil. This check does not show the lock-screen
+    /// card and does not attach a real item under UITestMode.
+    ///
+    /// - SeeAlso: ``WidgetIntentExecution/executeLiveActivityStreamSwitch(languageCode:)``,
+    ///   ``RadioPlayerCoordinator/inProcessLanguageChromeOwner``,
+    ///   ``SharedPlayerManager/userRequestedPlay()``,
+    ///   ``SharedPlayerManager/didUpdateStreamMetadata(_:)``,
+    ///   ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testPausedLiveActivitySwitchWithoutChromeOwnerKeepsEnglishAndLaterICY() async {
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+
+        let previousOwner = await MainActor.run {
+            RadioPlayerCoordinator.inProcessLanguageChromeOwner
+        }
+        await MainActor.run {
+            RadioPlayerCoordinator.inProcessLanguageChromeOwner = nil
+        }
+
+        let swedish = SharedPlayerManager.streamForLanguageCode("sv")
+        let english = SharedPlayerManager.streamForLanguageCode("en")
+        XCTAssertEqual(swedish.languageCode, "sv")
+        XCTAssertEqual(english.languageCode, "en")
+
+        await DirectStreamingPlayer.shared.setSelectedStreamModelOnly(to: swedish)
+        await manager.saveCombinedWidgetState(language: "sv")
+        await manager.setPlaying()
+        await manager.didUpdateStreamMetadata("Swedish Hymn - Kantor")
+        await manager.stop()
+
+        let attachedAfterPause = await MainActor.run {
+            DirectStreamingPlayer.shared.attachedItemLanguageCode
+        }
+        XCTAssertNil(
+            attachedAfterPause,
+            "User pause hard-tears the item binding before the paused English switch"
+        )
+
+        let switched = await WidgetIntentExecution.executeLiveActivityStreamSwitch(
+            languageCode: "en"
+        )
+        XCTAssertTrue(switched, "Lock-screen chip must resolve the English stream")
+        let snapshotAfterSwitch = SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage
+        let engineAfterSwitch = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(engineAfterSwitch, "en")
+        let attachedAfterSwitch = await MainActor.run {
+            DirectStreamingPlayer.shared.attachedItemLanguageCode
+        }
+        XCTAssertNil(
+            attachedAfterSwitch,
+            "Paused switch must leave no attached item for Play to reuse"
+        )
+        let metadataAfterSwitch = await manager.currentStreamMetadata
+        XCTAssertNil(
+            metadataAfterSwitch,
+            "Paused lock-screen switch must drop the previous station title"
+        )
+
+        await manager.userRequestedPlay()
+
+        let engineAfterPlay = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(
+            engineAfterPlay,
+            "en",
+            "Play after a paused English switch must keep English even without a chrome owner (snapshot was \(snapshotAfterSwitch ?? "nil"))"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "en",
+            "Play must not rewrite the snapshot back to Swedish when chrome owner is nil (snapshot after switch was \(snapshotAfterSwitch ?? "nil"))"
+        )
+
+        let firstICY = "English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(firstICY)
+        await Task.yield()
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(300))
+
+        let firstParsed = StreamProgramMetadata.from(rawICYMetadata: firstICY)
+        let actorAfterFirst = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterFirst,
+            firstParsed,
+            "Actor must keep the first English program without a chrome owner"
+        )
+        let contentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        XCTAssertEqual(contentLanguage, "en")
+        let candidateAfterFirst = actorAfterFirst
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterFirst,
+            firstParsed,
+            "Live Activity candidate must carry the English program after paused-switch Play without a chrome owner"
+        )
+
+        let laterICY = "Second English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(laterICY)
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(150))
+        let laterParsed = StreamProgramMetadata.from(rawICYMetadata: laterICY)
+        let actorAfterLater = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterLater,
+            laterParsed,
+            "A later English track change must replace the program without a chrome owner"
+        )
+        let candidateAfterLater = actorAfterLater
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterLater,
+            laterParsed,
+            "Live Activity candidate must follow a later English track change without a chrome owner"
+        )
+
+        await MainActor.run {
+            RadioPlayerCoordinator.inProcessLanguageChromeOwner = previousOwner
+        }
+    }
+
+    /// Paused lock-screen English switch after the home-widget write gate closes must still
+    /// keep English on Play. A leftover Swedish session snapshot can survive the true→false
+    /// gate edge. Destination ``saveCombinedWidgetState(language:)`` then advances that
+    /// leftover in-memory language to English without App Group writes, so
+    /// ``setUserIntentToPlay()`` cannot re-apply Swedish onto ``selectedStream``.
+    /// Playing fallback ``widgetLiveStreamFallback`` is what the card shows when
+    /// ``ContentState/streamMetadata`` stays nil. This check does not show the lock-screen
+    /// card and does not attach a real item under UITestMode.
+    ///
+    /// - SeeAlso: ``WidgetIntentExecution/executeLiveActivityStreamSwitch(languageCode:)``,
+    ///   ``WidgetRefreshManager/setHasActiveLutheranWidgets(_:)``,
+    ///   ``SharedPlayerManager/userRequestedPlay()``,
+    ///   ``SharedPlayerManager/didUpdateStreamMetadata(_:)``,
+    ///   ``SharedPlayerManager/saveCombinedWidgetState(language:)``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testPausedLiveActivitySwitchAfterPrivacyGateClosedKeepsEnglishAndLaterICY() async {
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+
+        let swedish = SharedPlayerManager.streamForLanguageCode("sv")
+        let english = SharedPlayerManager.streamForLanguageCode("en")
+        XCTAssertEqual(swedish.languageCode, "sv")
+        XCTAssertEqual(english.languageCode, "en")
+
+        let coordinator: RadioPlayerCoordinator = await MainActor.run {
+            let viewModel = PlayerViewModel()
+            viewModel.selectedStreamIndex = SharedPlayerManager.indexForLanguageCode("sv")
+            let coordinator = RadioPlayerCoordinator(
+                backgroundImageController: BackgroundImageController(),
+                streamingPlayer: DirectStreamingPlayer.shared
+            )
+            coordinator.viewModel = viewModel
+            coordinator.selectedStreamIndex = viewModel.selectedStreamIndex
+            return coordinator
+        }
+
+        await DirectStreamingPlayer.shared.setSelectedStreamModelOnly(to: swedish)
+        await manager.saveCombinedWidgetState(language: "sv")
+        await manager.setPlaying()
+        await manager.didUpdateStreamMetadata("Swedish Hymn - Kantor")
+        await manager.stop()
+
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "sv",
+            "Swedish pause must leave a session snapshot before the privacy gate closes"
+        )
+
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(false)
+        }
+        XCTAssertEqual(
+            SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage,
+            "sv",
+            "Closing the home-widget gate must not be assumed to drop the in-memory session snapshot"
+        )
+
+        let switched = await WidgetIntentExecution.executeLiveActivityStreamSwitch(
+            languageCode: "en"
+        )
+        XCTAssertTrue(switched, "Lock-screen chip must resolve the English stream")
+        let snapshotAfterSwitch = SharedPlayerManager.loadPersistedWidgetState()?.currentLanguage
+        let engineAfterSwitch = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(engineAfterSwitch, "en")
+        let metadataAfterSwitch = await manager.currentStreamMetadata
+        XCTAssertNil(
+            metadataAfterSwitch,
+            "Paused lock-screen switch must drop the previous station title"
+        )
+
+        await manager.userRequestedPlay()
+
+        let engineAfterPlay = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(
+            engineAfterPlay,
+            "en",
+            "Play after a paused English switch must keep English when the home-widget gate is closed (snapshot was \(snapshotAfterSwitch ?? "nil"))"
+        )
+
+        let firstICY = "English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(firstICY)
+        await Task.yield()
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(300))
+
+        let firstParsed = StreamProgramMetadata.from(rawICYMetadata: firstICY)
+        let actorAfterFirst = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterFirst,
+            firstParsed,
+            "Actor must keep the first English program after a closed home-widget gate"
+        )
+        let contentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        XCTAssertEqual(contentLanguage, "en")
+        let candidateAfterFirst = actorAfterFirst
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterFirst,
+            firstParsed,
+            "Live Activity candidate must carry the English program after paused-switch Play with the home-widget gate closed"
+        )
+
+        let laterICY = "Second English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(laterICY)
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(150))
+        let laterParsed = StreamProgramMetadata.from(rawICYMetadata: laterICY)
+        let actorAfterLater = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterLater,
+            laterParsed,
+            "A later English track change must replace the program after a closed home-widget gate"
+        )
+        let candidateAfterLater = actorAfterLater
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterLater,
+            laterParsed,
+            "Live Activity candidate must follow a later English track change with the home-widget gate closed"
+        )
+
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+        _ = coordinator
+    }
+
+    /// Live Activity-only session: home-widget writes stay suppressed and no session snapshot
+    /// exists. Paused English switch then Play must keep English, and later simulated ICY
+    /// must still reach the actor and Live Activity candidate. Playing fallback
+    /// ``widgetLiveStreamFallback`` is what the card shows when ``ContentState/streamMetadata``
+    /// stays nil. This check does not show the lock-screen card and does not attach a real
+    /// item under UITestMode.
+    ///
+    /// - SeeAlso: ``WidgetIntentExecution/executeLiveActivityStreamSwitch(languageCode:)``,
+    ///   ``WidgetRefreshManager/setHasActiveLutheranWidgets(_:)``,
+    ///   ``SharedPlayerManager/userRequestedPlay()``,
+    ///   ``SharedPlayerManager/didUpdateStreamMetadata(_:)``,
+    ///   ``SharedPlayerManager/loadPersistedWidgetState()``,
+    ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
+    func testPausedLiveActivitySwitchWithoutHomeWidgetsKeepsEnglishAndLaterICY() async {
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(false)
+        }
+        SharedPlayerManager.clearInMemorySessionSnapshot()
+
+        let swedish = SharedPlayerManager.streamForLanguageCode("sv")
+        let english = SharedPlayerManager.streamForLanguageCode("en")
+        XCTAssertEqual(swedish.languageCode, "sv")
+        XCTAssertEqual(english.languageCode, "en")
+
+        let coordinator: RadioPlayerCoordinator = await MainActor.run {
+            let viewModel = PlayerViewModel()
+            viewModel.selectedStreamIndex = SharedPlayerManager.indexForLanguageCode("sv")
+            let coordinator = RadioPlayerCoordinator(
+                backgroundImageController: BackgroundImageController(),
+                streamingPlayer: DirectStreamingPlayer.shared
+            )
+            coordinator.viewModel = viewModel
+            coordinator.selectedStreamIndex = viewModel.selectedStreamIndex
+            return coordinator
+        }
+
+        await DirectStreamingPlayer.shared.setSelectedStreamModelOnly(to: swedish)
+        await manager.setPlaying()
+        await manager.didUpdateStreamMetadata("Swedish Hymn - Kantor")
+        await manager.stop()
+
+        XCTAssertNil(
+            SharedPlayerManager.loadPersistedWidgetState(),
+            "A Live Activity-only session must not invent a home-widget snapshot"
+        )
+
+        let switched = await WidgetIntentExecution.executeLiveActivityStreamSwitch(
+            languageCode: "en"
+        )
+        XCTAssertTrue(switched, "Lock-screen chip must resolve the English stream")
+        XCTAssertNil(
+            SharedPlayerManager.loadPersistedWidgetState(),
+            "Paused switch with the home-widget gate closed must not open snapshot writes"
+        )
+        let engineAfterSwitch = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(engineAfterSwitch, "en")
+
+        await manager.userRequestedPlay()
+
+        let engineAfterPlay = await MainActor.run {
+            DirectStreamingPlayer.shared.selectedStream.languageCode
+        }
+        XCTAssertEqual(
+            engineAfterPlay,
+            "en",
+            "Play after a paused English switch must keep English when no session snapshot exists"
+        )
+        let contentLanguageAfterPlay = await manager.liveActivityLanguageCodeForContentPush()
+        XCTAssertEqual(
+            contentLanguageAfterPlay,
+            "en",
+            "Live Activity language must follow the English engine when no snapshot exists"
+        )
+
+        let firstICY = "English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(firstICY)
+        await Task.yield()
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(300))
+
+        let firstParsed = StreamProgramMetadata.from(rawICYMetadata: firstICY)
+        let actorAfterFirst = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterFirst,
+            firstParsed,
+            "Actor must keep the first English program in a Live Activity-only session"
+        )
+        let contentLanguage = await manager.liveActivityLanguageCodeForContentPush()
+        let candidateAfterFirst = actorAfterFirst
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterFirst,
+            firstParsed,
+            "Live Activity candidate must carry the English program in a Live Activity-only session"
+        )
+
+        let laterICY = "Second English Hymn - Cantor"
+        await manager.didUpdateStreamMetadata(laterICY)
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(150))
+        let laterParsed = StreamProgramMetadata.from(rawICYMetadata: laterICY)
+        let actorAfterLater = await manager.currentStreamMetadata
+        XCTAssertEqual(
+            actorAfterLater,
+            laterParsed,
+            "A later English track change must replace the program in a Live Activity-only session"
+        )
+        let candidateAfterLater = actorAfterLater
+            ?? SharedPlayerManager.persistedStreamMetadata(matchingLanguage: contentLanguage)
+        XCTAssertEqual(
+            candidateAfterLater,
+            laterParsed,
+            "Live Activity candidate must follow a later English track change in a Live Activity-only session"
+        )
+
+        await MainActor.run {
+            WidgetRefreshManager.setHasActiveLutheranWidgets(true)
+        }
+        _ = coordinator
+    }
+
     /// Protects privacy write suppression for program metadata: while ``hasActiveWidgets`` is
     /// false, ICY still mutates in-memory SSOT / Live Activity path but must **not** write the
     /// privacy-gated home-widget App Group program-metadata mirror.

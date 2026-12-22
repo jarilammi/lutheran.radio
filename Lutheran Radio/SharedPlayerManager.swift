@@ -364,8 +364,10 @@ enum DarwinSelfEchoGuard {
 ///   on all intent mutations so observers can react without polling state.
 /// - Sticky states (`.userPaused`, `.securityLocked`, `.cleared`) are permanent
 ///   resurrection blockers until the next *explicit* user play.
-/// - Privacy gate via `hasActiveWidgets` suppresses all writes when no Lutheran widgets
-///   are configured.
+/// - Privacy gate via `hasActiveWidgets` suppresses home-widget App Group writes when no
+///   Lutheran widgets are configured. Destination snapshot writes may still advance a
+///   leftover in-memory session snapshot language in this process so Play alignment
+///   cannot re-apply a prior station.
 /// - No security, certificate, or DNS logic lives here (see Core/ only).
 ///
 /// All widget providers, intents, and Live Activities **must** obtain state via the

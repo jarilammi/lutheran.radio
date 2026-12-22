@@ -14,8 +14,9 @@
 //
 //  Main-app play/pause: media-transport mailbox (no pendingAction + Darwin on the
 //  same tap). Extension: pending + Darwin ``radio.lutheran.widget.action``.
-//  Main-app stream chips: in-process engine switch + coordinator language chrome
-//  (no pendingAction + Darwin on the same tap).
+//  Main-app stream chips: in-process engine switch + destination session snapshot
+//  (independent of chrome owner) + coordinator language chrome when the owner
+//  exists (no pendingAction + Darwin on the same tap).
 //
 //  - SeeAlso: WidgetInteractiveIntents.swift, WidgetDisplayModels.swift,
 //    WidgetIntentCoordinators, docs/Live-Activity-Stacking-and-Media-Surfaces.md,
@@ -1071,15 +1072,24 @@ enum WidgetIntentExecution {
     ///
     /// Mirrors ``RadioPlayerCoordinator`` widget reconciliation: Connecting hold when
     /// playback intent is active; destination stamp only when sticky-paused; engine prep
-    /// via ``DirectStreamingPlayer/switchToStream(_:)``; in-app language chrome via
+    /// via ``DirectStreamingPlayer/switchToStream(_:)``; awaited destination snapshot via
+    /// ``SharedPlayerManager/saveCombinedWidgetState(language:)`` **independent of**
+    /// ``RadioPlayerCoordinator/inProcessLanguageChromeOwner``; in-app language chrome via
     /// ``RadioPlayerCoordinator/syncLanguageChromeFromChosenStream(_:isAttaching:)``
-    /// (flags / needle / background / session language); internal ``play()`` continuation
-    /// when intent was already active. Does **not** write `pendingAction*` or Darwin.
+    /// (flags / needle / background) when that owner exists; internal ``play()``
+    /// continuation when intent was already active. Chrome sync may write the same
+    /// destination again. Does **not** write `pendingAction*` or Darwin.
     /// Does **not** play tuning / open UI. Never invents `.playing` during hold.
+    ///
+    /// Play alignment in ``SharedPlayerManager/setUserIntentToPlay()`` reads the session
+    /// snapshot after the destination stamp is cleared. The destination write therefore
+    /// cannot live only in chrome sync: a nil owner would leave a leftover prior-language
+    /// snapshot, and Play would re-apply that language onto ``DirectStreamingPlayer/selectedStream``.
     ///
     /// - Parameter targetStream: Catalog stream already resolved by the caller.
     /// - SeeAlso: ``SharedPlayerManager/resetToPrePlayForNewStream(preserveActiveSleepTimer:connectingLanguageCode:)``,
     ///   ``SharedPlayerManager/stampStreamSwitchDestinationLanguage(_:)``,
+    ///   ``SharedPlayerManager/saveCombinedWidgetState(language:)``,
     ///   ``RadioPlayerCoordinator/syncInProcessLanguageChromeIfPresent(for:isAttaching:)``,
     ///   docs/Widget-Presentation-Dataflow.md (Main-App Chrome Authority),
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
@@ -1098,6 +1108,10 @@ enum WidgetIntentExecution {
             await manager.stampStreamSwitchDestinationLanguage(targetStream.languageCode)
         }
         await DirectStreamingPlayer.shared.switchToStream(targetStream)
+        // Destination snapshot must land even when the chrome owner is nil. Chrome sync
+        // still paints flags / needle / background when the owner exists, and may write
+        // the same destination again (already-stamped skip when the home-widget gate is open).
+        await manager.saveCombinedWidgetState(language: targetStream.languageCode)
         #if DEBUG
         print(
             "[WidgetIntentExecution] In-process stream switch syncing language chrome: " +

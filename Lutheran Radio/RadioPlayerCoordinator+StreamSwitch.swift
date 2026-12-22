@@ -11,9 +11,11 @@
 //  (`handleWidgetSwitchToLanguage` → `switchToStreamFromWidget`), in-process
 //  Live Activity / home chip language chrome
 //  (`syncLanguageChromeFromChosenStream` — no pendingAction, no Darwin, no
-//  tuning; chips do **not** leave a disk note for later drain), session language
-//  snapshot updates (`updateUserDefaultsLanguage`), and VoiceOver
-//  `announceSwitchedToLanguage`.
+//  tuning; chips do **not** leave a disk note for later drain), and VoiceOver
+//  `announceSwitchedToLanguage`. Destination session snapshot on the in-process
+//  chip path is written by `executeInProcessStreamSwitch` independently of
+//  chrome owner; chrome sync may still await `updateUserDefaultsLanguage`
+//  when the owner exists.
 //
 //  Blocked-path chrome: paused tails of `switchToStreamFromWidget` and
 //  `completeStreamSwitch` must re-sample visual/intent SSOT after every await
@@ -388,6 +390,7 @@ extension RadioPlayerCoordinator {
     ///     the destination image immediately.
     /// - Postcondition: `selectedStreamIndex` and `viewModel?.selectedStreamIndex` match
     ///   `stream`. Session language snapshot is awaited via ``updateUserDefaultsLanguage``.
+    ///   In-process chip switch already wrote that destination independently of this owner.
     /// - SeeAlso: ``switchToStreamFromWidget(to:index:actionId:)``,
     ///   ``syncInProcessLanguageChromeIfPresent(for:isAttaching:)``,
     ///   ``WidgetIntentExecution/executeInProcessStreamSwitch(targetStream:)``,
@@ -422,7 +425,9 @@ extension RadioPlayerCoordinator {
     /// Paints presentable language chrome if a coordinator is registered as owner.
     ///
     /// In-process ``LiveActivityIntent`` / ``AudioPlaybackIntent`` chip switch calls this
-    /// after engine prep. No-ops when the main UI is not constructed (weak owner nil).
+    /// after engine prep and the destination snapshot write. No-ops when the main UI is
+    /// not constructed (weak owner nil). Destination snapshot language does not depend
+    /// on this owner.
     ///
     /// - Parameters:
     ///   - stream: Destination catalog stream.
@@ -597,8 +602,10 @@ extension RadioPlayerCoordinator {
     ///
     /// Liveness uses ``SharedPlayerManager/bumpWidgetLivenessTimestamp(policy:minInterval:)`` so the
     /// home-widget privacy gate suppresses `lastUpdateTime` when no Lutheran widgets are configured
-    /// (and after privacy clear forces the gate closed). Snapshot persistence remains gated inside
-    /// ``SharedPlayerManager/saveCombinedWidgetState(language:)``.
+    /// (and after privacy clear forces the gate closed). App Group snapshot / live-chrome writes
+    /// remain gated inside ``SharedPlayerManager/saveCombinedWidgetState(language:)``. When the
+    /// gate is closed, that write still advances a leftover in-memory session snapshot language
+    /// so Play alignment cannot re-apply the prior station.
     ///
     /// `saveCombinedWidgetState` persists **current** visual state with the explicit destination
     /// language (e.g. sticky `.userPaused` + new code) so pause → language change → resume keeps
@@ -609,9 +616,10 @@ extension RadioPlayerCoordinator {
     /// observer. Imperative ``refreshIfNeeded`` is not used here (language urgency lives in
     /// ``WidgetRefreshManager``).
     ///
-    /// - Parameter languageCode: Destination stream language code to persist when the privacy gate allows.
-    /// - Postcondition: When the privacy gate allows, the in-process session snapshot language is
-    ///   `languageCode` before this method returns (actor hop completed).
+    /// - Parameter languageCode: Destination stream language code to persist.
+    /// - Postcondition: If a session snapshot exists, its language is `languageCode` before this
+    ///   method returns (actor hop completed). When the privacy gate is closed, App Group keys
+    ///   stay unchanged and a missing snapshot stays nil.
     /// - SeeAlso: ``SharedPlayerManager/bumpWidgetLivenessTimestamp(policy:minInterval:)``,
     ///   ``SharedPlayerManager/WidgetLivenessWritePolicy``,
     ///   ``SharedPlayerManager/saveCombinedWidgetState(language:)``,
