@@ -26,7 +26,7 @@ struct CoreTests {
         #expect(SecurityConfiguration.hostRequiresDNSSECValidation("livestream.siikkari.net"))
         #expect(SecurityConfiguration.hostRequiresDNSSECValidation("foo.bar.siikkari.net"))
         #expect(SecurityConfiguration.hostRequiresDNSSECValidation("siikkari.net") == true)
-        // Media apex cutover: lutheran.radio is no longer a protected streaming host.
+        // Hosts outside the sole media apex are not protected streaming hosts.
         #expect(SecurityConfiguration.hostRequiresDNSSECValidation("livestream.lutheran.radio") == false)
         #expect(SecurityConfiguration.hostRequiresDNSSECValidation("example.com") == false)
     }
@@ -180,7 +180,7 @@ struct CoreTests {
     }
 
     /// DNSSEC host policy must cover the sole media apex (bare + subdomain) and
-    /// must **not** treat retired `lutheran.radio` media hosts as protected streaming.
+    /// must **not** treat hosts outside `siikkari.net` as protected streaming.
     ///
     /// Protects Invariant 2 host membership. `URL.host` keeps a trailing dot on an
     /// absolute name, and the resource loader passes that string into
@@ -244,11 +244,11 @@ struct CoreTests {
     }
 
     /// Runtime pin list accepts **only** the live `*.siikkari.net` leaf. The retired
-    /// pre-cutover leaf must not remain on the production acceptance list.
+    /// leaf must not remain on the production acceptance list.
     ///
     /// Protects Invariant 3 / 5: digests live only in SecurityConfiguration; validator
     /// walks ``pinnedFingerprintDigests``; production does not enlarge the MITM target
-    /// set with obsolete leaf digests after media apex cutover.
+    /// set with obsolete leaf digests.
     @Test func securityConfigurationPinnedFingerprintDigestsContainOnlyLiveSiikkariLeaf() {
         let policy = SecurityConfiguration.current
         let digests = policy.pinnedFingerprintDigests
@@ -335,8 +335,8 @@ struct CoreTests {
     ///
     /// Protects Invariant 4: the bounds are absolute Gregorian GMT instants, not
     /// ``Calendar.current`` (a Buddhist, Japanese, Hebrew, or Islamic calendar
-    /// reinterprets year 2027). Agents must not leave the prior 2026-07-27…2026-08-26
-    /// cutover window after media cutover.
+    /// reinterprets year 2027). Agents must not restore the prior 2026-07-27…2026-08-26
+    /// window.
     @Test func securityConfigurationTransitionWindowMatchesSiikkariLeafExpiryLeadIn() {
         let policy = SecurityConfiguration.current
         // 2027-01-01 00:00:00 GMT and 2027-02-10 23:59:59 GMT.

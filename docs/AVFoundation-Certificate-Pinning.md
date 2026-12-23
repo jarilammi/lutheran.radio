@@ -6,7 +6,7 @@ Lutheran Radio streams over HTTPS using AVFoundation (`DirectStreamingPlayer`). 
 
 Minimum deployment is iOS 26.2. Agents validate on Xcode 27.3 with the iOS 27.3 simulator SDK (`iphonesimulator27.3`).
 
-Do not duplicate pin values outside `SecurityConfiguration`. Do not keep retired pre-cutover leaves on the acceptance list.
+Do not duplicate pin values outside `SecurityConfiguration`. Do not keep retired leaves on the acceptance list.
 
 ## Two complementary layers
 
@@ -72,7 +72,7 @@ Review and update the window on each leaf rotation via app release.
 
 - There is no `currentCertHash` string. Runtime pins are `CertificateFingerprint` digests in `pinnedFingerprintDigests`.
 - The media SPKI comparison in Swift reads `pinnedMediaLeafSPKISHA256Base64`. Do not read `Bundle.main` for that pin. ATS still enforces the matching app `Info.plist` entry.
-- Retired pre-cutover leaves (for example former `CC:F7:…:3D:CC`) are **not** on the acceptance list. Obsolete pins enlarge the set of certificates the runtime will accept.
+- Retired leaves (for example former `CC:F7:…:3D:CC`) are **not** on the acceptance list. Obsolete pins enlarge the set of certificates the runtime will accept.
 
 ## Earlier approach (historical)
 
@@ -85,5 +85,5 @@ Per-request SPKI and certificate-hash pinning inside `StreamingSessionDelegate` 
 - `Core/Configuration/SecurityConfiguration.swift`
 - `Core/Security/CertificateValidator.swift`
 - `Core/Security/CertificateFingerprint.swift`
-- README.md “Current Security Snapshot”, “Certificate Pinning”, “Media Apex Cutover”
+- README.md “Current Security Snapshot”, “Certificate Pinning”, “Streaming Media Apex and Certificate Pins”
 - `CODING_AGENT.md` (never bypass full-certificate fingerprint pinning; never weaken Info.plist SPKI)

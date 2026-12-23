@@ -33,9 +33,8 @@
 //
 //  Media vs TXT separation:
 //  - Media / ping / resource-loader hosts use preferredStreamingDomainSuffixes only
-//    (`siikkari.net`). The former dual-apex fallback (`lutheran.radio` media hosts)
-//    was removed after live confirmation that european.siikkari.net /
-//    livestream.siikkari.net and language hosts are the sole data plane.
+//    (`siikkari.net`). Production data plane is european.siikkari.net /
+//    livestream.siikkari.net and language hosts.
 //  - securityModelDomains remains an independent ordered list for DNS TXT allow-list
 //    queries (`securitymodels.siikkari.net` primary, then
 //    `securitymodels.lutheranradio.eu`, then `securitymodels.lutheranradio.sk` backup).
@@ -91,8 +90,7 @@ public struct SecurityConfiguration: Sendable {
     ///
     /// Queried on **transient** failure of the primary only (existing validator
     /// policy — no permanent failure falls through). Mirrors the primary allow-list
-    /// for resilience across apexes. Replaced former secondary
-    /// `securitymodels.lutheran.radio` after the allow-list published on
+    /// for resilience across apexes. The allow-list is published on
     /// `lutheranradio.eu` (DNSSEC-signed TXT + RRSIG).
     let secondarySecurityModelDomain: String = "securitymodels.lutheranradio.eu"
     
@@ -129,11 +127,10 @@ public struct SecurityConfiguration: Sendable {
     /// `european.siikkari.net`, `livestream.siikkari.net`, and language hosts):
     /// 1. `siikkari.net` — SSL streaming apex for this app build
     ///
-    /// The list remains ordered so a future second apex can be reintroduced as an
-    /// explicit preference without call-site rewrites. Today there is **no** media
-    /// fallback to `lutheran.radio` — that apex is not used for streaming in this
-    /// binary. DNS TXT allow-list hosts stay on ``securityModelDomains`` (still
-    /// `securitymodels.lutheranradio.eu` / `.lutheranradio.sk`) and are unrelated.
+    /// The list remains ordered so a future second apex can be added as an
+    /// explicit preference without call-site rewrites. Streaming uses
+    /// `siikkari.net` only. DNS TXT allow-list hosts stay on ``securityModelDomains``
+    /// (`securitymodels.lutheranradio.eu` / `.lutheranradio.sk`) and are unrelated.
     ///
     /// **Security Invariant:** Host matching for DNSSEC session policy
     /// (``hostRequiresDNSSECValidation(_:)`` / ``isProtectedStreamingHost(_:)``)
@@ -268,10 +265,10 @@ public struct SecurityConfiguration: Sendable {
     /// Live leaf DER SHA-256 for the sole production media apex (`CN=*.siikkari.net`).
     ///
     /// Verified against `european.siikkari.net` and `livestream.siikkari.net` (same wildcard leaf).
-    /// This is the **only** runtime full-certificate pin in production: the retired pre-cutover
-    /// leaf (`CC:F7:…:3D:CC`, former `*.lutheran.radio` era) is intentionally **not** accepted.
+    /// This is the **only** runtime full-certificate pin in production. The retired
+    /// leaf (`CC:F7:…:3D:CC`) is intentionally **not** accepted.
     /// Keeping a retired leaf on the acceptance list would enlarge the set of valid certificates
-    /// after the media apex cutover without operational need.
+    /// without operational need.
     ///
     /// Operator verify:
     /// ```bash
@@ -326,13 +323,13 @@ public struct SecurityConfiguration: Sendable {
     ///
     /// Production acceptance is **only** the live preferred streaming apex leaf
     /// (``pinnedLeafFingerprintDigest`` / ``pinnedSiikkariLeafFingerprintDigest`` —
-    /// `*.siikkari.net`). Retired pre-cutover leaves must not remain on this list:
+    /// `*.siikkari.net`). Retired leaves must not remain on this list:
     /// that would accept certificates the media plane no longer serves and expand
     /// the MITM target set without benefit.
     ///
     /// Exposed as an array (not a `Set`) so comparison walks pins without hash short-circuits
     /// and a future rotation can **append** the next leaf for a deliberate overlap window
-    /// without removing the current pin mid-cutover. Drop retired digests once the old leaf
+    /// without removing the current pin during that window. Drop retired digests once the old leaf
     /// is no longer operationally required.
     ///
     /// **Security Invariant:** Runtime validation must succeed against this list for media hosts
@@ -372,10 +369,10 @@ public struct SecurityConfiguration: Sendable {
     ///
     /// Outside this window, ``pinnedFingerprintDigests`` membership is the
     /// normal acceptance path; leniency is only needed when rotating to a leaf
-    /// not yet on the pin list (or when ATS SPKI still matches during cutover).
+    /// not yet on the pin list (or when ATS SPKI still matches during rotation).
     ///
     /// - SeeAlso: ``transitionWindowEnd``, ``isInTransitionWindow``, ``<doc:Security-Invariants>``,
-    ///   README “Media Apex Cutover & SSL Certificate Rotation”
+    ///   README “Streaming Media Apex and Certificate Pins”
     let transitionWindowStart: Date = gregorianGMTDate(
         year: 2027, month: 1, day: 1,
         hour: 0, minute: 0, second: 0,

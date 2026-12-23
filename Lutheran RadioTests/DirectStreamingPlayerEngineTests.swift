@@ -437,7 +437,7 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         XCTAssertTrue(SecurityConfiguration.hostRequiresDNSSECValidation("european.siikkari.net"))
         XCTAssertTrue(SecurityConfiguration.hostRequiresDNSSECValidation("finnish-eu.siikkari.net"))
         XCTAssertTrue(SecurityConfiguration.hostRequiresDNSSECValidation("siikkari.net"))
-        // Retired media apex must not be treated as a protected streaming host.
+        // Hosts outside the sole media apex must not be treated as protected streaming hosts.
         XCTAssertFalse(SecurityConfiguration.hostRequiresDNSSECValidation("livestream.lutheran.radio"))
         XCTAssertFalse(SecurityConfiguration.hostRequiresDNSSECValidation("en-eu.lutheran.radio"))
         XCTAssertFalse(SecurityConfiguration.hostRequiresDNSSECValidation("lutheran.radio"))

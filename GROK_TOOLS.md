@@ -86,7 +86,7 @@ openssl s_client -connect livestream.siikkari.net:443 -servername livestream.sii
   | openssl x509 -outform DER | openssl dgst -sha256
 ```
 
-The leaf DER SHA-256 for `*.siikkari.net` must match `pinnedSiikkariLeafFingerprintDigest` / `pinnedFingerprintDigests` in `SecurityConfiguration`. See README "Current Security Snapshot" and "Media Apex Cutover". A 403 on a media URL without the security model in the query is the expected gate; see `DirectStreamingPlayer.swift`.
+The leaf DER SHA-256 for `*.siikkari.net` must match `pinnedSiikkariLeafFingerprintDigest` / `pinnedFingerprintDigests` in `SecurityConfiguration`. See README "Current Security Snapshot" and "Streaming Media Apex and Certificate Pins". A 403 on a media URL without the security model in the query is the expected gate; see `DirectStreamingPlayer.swift`.
 
 Other ordinary shell work: `git status`, `git diff`, `git log` (commit only when the user asks), `swift --version`, `xcrun --show-sdk-path`, `plutil`, `codesign`. Before any DNS, certificate, or security-model edit, confirm the sources are under `Core/` (`SecurityConfiguration`, `SecurityModelValidator`, `CertificateValidator`, `CertificateFingerprint`).
 

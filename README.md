@@ -367,7 +367,7 @@ Vulnerability reports for the app follow [`SECURITY.md`](SECURITY.md).
 | DNS TXT model hosts (order)   | `securitymodels.siikkari.net` → `securitymodels.lutheranradio.eu` → `securitymodels.lutheranradio.sk` (ordered host walk: authoritative answer stops; only transient advances — see Security Model Validation) | `securityModelDomains`                                                             |
 | Runtime leaf pins (authoritative) | `CertificateFingerprint` digests (raw 32-byte SHA-256 of leaf DER). Never compare hex strings at runtime. Validator accepts **any** entry in the list.                                                     | `pinnedFingerprintDigests`                                                         |
 | Sole production leaf pin (`*.siikkari.net`) | Colon-hex: `32:82:5E:97:8C:F7:1F:F1:0C:F6:80:9D:2D:15:C8:1D:AA:85:65:28:F4:67:D6:E5:1B:6F:7A:5F:B2:18:70:CD` (same leaf on `european` / `livestream`)                                              | `pinnedLeafFingerprintDigest` / `pinnedSiikkariLeafFingerprintDigest` (alias) / colon-hex views |
-| Acceptable digests for validator | `pinnedFingerprintDigests` = sole live siikkari leaf (retired pre-cutover leaves are **not** accepted)                                                                                                       | `SecurityConfiguration.current`                                                    |
+| Acceptable digests for validator | `pinnedFingerprintDigests` = sole live siikkari leaf (retired leaves are **not** accepted)                                                                                                       | `SecurityConfiguration.current`                                                    |
 | Transition window             | **2027-01-01 00:00:00 GMT** through **2027-02-10 23:59:59 GMT** (`isInTransitionWindow`). End = live `*.siikkari.net` leaf `notAfter`; start is a deliberate calendar lead-in (not a strict 30-day window). | `transitionWindowStart` / `transitionWindowEnd`                                    |
 | Time-skew protection          | `maxAllowedTimeSkew = 300` seconds. Any device vs. server `Date` header skew > 5 min disables leniency even inside the window.                                                                               | `SecurityConfiguration`                                                            |
 | Model validation cache        | 1 hour (3600 s), success-only, in `UserDefaults` (`modelCacheDuration`). A hit requires `lastSecurityValidationModel` to equal the embedded name. Failures always re-query. Distinct from certificate pin-result caching. | `SecurityConfiguration` + `SecurityModelValidator`                                 |
@@ -376,28 +376,30 @@ Vulnerability reports for the app follow [`SECURITY.md`](SECURITY.md).
 
 **AGENT NOTE:** Obtain everything via `SecurityConfiguration.current`. Before editing any file listed in the "Single Sources of Truth" table below (or touching DNS TXT / certificate logic), re-run the `find` command from the AI checklist above and confirm results are inside `./Core/`. The embedded name is `expectedSecurityModel`. Older names stay in Security Model History and must not be reused. That table is the only record of which cells are `(pending)` and which are published. Do not restate the current row here. Valid From and Valid Until stay `(pending)` until that name's App Store publication commit. App Version Introduced may already show the marketing version. A DNS listing is not a Valid From date.
 
-### Media Apex Cutover & SSL Certificate Rotation (siikkari.net)
+<a id="media-apex-cutover--ssl-certificate-rotation-siikkarinet"></a>
 
-This build completes the **production data-plane cutover** from the former media apex `lutheran.radio` to **`siikkari.net`**, with a matching **SSL leaf + ATS SPKI** rotation. Media vs DNS-TXT hosts remain separate SSOTs.
+### Streaming Media Apex and Certificate Pins (siikkari.net)
 
-| Surface | Before | After (this build) |
-|---------|--------|--------------------|
-| Streaming / ping / HEAD hosts | `*.lutheran.radio` (and dual-apex preference in older builds) | **Sole media apex** `siikkari.net` via `preferredStreamingDomainSuffixes` (`european`, `livestream`, language hosts) |
-| ATS `NSPinnedDomains` | `lutheran.radio` SPKI pin(s) | **`siikkari.net`** SPKI: `7J4okayjKUOwgtAfSzN/iLvm/cUyoajGABocw7CkRWE=` |
-| Runtime leaf pins | Single historical DER digest (then dual during cutover overlap) | **`pinnedFingerprintDigests`** = sole live `*.siikkari.net` `32:82:…:70:CD` (retired `CC:F7:…:3D:CC` removed — obsolete pins enlarge the accept set) |
-| DNS TXT allow-list order | `securitymodels.lutheran.radio` → `.lutheranradio.sk` (historical) | **`securitymodels.siikkari.net`** (live primary) → `securitymodels.lutheranradio.eu` → `.lutheranradio.sk` |
+Production media uses the sole apex **`siikkari.net`**. Streaming, ping, and certificate HEAD hosts are built from `preferredStreamingDomainSuffixes` / `streamingHostCandidates(leadingLabel:)` and are never hard-coded. DNS TXT allow-list queries use the independent ordered list `securityModelDomains`. Media hosts and TXT hosts are separate SSOTs even when both use the siikkari brand.
 
-**Why a single runtime pin (post-cutover):** Production media is solely `*.siikkari.net`. Keeping a retired pre-cutover leaf on `pinnedFingerprintDigests` would accept certificates the data plane no longer serves and enlarge the MITM target set. Future rotations should **append** the next leaf for a deliberate overlap window, then **drop** the old digest once the prior leaf is no longer operationally required.
+| Surface | Current production |
+|---------|--------------------|
+| Streaming / ping / HEAD hosts | **Sole media apex** `siikkari.net`: `european.siikkari.net`, `livestream.siikkari.net`, and language hosts such as `finnish-eu.siikkari.net`. Source: `preferredStreamingDomainSuffixes`. |
+| ATS `NSPinnedDomains` | **`siikkari.net`** (includes subdomains). SPKI: `7J4okayjKUOwgtAfSzN/iLvm/cUyoajGABocw7CkRWE=`, equal to `pinnedMediaLeafSPKISHA256Base64`. |
+| Runtime leaf pins | **`pinnedFingerprintDigests`** = sole live `*.siikkari.net` leaf `32:82:5E:97:…:70:CD` (`pinnedLeafFingerprintDigest` / `pinnedSiikkariLeafFingerprintDigest`). `livestream.siikkari.net` and `european.siikkari.net` present the same wildcard leaf (`CN=*.siikkari.net`, `notAfter` **2027-02-10 23:59:59 GMT**). Retired digest `CC:F7:…:3D:CC` is not accepted — an obsolete pin enlarges the accept set. |
+| DNS TXT allow-list order | **`securitymodels.siikkari.net`** (live primary) → `securitymodels.lutheranradio.eu` → `securitymodels.lutheranradio.sk`. An authoritative answer stops the walk; only a transient failure advances. |
 
-**Why secondary/backup still exist:** Primary TXT (`securitymodels.siikkari.net`) is live and fully populated. Secondary (`securitymodels.lutheranradio.eu`) and backup (`.lutheranradio.sk`) mirror the same allow-list for **transient-only** fallback when no **authoritative** answer is obtained from an earlier host (Invariant 1 ordered walk). Streaming never uses retired `lutheran.radio` media hosts.
+**Why a single runtime pin:** Production media is solely `*.siikkari.net`. Keeping a retired leaf on `pinnedFingerprintDigests` would accept certificates the data plane no longer serves and enlarge the MITM target set. A later rotation should **append** the next leaf for a deliberate overlap window, then **drop** the old digest once that leaf is no longer operationally required.
 
-**Operational verify (copy-paste):** SPKI + leaf DER commands under [Agent Verification Commands](#agent-verification-commands); live models via primary `dig` (and secondary/backup for parity).
+**Why TXT secondary and backup still exist:** Primary TXT (`securitymodels.siikkari.net`) serves the live allow-list. Secondary (`securitymodels.lutheranradio.eu`) and backup (`securitymodels.lutheranradio.sk`) mirror the same list for **transient-only** fallback when no **authoritative** answer is obtained from an earlier host (Invariant 1 ordered walk). Those TXT hosts stay on `securityModelDomains` and serve only the allow-list.
+
+**Operational verify (copy-paste):** SPKI + leaf DER commands under [Agent Verification Commands](#agent-verification-commands); live models via primary `dig` (and secondary/backup for parity). Confirm `european.siikkari.net` presents the same wildcard leaf as `livestream.siikkari.net`.
 
 See also: ``<doc:Security-Invariants>`` (media vs TXT separation), ``<doc:Architecture>``, [`CODING_AGENT.md`](CODING_AGENT.md#documentation--comment-standards-for-ai-coding-agents) (Documentation Standards).
 
 ## Certificate Pinning
 
-**Security Invariant:** Runtime full-certificate pinning is performed exclusively by `CertificateValidator` (in `Core/Security/`) against `SecurityConfiguration.pinnedFingerprintDigests` (sole production leaf: live preferred-apex `*.siikkari.net`). Comparison uses constant-time `CertificateFingerprint.constantTimeMatches`. ATS SPKI pinning in `Info.plist` provides the baseline; the runtime layer adds defense-in-depth. Colon-hex values are never used for runtime decisions. Do not keep retired leaves on the acceptance list after cutover.
+**Security Invariant:** Runtime full-certificate pinning is performed exclusively by `CertificateValidator` (in `Core/Security/`) against `SecurityConfiguration.pinnedFingerprintDigests` (sole production leaf: live preferred-apex `*.siikkari.net`). Comparison uses constant-time `CertificateFingerprint.constantTimeMatches`. ATS SPKI pinning in `Info.plist` provides the baseline; the runtime layer adds defense-in-depth. Colon-hex values are never used for runtime decisions. Do not keep retired leaves on the acceptance list.
 
 The app implements certificate pinning to prevent man-in-the-middle (MITM) attacks. Key details:
 
@@ -426,7 +428,7 @@ For enhanced security, the app uses two complementary pinning approaches:
 
 2. **Full Certificate Fingerprint Pinning (via Core/Security/ - Runtime Validation)**:
    - Authoritative acceptance list: ```SecurityConfiguration.pinnedFingerprintDigests``` (array of 32-byte ```CertificateFingerprint``` values).
-   - Sole production entry: live preferred-apex pin (```pinnedLeafFingerprintDigest``` / ```pinnedSiikkariLeafFingerprintDigest``` for `*.siikkari.net`). Retired pre-cutover digests are not accepted.
+   - Sole production entry: live preferred-apex pin (```pinnedLeafFingerprintDigest``` / ```pinnedSiikkariLeafFingerprintDigest``` for `*.siikkari.net`). Retired leaf digests are not accepted.
    - ```CertificateValidator``` hashes the leaf DER with stack-local storage and compares digests using constant-time equality against **any** list entry (no runtime hex string comparison).
    - Colon-hex views (```pinnedLeafFingerprint```, ```pinnedSiikkariLeafFingerprint```, ```pinnedFingerprints```) exist for README, tests, and ```openssl``` parity only.
    - Performed at runtime with a 10-minute pin-match cache and transition support. A hit skips system trust evaluation only when the leaf just presented matches `pinnedFingerprintDigests`. A different leaf is evaluated again, including transition-window leniency. Complements SPKI with exact DER matches.
@@ -447,7 +449,7 @@ To ensure uninterrupted service during SSL certificate renewals, the app include
 - **User Experience:** During the transition period, the app trusts ATS validation if the pinned fingerprint fails, allowing streaming to continue with a debug warning (visible in DEBUG builds)
 - **Security Protection:** Transition support is automatically enabled during the defined period, with strict enforcement of the pinned fingerprint outside this window
 - **Implementation:** Controlled via `Core/Security/CertificateValidator.swift` with predefined transition start and expiry dates (exposed via `isInTransitionWindow` on `SecurityConfiguration.current`)
-- **Rotation-overlap list:** Prefer appending the new leaf to `pinnedFingerprintDigests` (keep the current pin during a deliberate window) and updating ATS SPKI for the active media apex (`siikkari.net`) before cutting over hosts. **Drop** the prior digest once the old leaf is no longer operationally required — do not leave retired pins on the production acceptance list. See [Media Apex Cutover & SSL Certificate Rotation](#media-apex-cutover--ssl-certificate-rotation-siikkarinet).
+- **Rotation-overlap list:** Prefer appending the new leaf to `pinnedFingerprintDigests` (keep the current pin during a deliberate window) and updating ATS SPKI for the active media apex (`siikkari.net`) before serving a new leaf. **Drop** the prior digest once the old leaf is no longer operationally required — do not leave retired pins on the production acceptance list. See [Streaming Media Apex and Certificate Pins](#streaming-media-apex-and-certificate-pins-siikkarinet).
 - **Operator re-verify before each rotation:**
   ```bash
   openssl s_client -connect livestream.siikkari.net:443 -servername livestream.siikkari.net < /dev/null 2>/dev/null \
