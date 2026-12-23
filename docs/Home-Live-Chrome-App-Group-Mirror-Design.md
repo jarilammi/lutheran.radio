@@ -55,7 +55,7 @@ Give home and Control **Providers** a **privacy-gated, short-lived, extension-re
 
 | Non-goal | Why |
 |----------|-----|
-| Fix LA lock-stretch ContentState acceptance | Separate ActivityKit surface; thrash smart-loosen shipped. Later locked-phone use found the card working well. An older leftover that acceptance residual is still open under continuous lock can be wrong — see [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md) |
+| Fix LA lock-stretch ContentState acceptance | Separate ActivityKit surface; thrash smart-loosen shipped. Later locked-phone use found language, glyph, pause and Play landing. A same-visual program title on an already-playing card can stay on the live-stream fallback while the scene is inactive. An older leftover that language or glyph acceptance residual is still open under continuous lock can be wrong — see [`docs/Live-Activity-Stacking-and-Media-Surfaces.md`](Live-Activity-Stacking-and-Media-Surfaces.md) |
 | Collapse dual-path `WidgetRefreshManager` | Non-forcing architecture stays; mirror reduces *need* for complex execute-time authority later |
 | Fold instant-feedback triple “for simplicity” as the only fix | Instant feedback is language-only and ~15 s; not authoritative settle chrome |
 | Reintroduce full on-disk `PersistedWidgetState` blob | Too large; cold-launch restore temptation; OI-1 regression |
@@ -574,7 +574,7 @@ Self-contained manual checklist for §14. **Do not commit device logs**; absorb 
 
 Required delivery for this design is **PR1–PR4 + §14 eyes-on**. PR5 and interactive LIVE / open-host are follow-ons (now shipped).
 
-Do **not** mix Live Activity lock-stretch acceptance work into home live-chrome paint fixes. Installing or removing home widgets does **not** heal a system-held LA `ContentState` mismatch under continuous lock (home WRM honesty ≠ ActivityKit acceptance). Later locked-phone use found the Live Activity working well; if a locked phone still shows a lag, look at the card, then the code. This sentence can be wrong relative to a later locked-phone look.
+Do **not** mix Live Activity lock-stretch acceptance work into home live-chrome paint fixes. Installing or removing home widgets does **not** heal a system-held LA `ContentState` mismatch under continuous lock (home WRM honesty ≠ ActivityKit acceptance). Later locked-phone use found language, glyph, pause and Play landing on the owned card. A same-visual program title on an already-playing card can stay on the live-stream fallback while the scene is inactive. If a locked phone still shows a lag, look at the card, then the code. This sentence can be wrong relative to a later locked-phone look.
 
 ---
 
