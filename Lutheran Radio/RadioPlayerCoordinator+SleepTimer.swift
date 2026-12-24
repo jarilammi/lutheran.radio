@@ -222,12 +222,29 @@ extension RadioPlayerCoordinator {
     /// Seeds or clears local countdown display from actor-held remaining seconds
     /// (e.g. after view appear when a timer may still be running).
     ///
+    /// ``SharedPlayerManager/sleepTimerRemainingSeconds`` is the length written
+    /// at schedule. The actor does not decrement it. When the actor still has a
+    /// timer and a local countdown is already running (`sleepTimerDisplayTask`
+    /// and `cachedSleepTimerRemaining` both set), this leaves that countdown
+    /// and the view-model remaining in place so a later view appearance or an
+    /// open from the lock screen does not restart from the scheduled length.
+    /// When no local countdown is running, a positive actor length starts the
+    /// display — for example a timer set by ``SetSleepTimerIntent`` before the
+    /// UI was wired, or a view model that was recreated. When the actor has no
+    /// timer, a leftover local display is cleared even if a countdown is still
+    /// running.
+    ///
     /// - SeeAlso: ``SharedPlayerManager/sleepTimerRemainingSeconds``,
     ///   ``beginLocalSleepTimerDisplay(remaining:)``, ``stopLocalSleepTimerDisplay()``
     @MainActor
     func syncSleepTimerDisplayFromActorIfNeeded() async {
         let remaining = await SharedPlayerManager.shared.sleepTimerRemainingSeconds
         if let remaining, remaining > 0 {
+            // A running countdown already owns the remaining seconds. Re-seeding
+            // from the scheduled length would jump the moon's VoiceOver value up.
+            if sleepTimerDisplayTask != nil, cachedSleepTimerRemaining != nil {
+                return
+            }
             beginLocalSleepTimerDisplay(remaining: remaining)
             syncSleepTimerToViewModel(remaining: remaining)
         } else if cachedSleepTimerRemaining != nil {
@@ -256,7 +273,11 @@ extension RadioPlayerCoordinator {
 
                 remainingSeconds -= 1
                 self.cachedSleepTimerRemaining = remainingSeconds > 0 ? remainingSeconds : nil
-                // SwiftUI observes sleepTimerRemaining on VM; countdown Task only mutates cache.
+                // Each tick also writes sleepTimerRemaining so the moon's
+                // VoiceOver value follows the countdown.
+                self.syncSleepTimerToViewModel(
+                    remaining: remainingSeconds > 0 ? remainingSeconds : nil
+                )
             }
         }
     }

@@ -529,8 +529,17 @@ actor SharedPlayerManager {
     /// Bumped whenever a fade starts or is invalidated. In-flight steps whose generation
     /// does not match drop the write so a cancelled ramp cannot lower gain after restore.
     var sleepTimerFadeGeneration: UInt64 = 0
-    /// Remaining seconds on the active sleep timer (for UI countdown). Nil when inactive.
+    /// Length written once when a sleep timer is scheduled. Nil when inactive.
+    ///
+    /// The actor countdown does not decrement this value. The in-app moon reads
+    /// the coordinator's local countdown through ``PlayerViewModel/sleepTimerRemaining``.
+    /// A later view appearance seeds the display from this length only when no
+    /// local countdown is already running. When this value is nil, that
+    /// appearance clears a leftover local display.
     /// Mutated only by sleep-timer logic in `SharedPlayerManager+SleepTimer.swift`.
+    ///
+    /// - SeeAlso: ``RadioPlayerCoordinator/syncSleepTimerDisplayFromActorIfNeeded()``,
+    ///   ``setSleepTimer(duration:)``
     var sleepTimerRemainingSeconds: Int?
     #if DEBUG
     /// Test override for ``SleepTimerFadePolicy/defaultDuration``. `0` is the Off policy

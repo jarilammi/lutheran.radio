@@ -2161,6 +2161,127 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         XCTAssertEqual(model.visualState, .userPaused)
     }
 
+    /// Protects: each local countdown tick updates the moon's remaining seconds
+    /// on the view model, which is the VoiceOver value.
+    ///
+    /// The schedule notification seeds `sleepTimerRemaining` once. The countdown
+    /// Task then decrements that value about once a second. Before the tick
+    /// wrote the view model, VoiceOver kept announcing the scheduled length.
+    /// No live stream. The actor countdown is not started.
+    func testSleepTimerCountdownTickUpdatesViewModelRemaining() async {
+        let (coordinator, model) = hostForSleepTimerDisplay()
+        defer {
+            coordinator.stopLocalSleepTimerDisplay()
+            releaseStationCapacityPauseHost(coordinator)
+        }
+
+        deliverSleepTimerActive(coordinator, remainingSeconds: 1800)
+        await waitUntilSleepTimerRemaining(model, equals: 1800)
+        XCTAssertEqual(model.sleepTimerRemaining, 1800)
+
+        await waitUntilSleepTimerRemainingBelow(model, 1800)
+        let remaining = model.sleepTimerRemaining
+        XCTAssertNotNil(remaining)
+        XCTAssertLessThan(remaining ?? 1800, 1800)
+        XCTAssertGreaterThan(remaining ?? 0, 0)
+    }
+
+    /// Protects: a later view-appear sync does not restart a running countdown
+    /// from the length the actor still holds.
+    ///
+    /// ``SharedPlayerManager/sleepTimerRemainingSeconds`` stays at the scheduled
+    /// length. ``syncSleepTimerDisplayFromActorIfNeeded()`` must leave the local
+    /// countdown and the view model below that length. No live stream.
+    func testSleepTimerResyncKeepsCountedDownRemaining() async {
+        let (coordinator, model) = hostForSleepTimerDisplay()
+        defer {
+            coordinator.stopLocalSleepTimerDisplay()
+            releaseStationCapacityPauseHost(coordinator)
+        }
+
+        await SharedPlayerManager.shared.cancelSleepTimer(
+            restorePlaybackIntent: false,
+            notifyStateChange: false
+        )
+        let scheduled = await SharedPlayerManager.shared.setSleepTimer(duration: 1800)
+        XCTAssertEqual(scheduled, 1800)
+
+        deliverSleepTimerActive(coordinator, remainingSeconds: 1800)
+        await waitUntilSleepTimerRemaining(model, equals: 1800)
+        await waitUntilSleepTimerRemainingBelow(model, 1800)
+
+        let countedDown = model.sleepTimerRemaining
+        XCTAssertNotNil(countedDown)
+        XCTAssertLessThan(countedDown ?? 1800, 1800)
+        let cachedBefore = coordinator.cachedSleepTimerRemaining
+        XCTAssertNotNil(cachedBefore)
+        XCTAssertLessThan(cachedBefore ?? 1800, 1800)
+
+        let actorRemaining = await SharedPlayerManager.shared.sleepTimerRemainingSeconds
+        XCTAssertEqual(actorRemaining, 1800)
+
+        await coordinator.syncSleepTimerDisplayFromActorIfNeeded()
+
+        // A tick may land during the actor hop. The remaining time must stay
+        // below the scheduled length and must not jump back to 1800.
+        let remainingAfter = model.sleepTimerRemaining
+        let cachedAfter = coordinator.cachedSleepTimerRemaining
+        XCTAssertNotNil(remainingAfter)
+        XCTAssertNotNil(cachedAfter)
+        XCTAssertLessThan(remainingAfter ?? 1800, 1800)
+        XCTAssertLessThan(TimeInterval(cachedAfter ?? 1800), 1800)
+        XCTAssertLessThanOrEqual(remainingAfter ?? 1800, countedDown ?? 0)
+        XCTAssertLessThanOrEqual(cachedAfter ?? 1800, cachedBefore ?? 0)
+        XCTAssertNotEqual(remainingAfter, 1800)
+        XCTAssertNotEqual(cachedAfter, 1800)
+
+        await SharedPlayerManager.shared.cancelSleepTimer(
+            restorePlaybackIntent: false,
+            notifyStateChange: false
+        )
+    }
+
+    /// Protects: actor sync still seeds the moon when no local countdown is
+    /// running, and still clears it when the actor has no timer.
+    ///
+    /// A timer set before the UI was wired is the seed path. No live stream.
+    func testSleepTimerActorSyncSeedsAndClearsDisplay() async {
+        await SharedPlayerManager.shared.cancelSleepTimer(
+            restorePlaybackIntent: false,
+            notifyStateChange: false
+        )
+        // Arm before the coordinator exists so the schedule notification is
+        // not observed. Sync is then the path that seeds the display.
+        let scheduled = await SharedPlayerManager.shared.setSleepTimer(duration: 1800)
+        XCTAssertEqual(scheduled, 1800)
+
+        let (coordinator, model) = hostForSleepTimerDisplay()
+        defer {
+            coordinator.stopLocalSleepTimerDisplay()
+            releaseStationCapacityPauseHost(coordinator)
+        }
+
+        XCTAssertNil(coordinator.sleepTimerDisplayTask)
+        XCTAssertNil(coordinator.cachedSleepTimerRemaining)
+        XCTAssertNil(model.sleepTimerRemaining)
+
+        await coordinator.syncSleepTimerDisplayFromActorIfNeeded()
+        await waitUntilSleepTimerRemaining(model, equals: 1800)
+        XCTAssertEqual(model.sleepTimerRemaining, 1800)
+        XCTAssertEqual(coordinator.cachedSleepTimerRemaining, 1800)
+        XCTAssertNotNil(coordinator.sleepTimerDisplayTask)
+
+        await SharedPlayerManager.shared.cancelSleepTimer(
+            restorePlaybackIntent: false,
+            notifyStateChange: false
+        )
+        await coordinator.syncSleepTimerDisplayFromActorIfNeeded()
+        await waitUntilSleepTimerRemainingCleared(model)
+        XCTAssertNil(model.sleepTimerRemaining)
+        XCTAssertNil(coordinator.cachedSleepTimerRemaining)
+        XCTAssertNil(coordinator.sleepTimerDisplayTask)
+    }
+
     /// Protects: a resource stop follows the same explicit-pause clear as crowded.
     /// No live stream.
     func testExplicitPauseClearsResourceStationStatus() async {
@@ -2274,6 +2395,17 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         return key
     }
 
+    /// Coordinator and view model for sleep-timer display checks. No live stream.
+    private func hostForSleepTimerDisplay() -> (RadioPlayerCoordinator, PlayerViewModel) {
+        let coordinator = RadioPlayerCoordinator(
+            backgroundImageController: BackgroundImageController(),
+            streamingPlayer: DirectStreamingPlayer.shared
+        )
+        let model = PlayerViewModel()
+        coordinator.viewModel = model
+        return (coordinator, model)
+    }
+
     /// Pill host after a capacity word has been noted. Playback intent stays
     /// the active play intent the failure leaves in place. Visual is the
     /// failure pause glyph.
@@ -2303,6 +2435,22 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
         coordinator.sleepTimerStateDidChange(notification)
     }
 
+    /// Posts the active sleep-timer notification that seeds the local countdown.
+    private func deliverSleepTimerActive(
+        _ coordinator: RadioPlayerCoordinator,
+        remainingSeconds: Int
+    ) {
+        let notification = Notification(
+            name: SleepTimerNotification.stateDidChange,
+            object: nil,
+            userInfo: [
+                SleepTimerNotification.Key.isActive: true,
+                SleepTimerNotification.Key.remainingSeconds: remainingSeconds
+            ]
+        )
+        coordinator.sleepTimerStateDidChange(notification)
+    }
+
     /// The observer's clear runs in an unstructured MainActor task after an actor hop.
     private func waitUntilStationTerminalStatusCleared(_ model: PlayerViewModel) async {
         for _ in 0..<40 {
@@ -2326,6 +2474,19 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
     private func waitUntilSleepTimerRemaining(_ model: PlayerViewModel, equals seconds: TimeInterval) async {
         for _ in 0..<40 {
             if model.sleepTimerRemaining == seconds { return }
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+    }
+
+    /// The local countdown writes the view model about once a second. Wait up
+    /// to about 3 s so a tick can land under the XCTest host.
+    private func waitUntilSleepTimerRemainingBelow(
+        _ model: PlayerViewModel,
+        _ seconds: TimeInterval
+    ) async {
+        for _ in 0..<120 {
+            if let remaining = model.sleepTimerRemaining, remaining < seconds { return }
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(25))
         }
