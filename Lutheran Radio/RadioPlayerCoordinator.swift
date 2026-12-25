@@ -654,7 +654,6 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     ///   ``SharedPlayerManager/stop()``,
     ///   `handlePlayAction()`,
     ///   `handleTogglePlayback()`,
-    ///   `ViewController.togglePlayback()`,
     ///   `ViewController.handleTogglePlayback()`,
     ///   CODING_AGENT.md (Single Source of Truth Principles),
     ///   <doc:Architecture>.

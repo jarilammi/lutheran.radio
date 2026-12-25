@@ -200,7 +200,7 @@ extension DirectStreamingPlayer {
     
     // NOTE: getCurrentMetadataForLiveActivity was removed (2026-06).
     // Live Activity now sources metadata exclusively via SharedPlayerManager
-    // (currentStreamMetadata + loadPersistedStreamMetadata) + PlayerVisualState SSOT.
+    // (currentStreamMetadata + persistedStreamMetadata(matchingLanguage:)) + PlayerVisualState SSOT.
     // The old direct accessor was no longer called after the LA/SSOT consolidation.
 
     func addObservers() {

@@ -761,33 +761,6 @@ extension DirectStreamingPlayer {
         stop()
     }
 
-    func handleNetworkInterruption() {
-        stop()
-        let interruptionDelay: TimeInterval = isLowEfficiencyMode ? 1.0 : 0.5
-        DispatchQueue.main.asyncAfter(deadline: .now() + interruptionDelay) { [weak self] in
-            guard let self = self, self.delegate != nil else { return }
-            // Emit a proper status_* key (never button titles or popup titles as reasonKey).
-            self.safeOnStatusChange(isPlaying: false, reasonKey: "status_paused")
-        }
-    }
-    
-    func handlePlaybackError(_ error: Error?) {
-        #if DEBUG
-        if let avError = error as? AVError {
-            print("[DirectStreamingPlayer] Playback error: code=\(avError.code.rawValue), desc=\(avError.localizedDescription)")
-        }
-        #endif
-        // Route every AV/item failure through the same classification + early-window gate.
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            if let item = self.playerItem {
-                await self.handleItemStatusFailure(item)
-            } else if let error {
-                await self.handleLoadingError(error)
-            }
-        }
-    }
-
     /// Central decision point for `.failed` status on an `AVPlayerItem`.
     ///
     /// Answers: is this self-healing transient noise on a fresh ICY attach (recover with

@@ -101,9 +101,6 @@ import WidgetSurface
 /// `confirmAndClearLocalState`. Countdown Task, notifications, `syncSleepTimerToViewModel`,
 /// and interaction settle windows live on that sleep-timer domain.
 ///
-/// String revival note: `sleep_timer_sheet_title` is materialized here (and also used directly
-/// in the dialog) to keep the localization entry live across all 66 languages.
-///
 /// - SeeAlso: ``PlayerViewModel``, `PlaybackControlsView`, `LanguageSelectorView`,
 ///   `NowPlayingMetadataView`, `VolumeAndAirPlayRow`, `ViewController`,
 ///   ``ViewController/setupUI()``, `ViewController+LayoutHosting.swift`,
@@ -132,11 +129,6 @@ struct RadioPlayerView: View {
     ///   ``CoordinatorAlertPresentationSettle``,
     ///   CODING_AGENT.md.
     var onClearLocalStateTapped: (() -> Void)? = nil
-
-    /// Keeps the previously stale "sleep_timer_sheet_title" string active in the localization
-    /// catalog. The value is evaluated once per instance (harmless cost). It is used directly
-    /// as the title for the native `.confirmationDialog` sleep timer options (see PlaybackControlsView).
-    private let sleepTimerSheetTitle = String(localized: "sleep_timer_sheet_title", table: "Localizable")
 
     /// Design spacer between ``VolumeAndAirPlayRow`` and ``LanguageSelectorView``.
     ///

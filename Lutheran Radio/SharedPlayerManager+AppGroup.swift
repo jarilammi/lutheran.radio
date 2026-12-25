@@ -500,8 +500,8 @@ extension SharedPlayerManager {
         let player = DirectStreamingPlayer.shared
 
         // Suspend before language resolve so concurrent destination snapshot writes are visible.
-        // Source the legacy "playing" bool from the authoritative visual state (SSOT),
-        // not the racy snapshot in actualPlaybackState. The snapshot frequently returns
+        // Source the legacy "playing" bool from the authoritative visual state (SSOT).
+        // A rate and item snapshot frequently returns
         // false during normal playback (KVO timing, brief buffering, rate reads) causing
         // the "playing" UserDefaults key (used by WidgetToggleRadioIntent decision logic
         // and loadSharedState fallbacks) to be wrong. This was the "elsewhere" causing

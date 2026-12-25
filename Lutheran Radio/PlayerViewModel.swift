@@ -492,11 +492,6 @@ final class PlayerViewModel {
         visualState.isActivelyPlaying
     }
 
-    /// Whether the current visual state permits auto-resume on foreground / recovery.
-    var shouldAutoResume: Bool {
-        visualState.shouldAutoPlayOrResume
-    }
-
     /// Localized accessibility value for the sleep timer control when a timer is active.
     ///
     /// Returns a formatted string such as "12 minutes remaining" (via the catalog key

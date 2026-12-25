@@ -5805,31 +5805,6 @@ class RadioLiveActivityManager: ObservableObject {
         )
     }
 
-    /// Whether deferred language-only status push while quiet should arm long-horizon.
-    ///
-    /// - SeeAlso: ``shouldArmPostQuietLongHorizonPlayingEnsureAfterQuietDefer(didDeferPlayingPushWhileQuiet:hasCurrentActivity:isRequestEligible:longHorizonAlreadyArmed:actorVisual:lastPushedVisual:ownedContentVisual:isStreamSwitchHoldActive:isConnectingPlayback:)``.
-    static func shouldArmPostQuietLongHorizonLanguageEnsureAfterQuietDefer(
-        didDeferLanguagePushWhileQuiet: Bool,
-        hasCurrentActivity: Bool,
-        isRequestEligible: Bool,
-        longHorizonAlreadyArmed: Bool,
-        destinationLanguage: String,
-        lastPushedLanguage: String?,
-        ownedContentLanguage: String?,
-        isStreamSwitchHoldActive: Bool
-    ) -> Bool {
-        guard didDeferLanguagePushWhileQuiet else { return false }
-        return shouldArmPostQuietLongHorizonLanguageEnsure(
-            hasCurrentActivity: hasCurrentActivity,
-            isRequestEligible: isRequestEligible,
-            longHorizonAlreadyArmed: longHorizonAlreadyArmed,
-            destinationLanguage: destinationLanguage,
-            lastPushedLanguage: lastPushedLanguage,
-            ownedContentLanguage: ownedContentLanguage,
-            isStreamSwitchHoldActive: isStreamSwitchHoldActive
-        )
-    }
-
     /// Language the optimistic pause or Play ContentState should publish.
     ///
     /// Co-heal uses ``SharedPlayerManager/liveActivityLanguageCodeForContentPush()``

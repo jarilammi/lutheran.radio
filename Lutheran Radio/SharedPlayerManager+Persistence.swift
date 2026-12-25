@@ -341,18 +341,6 @@ extension SharedPlayerManager {
         )
     }
 
-    /// Returns the session snapshot's program metadata with no language check.
-    ///
-    /// Lock-screen content must use ``persistedStreamMetadata(matchingLanguage:)``
-    /// so a previous station's title is not published under a new language.
-    ///
-    /// - Returns: The snapshot title, or nil when no session snapshot exists.
-    /// - SeeAlso: ``persistedStreamMetadata(matchingLanguage:)``,
-    ///   ``updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``.
-    nonisolated static func loadPersistedStreamMetadata() -> StreamProgramMetadata? {
-        loadPersistedWidgetState()?.streamMetadata
-    }
-
     /// Session-snapshot program title when that snapshot's language is `language`.
     ///
     /// Live Activity content falls back here only while the actor title is nil.
@@ -362,8 +350,7 @@ extension SharedPlayerManager {
     ///
     /// - Parameter language: Content language the caller is about to publish.
     /// - Returns: The snapshot title when `currentLanguage` equals `language`; otherwise nil.
-    /// - SeeAlso: ``loadPersistedStreamMetadata()``,
-    ///   ``updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``,
+    /// - SeeAlso: ``updateInMemorySessionSnapshot(visualState:language:streamMetadata:hasError:clearStreamMetadata:)``,
     ///   ``RadioLiveActivityManager/updateCurrentActivity()``,
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md.
     nonisolated static func persistedStreamMetadata(matchingLanguage language: String) -> StreamProgramMetadata? {

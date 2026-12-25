@@ -45,11 +45,6 @@ import Network
 import Core
 import WidgetSurface
 
-// MARK: - Sendable Completion Helpers (Swift 6)
-typealias BoolCompletion   = @Sendable (Bool) -> Void
-typealias VoidCompletion   = () -> Void
-typealias ResultCompletion<T> = @Sendable (Result<T, Error>) -> Void
-
 // MARK: - Delegate Protocol and Status Enum
 /// Protocol for delegate callbacks (e.g., UI updates from ViewController).
 protocol StreamingPlayerDelegate: AnyObject {
@@ -508,9 +503,6 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
     }
     /// Token for `ProcessInfo.thermalStateDidChangeNotification` (owned by thermal domain setup/teardown).
     var thermalObserver: NSObjectProtocol?
-    
-    // Public accessor for ViewController / host diagnostics
-    var selectedServerInfo: Server { return currentSelectedServer }
 
     // MARK: - Injected Dependencies (construction roots)
     let audioSession: AVAudioSession
@@ -718,36 +710,16 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
     }
     
     // MARK: - Public State Accessors
-    var currentPlayerRate: Float {
-        return player?.rate ?? 0.0
-    }
-
     var currentItemStatus: AVPlayerItem.Status {
         return player?.currentItem?.status ?? .unknown
-    }
-
-    var hasPlayerItem: Bool {
-        return player?.currentItem != nil
-    }
-
-    var actualPlaybackState: Bool {
-        return currentPlayerRate > 0.1 &&
-               currentItemStatus == .readyToPlay &&
-               hasPlayerItem &&
-               !hasPermanentError
     }
     
     var player: AVPlayer?
 
     // Concurrency queues — declared once to avoid duplicated queue declarations between DEBUG and release builds.
-    // These three are always private; they are never exposed for testing or external use.
+    // These two are always private; they are never exposed for testing or external use.
     let audioQueue = DispatchQueue(label: "radio.lutheran.audio", qos: .userInteractive)
-    let sslValidationQueue = DispatchQueue(label: "radio.lutheran.ssl", qos: .userInitiated)
     let networkQueue = DispatchQueue(label: "radio.lutheran.network", qos: .utility)
-
-    // Retained only for the historical "compatibility" comment. All real audio/SSL work uses the queues above.
-    // Made private in all configurations (no external usage observed in the codebase).
-    let playbackQueue = DispatchQueue(label: "radio.lutheran.playback", qos: .userInteractive)
 
     // MARK: - Playback Engine (player, queues, observers, resource loaders)
     // Module-internal (same visibility Debug and Release). Domain extensions and
@@ -758,30 +730,6 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
     var needsImmediateMetadataPush = false   // replaces time heuristic
     
     // MARK: - Queue Priority Management
-    
-    /// Escalates queue priority when audio operations are blocked
-    func executeWithAudioPriority<T>(
-        _ operation: @escaping @Sendable () -> T,
-        completion: @escaping @Sendable (T) -> Void
-    ) {
-        if player?.timeControlStatus == .waitingToPlayAtSpecifiedRate {
-            // Audio is waiting - escalate to highest priority
-            DispatchQueue.global(qos: .userInteractive).async {
-                let result = operation()
-                DispatchQueue.main.async {
-                    completion(result)
-                }
-            }
-        } else {
-            // Normal priority
-            sslValidationQueue.async {
-                let result = operation()
-                DispatchQueue.main.async {
-                    completion(result)
-                }
-            }
-        }
-    }
     
     // Important: All AVPlayer operations must be on main thread
     func executeAudioOperation<T>(
@@ -1055,7 +1003,7 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
 
     // MARK: - Playback control (see DirectStreamingPlayer+PlaybackControl.swift)
     // Public play / stop entry surface: play(), createAndStartPlayer(for:attachGeneration:),
-    // stop / stopAndWait / performActualStop / stopSynchronously / performStopCleanup.
+    // stop / stopAndWait / performActualStop / stopSynchronously.
 
     // MARK: - Secured player item (see DirectStreamingPlayer+SecuredPlayerItem.swift)
     // makeSecuredPlayerItem(for:) + preparePlayerItem(for:) — sole Core-backed construction
@@ -1135,14 +1083,5 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
         performDeinitCleanup()
     }
 
-}
-
-
-// Extension to get unique elements from a sequence
-extension Sequence where Element: Hashable {
-    func uniqued() -> [Element] {
-        var seen = Set<Element>()
-        return filter { seen.insert($0).inserted }
-    }
 }
 

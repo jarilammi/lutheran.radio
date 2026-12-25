@@ -207,11 +207,6 @@ public enum WidgetStreamChipStyle: Sendable, Equatable {
         case .labeled: 0.1
         }
     }
-
-    var expandsHorizontally: Bool {
-        // Medium row gives each flag equal width; small and large size to content.
-        false
-    }
 }
 
 /// Spoken label and selected-trait flag for one home-widget stream chip.

@@ -21,7 +21,7 @@
 //  - This domain owns **public playback control entrypoints**: ``play()``,
 //    ``createAndStartPlayer(for:attachGeneration:)``, ``stop(reason:completion:silent:applyUserPauseVisualLock:)``,
 //    ``stopAndWait(reason:silent:applyUserPauseVisualLock:)``, ``performActualStop(reason:silent:)``,
-//    ``stopSynchronously()``, ``performStopCleanup()``.
+//    ``stopSynchronously()``.
 //  - Attach generation / soft-pause state machines live in `+PlaybackAttach.swift`; this domain
 //    *calls* ``beginInFlightPlaybackAttach()`` / ``invalidateInFlightPlaybackAttach()`` /
 //    ``shouldContinueInFlightAttach(startedAt:)`` and must not re-own generation storage.
@@ -736,35 +736,6 @@ extension DirectStreamingPlayer {
         // Stop buffering timer
         bufferingTimer?.invalidate()
         bufferingTimer = nil
-    }
-    
-    func performStopCleanup() {
-        // Original stop logic without weak references
-        guard player != nil || playerItem != nil else {
-            return
-        }
-        
-        player?.pause()
-        player?.rate = 0.0
-        
-        activeResourceLoaders.forEach { (_: AVAssetResourceLoadingRequest, delegate: StreamingSessionDelegate) in
-            delegate.cancel()
-        }
-        activeResourceLoaders.removeAll()
-        
-        if let metadataOutput = self.metadataOutput, let playerItem = self.playerItem {
-            if playerItem.outputs.contains(metadataOutput) {
-                playerItem.remove(metadataOutput)
-            }
-        }
-        self.metadataOutput = nil
-        
-        removeObserversImplementation()
-        playerItem = nil
-        if Thread.isMainThread {
-            MainActor.assumeIsolated { clearAttachedItemBinding() }
-        }
-        stopBufferingTimer()
     }
 
 }

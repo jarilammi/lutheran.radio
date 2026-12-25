@@ -16,8 +16,7 @@
 //  - This domain owns **status callback delivery** (``safeOnStatusChange``,
 //    ``deliverStatusChange``, ``invokeStatusCallbacks``), **transient suppress
 //    / force-save skip gates** (``shouldSuppressTransientKVOStatus``,
-//    ``shouldSkipForceWidgetSaveOnStableStatus``,
-//    ``shouldSkipWidgetSaveForTransientConnectOrBuffer``), and **metadata
+//    ``shouldSkipForceWidgetSaveOnStableStatus``), and **metadata
 //    callback delivery** (``safeOnMetadataChange``).
 //  - Stored callbacks / dedup / init-queue state remain on the façade class body
 //    (`onStatusChange`, `onMetadataChange`, `delegate`, `isInitializing`,
@@ -77,23 +76,6 @@ extension DirectStreamingPlayer {
             return false
         }
         return await SharedPlayerManager.shared.currentVisualState.isActivelyPlaying
-    }
-
-    /// Returns true when a stable connect/buffer status should not trigger widget persistence:
-    /// `isPlaying` is false but `currentVisualState` is already `.prePlay` or `.playing`.
-    ///
-    /// - SeeAlso: ``shouldSkipForceWidgetSaveOnStableStatus(isPlaying:reasonKey:visual:)``
-    @MainActor
-    func shouldSkipWidgetSaveForTransientConnectOrBuffer(
-        isPlaying: Bool,
-        reasonKey: String?
-    ) async -> Bool {
-        let visual = await SharedPlayerManager.shared.currentVisualState
-        return Self.shouldSkipForceWidgetSaveOnStableStatus(
-            isPlaying: isPlaying,
-            reasonKey: reasonKey,
-            visual: visual
-        )
     }
 
     /// Pure policy: whether a stable status emission should skip the force ``saveCurrentState()`` side effect.

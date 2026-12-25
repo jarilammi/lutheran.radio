@@ -271,15 +271,6 @@ class ViewController: UIViewController {
     /// short-circuit safely without a second host flag.
     var isDeallocating = false
 
-    /// Mirrors the engine reachability flag for tests and legacy call sites.
-    ///
-    /// Reads/writes ``DirectStreamingPlayer/hasInternetConnection`` — the host does not
-    /// keep a parallel connectivity bool.
-    @objc var hasInternet: Bool {
-        get { streamingPlayer.hasInternetConnection }
-        set { streamingPlayer.hasInternetConnection = newValue }
-    }
-    
     // MARK: - Initialization
 
     /// Designated initializer for production scene host and unit tests.
@@ -570,7 +561,7 @@ class ViewController: UIViewController {
     ///
     /// Every play/pause action — whether it originates from the in-app button, remote commands,
     /// Control Center, lock screen, or widgets — must ultimately go through this method
-    /// (via `togglePlayback()` or ``handleTogglePlayback()``). The registered
+    /// (via ``handleTogglePlayback()``). The registered
     /// `lutheranradio://` link does not enter here.
     ///
     /// It reads the current `PlayerVisualState` from `SharedPlayerManager`, decides whether to call
@@ -579,11 +570,11 @@ class ViewController: UIViewController {
     /// Host retains this method only as a thin forwarder for `@objc` / public shims — no
     /// host-local playback bool is updated here (visual/intent SSOT is SPM; rate truth is engine).
     ///
-    /// - SeeAlso: `togglePlayback()`, ``handleTogglePlayback()``, `updateUI(for:)`
+    /// - SeeAlso: ``handleTogglePlayback()``, `updateUI(for:)`
     @MainActor
     private func handleUserTogglePlayback() async {
         // Single implementation lives in RadioPlayerCoordinator (orchestration owner).
-        // VC retains the method for the @objc togglePlayback + public handleTogglePlayback call sites.
+        // VC retains the method for the public handleTogglePlayback call sites.
         await radioPlayerCoordinator.handleUserTogglePlayback()
     }
     
@@ -728,30 +719,6 @@ extension ViewController {
     ///   SceneDelegate.sceneDidBecomeActive
     func notePresentableSceneForColdLaunchPlayback() async {
         await radioPlayerCoordinator.notePresentableSceneForColdLaunchPlayback()
-    }
-}
-
-extension ViewController {
-    // MARK: - Toggle Playback
-    /// Primary `@objc` entry for user-initiated play/pause (legacy remote / selector paths).
-    ///
-    /// Delegates to ``handleUserTogglePlayback()`` → coordinator. SwiftUI
-    /// `PlaybackControlsView` owns pause press chrome; the coordinator owns
-    /// audible-start and privacy-clear impacts.
-    /// Status chrome VoiceOver is **not** host-owned — see
-    /// ``RadioPlayerCoordinator/safeUpdateStatusLabel(text:backgroundColor:textColor:isPermanentError:)``.
-    ///
-    /// - SeeAlso: `handleUserTogglePlayback()`, ``handleTogglePlayback()``,
-    ///   ``AppDelegate/menuTogglePlayback(_:)``,
-    ///   ``HapticPlaybackPolicy``, ``HapticsController``, CODING_AGENT.md
-    @objc private func togglePlayback() {
-        // SwiftUI PlaybackControlsView owns pause press chrome (local token +
-        // `.sensoryFeedback`). Coordinator owns audible-start (`.light`) and
-        // privacy-clear (`.heavy`) UIImpact via HapticPlaybackPolicy.
-        // Rapid-tap guard is handled inside the VM/coordinator paths if needed.
-        Task { @MainActor in
-            await self.handleUserTogglePlayback()
-        }
     }
 }
 
