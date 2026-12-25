@@ -52,35 +52,6 @@ final class StreamingSessionDelegateTests: XCTestCase {
         super.tearDown()
     }
     
-    // Helper to create real StreamingSessionDelegate for basic tests
-    private func createRealDelegate() -> StreamingSessionDelegate? {
-        // Try to create a minimal loading request for real delegate tests
-        let customURL = URL(string: "lutheranradio://test.lutheran.radio/stream.mp3")!
-        let asset = AVURLAsset(url: customURL)
-        
-        var capturedRequest: AVAssetResourceLoadingRequest?
-        let expectation = XCTestExpectation(description: "Capture loading request")
-        
-        asset.resourceLoader.setDelegate(SimpleResourceLoaderDelegate { request in
-            capturedRequest = request
-            expectation.fulfill()
-            return true
-        }, queue: DispatchQueue.main)
-        
-        // Trigger the resource loader
-        Task {
-            _ = try? await asset.load(.duration)
-        }
-        
-        let result = XCTWaiter.wait(for: [expectation], timeout: 0.5)
-        
-        if result == .completed, let request = capturedRequest {
-            return StreamingSessionDelegate(loadingRequest: request)
-        } else {
-            return nil
-        }
-    }
-    
     // MARK: - Basic Functionality Tests
     
     func testCancelCleanup() {

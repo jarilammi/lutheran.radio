@@ -150,12 +150,6 @@ extension WidgetRefreshManager {
         DualRefreshTriggerInventory.observations
     }
 
-    /// Clears the dual-fire observation log without changing recording flags.
-    @MainActor
-    static func _test_clearDualRefreshTriggerLog() {
-        DualRefreshTriggerInventory.observations = []
-    }
-
     /// Resets last-trigger memory so the next call starts a fresh dual-fire window.
     @MainActor
     static func _test_resetRefreshTriggerObservationState() {

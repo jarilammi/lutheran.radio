@@ -209,11 +209,6 @@ enum MediaTransportLatencyTimeline: Sendable {
 
     // MARK: - Test seams
 
-    /// Enables in-memory sample capture for unit tests (still prints).
-    static func _test_setCaptureEnabled(_ enabled: Bool) {
-        state.withLock { $0.captureEnabled = enabled }
-    }
-
     /// Resets origin, clears samples, and enables capture.
     static func _test_resetAndStartCapture() {
         state.withLock { s in

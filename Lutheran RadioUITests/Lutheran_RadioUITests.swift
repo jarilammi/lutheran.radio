@@ -66,11 +66,6 @@ final class Lutheran_RadioUITests: XCTestCase {
         XCTAssertTrue(volumeSlider.exists, "Volume slider should exist.")
     }
 
-    func testExample() throws {
-        // Example test case for demonstrating UI test usage
-        XCTAssertTrue(app.state == .runningForeground, "App should be running in the foreground.")
-    }
-
     func testLaunchPerformance() throws {
         if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
             // Re-ensure the isolation arg on the re-launch performed by the metric.

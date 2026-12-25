@@ -112,15 +112,6 @@ extension SharedPlayerManager {
         unsafe _test_lastDarwinNotifyAction = nil
     }
 
-    /// Destination language stamped for Live Activity / snapshot chrome, if any.
-    ///
-    /// - Returns: ``streamSwitchConnectingLanguageCode`` (Connecting hold or paused-path stamp).
-    /// - SeeAlso: ``stampStreamSwitchDestinationLanguage(_:)``,
-    ///   ``liveActivityLanguageCodeForContentPush()``.
-    func _test_streamSwitchConnectingLanguageCode() -> String? {
-        streamSwitchConnectingLanguageCode
-    }
-
     /// Holds explicit ``userRequestedPlay()`` until ``_test_endStreamSwitchOrchestration(_:)``.
     ///
     /// - Returns: Token for the matching end seam.

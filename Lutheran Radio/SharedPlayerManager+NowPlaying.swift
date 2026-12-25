@@ -473,18 +473,6 @@ extension SharedPlayerManager {
         await stop()
     }
 
-    #if DEBUG
-    /// Current media-transport submission epoch (unit tests).
-    func _test_mediaTransportEpoch() -> UInt64 {
-        mediaTransportEpoch
-    }
-
-    /// Epoch of the last pause/stop submit (unit tests).
-    func _test_mediaTransportPauseEpoch() -> UInt64 {
-        mediaTransportPauseEpoch
-    }
-    #endif
-    
     /// Restores parsed widget metadata from the raw ICY stash after soft-pause resume.
     /// ICY servers typically do not resend StreamTitle when the same secured item resumes.
     func rehydrateStreamMetadataFromStashIfNeeded() async {

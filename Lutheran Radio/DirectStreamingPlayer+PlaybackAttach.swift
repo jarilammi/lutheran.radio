@@ -1821,12 +1821,6 @@ extension DirectStreamingPlayer {
     @MainActor
     var test_earlyAttachFirstByteGraceSeconds: TimeInterval { earlyAttachFirstByteGraceSeconds }
 
-    /// Test seam: remaining first-byte grace from ``currentAttachBeganAt``.
-    @MainActor
-    func test_remainingEarlyAttachFirstByteGraceSeconds() -> TimeInterval {
-        remainingEarlyAttachFirstByteGraceSeconds()
-    }
-
     /// Test seam: safety-net delay (first-byte for unknown; loading grace for ready-but-silent).
     @MainActor
     func test_nextStartupSafetyNetDelaySeconds() -> TimeInterval {
@@ -1837,12 +1831,6 @@ extension DirectStreamingPlayer {
     @MainActor
     func test_shouldStartupSafetyNetRecreate(item: AVPlayerItem?, rate: Float) -> Bool {
         shouldStartupSafetyNetRecreate(item: item, rate: rate)
-    }
-
-    /// Test seam: stale-Connecting Play predicate.
-    @MainActor
-    func test_isConnectingAttachStale() -> Bool {
-        isConnectingAttachStale()
     }
 
     /// Test seam: reset stale-Connecting Play nudge count.

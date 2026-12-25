@@ -88,21 +88,6 @@ final class WidgetRefreshManagerEventTests: XCTestCase {
 
     // MARK: - Gate observation helpers
 
-    /// Polls until the refresh gate-outcome log reaches `minimum` entries.
-    private func waitForGateLogCount(
-        atLeast minimum: Int,
-        timeout: TimeInterval = 5.0
-    ) async -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            let count = WidgetRefreshManager._test_refreshIfNeededGateOutcomeLog().count
-            if count >= minimum { return true }
-            await Task.yield()
-            try? await Task.sleep(for: .milliseconds(50))
-        }
-        return WidgetRefreshManager._test_refreshIfNeededGateOutcomeLog().count >= minimum
-    }
-
     private func enableRefreshGateObservation() {
         WidgetRefreshManager._test_setBypassUITestModeForRefreshGateObservation(true)
         WidgetRefreshManager._test_setRecordRefreshIfNeededGateOutcomes(true)
