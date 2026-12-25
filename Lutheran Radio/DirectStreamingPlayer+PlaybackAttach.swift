@@ -380,6 +380,9 @@ extension DirectStreamingPlayer {
         }
         guard await SharedPlayerManager.shared.canProceedWithPlayback() else { return false }
 
+        // Same-stream resume starts audio without attachAndPlay / startPlayback.
+        setupAudioSessionObservers()
+
         isSoftPaused = false
         cancelStartupSafetyNet()
         // Retained item stays on the host that already secured it. Do not leave the cluster.
@@ -466,6 +469,10 @@ extension DirectStreamingPlayer {
             return
         }
         // ──────────────────────────────────────────────────────────────
+
+        // Production user play reaches audio through attachAndPlay → startPlayback,
+        // not recovery play(). Install before the session configure / first kick.
+        setupAudioSessionObservers()
 
         // Fresh playback attempt — clear dedup state so the first status we emit
         // (e.g. "status_connecting" or "status_playing") is never incorrectly suppressed.

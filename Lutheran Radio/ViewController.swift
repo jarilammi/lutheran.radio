@@ -8,8 +8,8 @@
 //  the visual/intent SSOT. Domain behavior is file-split — see the isolation map on the class.
 //
 //  Owns: retained system observers and layout install in domain files (interruption / route in
-//  `ViewController+AudioSessionObservers` — host work is tuning chrome + intent-gated resume
-//  only; engine owns rate pause without sticky user-pause; Darwin widget notify + launch drain
+//  `ViewController+AudioSessionObservers` — host work is tuning chrome + session reconfigure
+//  only; engine owns rate pause and interruption resume without sticky user-pause; Darwin widget notify + launch drain
 //  burst in `ViewController+DarwinWidgetNotify`; engine path observation + cellular prompt
 //  presentation in `ViewController+NetworkPathObservation` — path samples from
 //  DirectStreamingPlayer; host does not own NWPathMonitor; ternary prefs in
@@ -49,9 +49,10 @@
 ///   prompt presentation and SPM reconnect/stop chrome — **not** a second `NWPathMonitor` or
 ///   HTTP probe timer. `CellularPermissionManager` owns ternary prefs.
 /// - Audio interruption / route **observers** (`ViewController+AudioSessionObservers` — tuning
-///   chrome stop + resume gate via SPM visual intent). Playback pause on interruption/route is
+///   chrome stop + session reconfigure). Playback pause and interruption resume are
 ///   **not** host-owned — engine observers in `DirectStreamingPlayer+AudioSessionInterruption`
-///   own rate pause without sticky user-pause. There is **no** host-local `isPlaying` shadow.
+///   own rate pause and `.shouldResume` resume without sticky user-pause. There is **no**
+///   host-local `isPlaying` shadow.
 /// - Darwin widget-notify install + launch-burst scheduling (`ViewController+DarwinWidgetNotify`)
 /// - Layout hosting install + layout-pass forward (`ViewController+LayoutHosting` — single
 ///   `UIHostingController` for `RadioPlayerView` + background layer insert; never eager AirPlay)

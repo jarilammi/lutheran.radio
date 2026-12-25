@@ -399,6 +399,12 @@ final class DirectStreamingPlayer: NSObject, @unchecked Sendable {
     /// Count of stale-Connecting Play nudges (``nudgeStaleConnectingPlay()``). Tests assert
     /// a long Connecting Play tap is not swallowed without stacking ``attachAndPlay``.
     var test_staleConnectingPlayNudgeCount = 0
+    /// When true, interruption and route-loss handlers treat the engine as audible.
+    /// UITestMode never starts AVPlayer, so observer tests cannot use ``isPlaying``.
+    var test_audioSessionObserverTreatsEngineAsPlaying = false
+    /// How many interruption-ended resumes the engine observer ran. Host must not
+    /// add a second resume through ``SharedPlayerManager/play()``.
+    var test_audioSessionInterruptionResumeCount = 0
     #endif
         
     // Single declaration (no DEBUG/release duplication) for the few members that historically

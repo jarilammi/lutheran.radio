@@ -10,12 +10,22 @@
 //  DirectStreamingPlayer remains the public façade; this file owns one domain.
 //
 //  Ownership vs ViewController host observers:
-//  - Engine (this file): rate-truth pause/resume on interruption and route loss without sticky
-//    PlayerVisualState.userPaused. Uses `isPlaying` (rate + ready item) and visual resurrection
-//    gates via SharedPlayerManager.
-//  - Host (ViewController): stops tuning chrome on interruption began; on interruption ended
-//    + shouldResume runs intent-gated SPM.play recovery. Host must not keep a parallel isPlaying
-//    shadow or call sticky stop on interruption/route.
+//  - Engine (this file): rate-truth pause/resume on interruption, and pause when the
+//    output route goes away (`.oldDeviceUnavailable`), without sticky
+//    PlayerVisualState.userPaused. Uses audible engine truth and visual resurrection
+//    gates via SharedPlayerManager. Interruption ended with `.shouldResume` is the
+//    sole resume owner: restore unity gain, keep the sleep-timer deadline, and
+//    `player?.play()` only while visual state is still `.playing`.
+//  - Host (ViewController): stops tuning chrome on interruption began; on interruption
+//    ended reconfigures the session. Host must not keep a parallel isPlaying shadow,
+//    call sticky stop on interruption/route, or start a second resume through
+//    SharedPlayerManager.play().
+//
+//  Install: ``setupAudioSessionObservers()`` from every engine path that starts audio
+//  (`startPlayback`, recovery `play()`, and same-stream `resumeFromSoftPauseIfAvailable`).
+//  The call is idempotent. ``stop()`` and deinit remove the observers; a later start
+//  installs them again. After a user pause the observers are gone, so an interruption
+//  that ends later cannot resume playback.
 //
 //  AGENT NOTE: Members used across files are `internal` (Swift `private` is
 //  file-scoped). Prefer this domain file over re-implementing attach / recovery
@@ -31,7 +41,15 @@ import Foundation
 // MARK: - Audio Session Interruption Handling
 extension DirectStreamingPlayer {
     /// Sets up AVAudioSession observers for interruptions and route changes.
-    /// - Note: Called in play() to avoid overhead when idle. Uses NotificationCenter for loose coupling.
+    ///
+    /// Called from the engine start paths (`startPlayback`, recovery `play()`, and
+    /// `resumeFromSoftPauseIfAvailable`) so the observers are installed before audio
+    /// plays. Idle construction does not install them. The call is idempotent.
+    ///
+    /// - Note: Uses NotificationCenter for loose coupling.
+    /// - SeeAlso: ``removeAudioSessionObservers()``,
+    ///   ``startPlayback(context:attachGeneration:)``, ``play()``,
+    ///   ``resumeFromSoftPauseIfAvailable()``
     nonisolated func setupAudioSessionObservers() {
         guard interruptionObserver == nil else { return }  // Idempotent
         
@@ -57,7 +75,7 @@ extension DirectStreamingPlayer {
                     print("[DirectStreamingPlayer] [AudioSession] Interruption began")
                     #endif
                     self.isHandlingInterruption = true
-                    self.wasPlayingBeforeInterruption = self.isPlaying  // Use refined check
+                    self.wasPlayingBeforeInterruption = self.isAudibleForAudioSessionObservers()
                     
                     // Drop the sleep-timer ramp so a later step cannot fight the resume.
                     // Leave the current gain in place; the next playback start sets 1.0.
@@ -68,7 +86,12 @@ extension DirectStreamingPlayer {
 
                     if self.wasPlayingBeforeInterruption {
                         self.player?.pause()  // Graceful pause
-                        self.delegate?.onStatusChange(.paused, reasonKey: "Interruption")  // ← fixed
+                        #if DEBUG
+                        self.test_audioSessionObserverTreatsEngineAsPlaying = false
+                        #endif
+                        // Catalog key: "Interruption" is not a Localizable entry and can
+                        // reach the status delegate / VoiceOver as raw text.
+                        self.safeOnStatusChange(isPlaying: false, reasonKey: "status_paused_call")
                         
                         // Persist paused state for widget — non-blocking
                         Task {
@@ -109,11 +132,17 @@ extension DirectStreamingPlayer {
                             // Interruption resume does not enter the play pipeline. Unity
                             // gain here is what keeps a mid-fade phone call from coming
                             // back quietly. System route volume is unchanged.
+                            // The sleep-timer deadline stays set: this path does not
+                            // call SharedPlayerManager.play().
                             await SharedPlayerManager.shared.restoreUnityPlaybackGainForPlaybackStart()
                             self.player?.play()
+                            #if DEBUG
+                            self.test_audioSessionObserverTreatsEngineAsPlaying = true
+                            self.test_audioSessionInterruptionResumeCount += 1
+                            #endif
                             
                             if self.isPlaying {
-                                self.delegate?.onStatusChange(.playing, reasonKey: nil)  // ← fixed
+                                self.safeOnStatusChange(isPlaying: true, reasonKey: "status_playing")
                             }
                             
                             await self.markAsPlaying()
@@ -140,22 +169,29 @@ extension DirectStreamingPlayer {
             }
         }
         
-        // Optional: Handle route changes (e.g., AirPlay disconnect) for completeness
+        // Pause only when the output route goes away. Plugging in headphones, AirPlay
+        // connecting, and category changes must not pause playback.
         routeChangeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification,
             object: session,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self] notification in
             guard let self else { return }
-            Task { @MainActor [weak self] in
+            let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            Task { @MainActor [weak self, reasonValue] in
                 guard let self else { return }
+                let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue ?? 0)
                 #if DEBUG
-                print("[DirectStreamingPlayer] [AudioSession] Route changed")
+                print("[DirectStreamingPlayer] [AudioSession] Route changed — reason=\(String(describing: reason))")
                 #endif
+                guard reason == .oldDeviceUnavailable else { return }
                 // If disconnected during play, pause and notify
-                if self.player?.rate ?? 0 > 0 {
+                if self.isAudibleForAudioSessionObservers() {
                     self.player?.pause()
-                    self.delegate?.onStatusChange(.paused, reasonKey: "Route Change")  // ← fixed
+                    #if DEBUG
+                    self.test_audioSessionObserverTreatsEngineAsPlaying = false
+                    #endif
+                    self.safeOnStatusChange(isPlaying: false, reasonKey: "status_paused")
 
                     // Same fade invalidation as an interruption began: the ramp stops,
                     // the deadline stays, and the next start restores unity gain.
@@ -183,4 +219,41 @@ extension DirectStreamingPlayer {
             routeChangeObserver = nil
         }
     }
+
+    /// Audible truth for interruption and route-loss pause.
+    ///
+    /// Production uses ``isPlaying`` (rate + ready item). UITestMode never starts
+    /// AVPlayer, so DEBUG tests set ``test_audioSessionObserverTreatsEngineAsPlaying``.
+    @MainActor
+    private func isAudibleForAudioSessionObservers() -> Bool {
+        #if DEBUG
+        if test_audioSessionObserverTreatsEngineAsPlaying {
+            return true
+        }
+        #endif
+        return isPlaying
+    }
+
+    #if DEBUG
+    /// Installs the engine observers and treats the engine as audible for XCTest.
+    ///
+    /// UITestMode makes `play()` / `startPlayback` no-ops, so tests cannot reach the
+    /// production install sites. This seam does not start audio or AVAudioSession.
+    @MainActor
+    func test_prepareAudioSessionObserversAsPlaying() {
+        test_audioSessionObserverTreatsEngineAsPlaying = true
+        test_audioSessionInterruptionResumeCount = 0
+        setupAudioSessionObservers()
+    }
+
+    /// Removes engine observers and clears the DEBUG audible / resume probe.
+    @MainActor
+    func test_resetAudioSessionObserverProbe() {
+        removeAudioSessionObservers()
+        test_audioSessionObserverTreatsEngineAsPlaying = false
+        test_audioSessionInterruptionResumeCount = 0
+        wasPlayingBeforeInterruption = false
+        isHandlingInterruption = false
+    }
+    #endif
 }

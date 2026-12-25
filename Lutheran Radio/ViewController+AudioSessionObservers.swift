@@ -12,13 +12,15 @@
 //
 //  Host work only:
 //  - Interruption began → stop local tuning chrome (coordinator)
-//  - Interruption ended + shouldResume → reconfigure session + intent-gated
-//    technical recovery via ``SharedPlayerManager/play()``
+//  - Interruption ended → reconfigure session. Engine owns resume when
+//    `.shouldResume` is set and visual intent still allows playback.
 //  - Route newDeviceAvailable / categoryChange → reconfigure (+ recovery play when intent allows)
 //
 //  Does **not** own:
 //  - Playback rate pause on interruption/route (engine
 //    `DirectStreamingPlayer+AudioSessionInterruption` — non-sticky, no ``PlayerVisualState/userPaused``)
+//  - Interruption-ended resume (engine `player?.play()` after unity-gain restore;
+//    host ``SharedPlayerManager/play()`` would cancel the sleep-timer deadline)
 //  - Audio session category / setActive SSOT (``DirectStreamingPlayer/configureAudioSessionAsync()``)
 //  - Visual/intent SSOT (``SharedPlayerManager`` / ``PlayerVisualState``)
 //  - Sticky pause via ``stopPlayback()`` (never call that from interruption/route — resurrection hazard)
@@ -44,8 +46,8 @@ extension ViewController {
 
     /// Installs the host AVAudioSession interruption observer.
     ///
-    /// Playback rate pause on `.began` is engine-owned; this observer only drives tuning chrome
-    /// stop and intent-gated recovery on `.ended`.
+    /// Playback rate pause on `.began` and resume on `.ended` are engine-owned; this observer
+    /// only drives tuning chrome stop and session reconfiguration.
     ///
     /// - SeeAlso: ``handleInterruption(_:)``, `DirectStreamingPlayer+AudioSessionInterruption`
     func setupInterruptionHandling() {
@@ -63,9 +65,9 @@ extension ViewController {
     /// - **Engine** (`DirectStreamingPlayer+AudioSessionInterruption`): graceful `AVPlayer`
     ///   pause/resume from rate truth (`DirectStreamingPlayer.isPlaying`) **without** sticky
     ///   ``PlayerVisualState/userPaused``. That is the playback-surface owner for interruptions.
-    /// - **Host (this method):** stop local tuning chrome on `.began`; on `.ended` +
-    ///   `.shouldResume`, reconfigure the session and run the SPM technical recovery path only
-    ///   when visual intent allows (`shouldAutoPlayOrResume`).
+    /// - **Host (this method):** stop local tuning chrome on `.began`; on `.ended`,
+    ///   reconfigure the session. Resume stays on the engine so the sleep-timer deadline
+    ///   is kept and only one owner starts audio.
     ///
     /// **Why there is no host `isPlaying` bool:** A parallel host flag desynced from engine
     /// rate and SPM visual SSOT. Calling ``stopPlayback()`` (→ ``SharedPlayerManager/stop()``)
@@ -105,7 +107,8 @@ extension ViewController {
             }
 
             // === Important guard: Respect PlayerVisualState user intent ===
-            // This prevents the most common "play-on-pause resurrection" after phone calls, Siri, etc.
+            // Engine owns the resume. Host must not call SharedPlayerManager.play() here:
+            // that pipeline cancels the sleep timer except on stream switch.
             if options.contains(.shouldResume) {
                 Task { @MainActor in
                     guard await streamingPlayer.shouldAutoPlayOrResume else {
@@ -118,14 +121,8 @@ extension ViewController {
                     }
 
                     #if DEBUG
-                    print("[ViewController] ▶ [Interruption Guard] Allowed resume after interruption")
+                    print("[ViewController] interruption ended — engine owns resume")
                     #endif
-
-                    // Recovery path after AV interruption .shouldResume (guard already verified
-                    // canProceed / !sticky via shouldAutoPlayOrResume). Direct SPM.play() is
-                    // permitted here (recovery + intent already known active per the
-                    // userRequestedPlay Precondition).
-                    await SharedPlayerManager.shared.play()
                 }
             }
 
@@ -181,8 +178,8 @@ extension ViewController {
 
     /// Host-side AVAudioSession route-change observer.
     ///
-    /// **Ownership:** Engine route observer pauses when `player.rate > 0` without sticky
-    /// user-pause. Host does **not** mirror that with a local `isPlaying` flag or
+    /// **Ownership:** Engine route observer pauses only on `.oldDeviceUnavailable` without
+    /// sticky user-pause. Host does **not** mirror that with a local `isPlaying` flag or
     /// ``stopPlayback()`` (sticky). Host work here is session reconfiguration + intent-gated
     /// recovery play on ``newDeviceAvailable``.
     ///

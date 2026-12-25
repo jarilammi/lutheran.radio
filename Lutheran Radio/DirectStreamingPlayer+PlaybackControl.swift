@@ -176,6 +176,9 @@ extension DirectStreamingPlayer {
         // Engine `play()` (thermal / path recovery) does not enter the SPM pipeline.
         // Invalidate any sleep-timer ramp and force unity before this start.
         await SharedPlayerManager.shared.restoreUnityPlaybackGainForPlaybackStart()
+        // Install interruption / route observers before recovery audio can start.
+        // Idempotent: a later startPlayback or soft-pause resume is a no-op if already set.
+        setupAudioSessionObservers()
         await createAndStartPlayer(for: streamURL, attachGeneration: attachGeneration)
         guard await shouldContinueInFlightAttach(startedAt: attachGeneration) else {
             enforceSilenceAfterDiscardedAttach()
@@ -413,6 +416,13 @@ extension DirectStreamingPlayer {
         // AGENT NOTE: Skipping this re-introduces the black-screen / 5–15 min `test-without-building`
         // hang (see SharedPlayerManager.isRunningInUITestMode).
         if isTesting {
+            // Production stop() removes these below. The XCTest host returns here, so
+            // user pause must still drop the observers: a later interruption must not
+            // resume after ``SharedPlayerManager/stop()``.
+            removeAudioSessionObservers()
+            #if DEBUG
+            test_audioSessionObserverTreatsEngineAsPlaying = false
+            #endif
             Task { @MainActor [weak self, reason, silent, applyUserPauseVisualLock, completion] in
                 guard let self else {
                     completion?()
@@ -455,6 +465,9 @@ extension DirectStreamingPlayer {
         currentLoadingDelegate = nil
         
         removeAudioSessionObservers()
+        #if DEBUG
+        test_audioSessionObserverTreatsEngineAsPlaying = false
+        #endif
         
         // Hard teardown first, then optional sticky visual lock. Outer `completion` fires only after
         // loaders are cancelled so SPM can refresh media surfaces without "paused chrome + live HTTP".
