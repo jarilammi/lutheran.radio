@@ -62,7 +62,7 @@ End with security impact, build status, localization needed.
 
 ## 1. Security
 
-1. **DNS TXT validation** — `SecurityModelValidator` queries ordered `securityModelDomains` (`securitymodels.siikkari.net` → `securitymodels.lutheranradio.eu` → `securitymodels.lutheranradio.sk`); playback blocked on permanent failure. One `validateSecurityModel() started` per session. No duplicate validation outside `Core/Actors/`.
+1. **DNS TXT validation** — `SecurityModelValidator` queries ordered `securityModelDomains` (`securitymodels.siikkari.net` → `securitymodels.lutheranradio.eu` → `securitymodels.lutheranradio.sk`); playback blocked on permanent failure. One `validateSecurityModel() started` per session. No duplicate validation outside `Core/Actors/`. The informational name `servicestatus.siikkari.net` is not part of cold launch and is not queried before or during play.
 2. **Certificate pinning** — Full DER SHA-256 digest pinning in `CertificateValidator` against `pinnedFingerprintDigests` (sole live `*.siikkari.net` leaf; retired digests are not accepted). Media SPKI is `pinnedMediaLeafSPKISHA256Base64`, equal to the app `Info.plist` pin for apex `siikkari.net`. The Swift check does not read `Bundle.main`. Runtime never compares colon-hex strings. Streaming hosts use sole media apex `preferredStreamingDomainSuffixes` (`siikkari.net`).
 3. **Time skew** — Device vs server skew > 5 minutes denies transition-window leniency.
 4. **Security model** — `expectedSecurityModel` is `"pimpama"` in `SecurityConfiguration.swift`; stream URLs include the security model query parameter.

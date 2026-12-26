@@ -87,6 +87,8 @@ import WidgetSurface
 /// 5. Now-playing metadata + conditional speaker photo (directly below the tuner).
 /// 6. Large spacer (`minLength: 80`) that leaves the lower screen visually open for the
 ///    full-bleed map. The home indicator sits in this spacer.
+/// 7. Optional informational service-status line after a terminal failure. Main window
+///    only. The line never replaces the status pill and never gates Play.
 ///
 /// The decorative map / logo background is deliberately kept in UIKit ownership
 /// (`BackgroundImageController`) behind this transparent hosting controller. This preserves
@@ -224,6 +226,23 @@ struct RadioPlayerView: View {
                 // The home indicator / window bottom safe area sits here — not in
                 // ``volumeRowToFlagsSpacing`` above the flags.
                 Spacer(minLength: 80)
+
+                // Informational line after a terminal failure the listener already
+                // sees. Main window only. Widget and Live Activity stay unchanged.
+                // Play does not read this text.
+                if let line = viewModel.serviceStatusLine, !line.isEmpty {
+                    Text(line)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 12)
+                        .accessibilityLabel(
+                            [viewModel.statusPresentation.text, line]
+                                .filter { !$0.isEmpty }
+                                .joined(separator: ". ")
+                        )
+                }
             }
         }
         .background(Color.clear)

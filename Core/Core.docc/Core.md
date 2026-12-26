@@ -12,6 +12,7 @@ The framework enforces three fundamental security mechanisms:
 - **Runtime full-certificate SHA-256 digest pinning** against ``pinnedFingerprintDigests`` (sole production leaf: live preferred-apex `*.siikkari.net`; ``CertificateFingerprint`` + constant-time comparison) with transition support. The media leaf SPKI is ``SecurityConfiguration/pinnedMediaLeafSPKISHA256Base64`` (same bytes as the app `Info.plist` ATS pin).
 - **Time-skew detection** to protect transition windows from clock manipulation
 - **Streaming media apex policy** via ``preferredStreamingDomainSuffixes`` (sole apex `siikkari.net`) — independent of DNS TXT host order
+- **Informational service-status TXT** via ``SecurityConfiguration/serviceStatusDomain`` (`servicestatus.siikkari.net`) — looked up only after a visible terminal failure; never a playback gate. See [`docs/Service-Status-TXT.md`](https://github.com/jarilammi/lutheran.radio/blob/HEAD/docs/Service-Status-TXT.md).
 
 All constants, policy, and validation logic live exclusively inside `Core/`. Duplication outside this framework is not permitted.
 
@@ -43,6 +44,7 @@ For a detailed explanation of the three-layer design (Configuration / Actors / S
 
 - ``SecurityModelValidator``
 - ``CertificateValidator``
+- ``ServiceStatusLookup``
 
 ### Articles
 

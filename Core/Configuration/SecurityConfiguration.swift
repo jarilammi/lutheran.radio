@@ -118,6 +118,16 @@ public struct SecurityConfiguration: Sendable {
             backupSecurityModelDomain
         ]
     }
+
+    /// Informational service-status TXT owner.
+    ///
+    /// Independent of ``securityModelDomains`` and ``preferredStreamingDomainSuffixes``.
+    /// ``ServiceStatusLookup`` queries this one name after a terminal playback failure
+    /// the listener already sees. The answer never gates, delays, or retries playback.
+    /// The zone must be DNSSEC-signed. Absence of the record is normal.
+    ///
+    /// - SeeAlso: ``ServiceStatusLookup``, ``ServiceStatus``, docs/Service-Status-TXT.md
+    public let serviceStatusDomain: String = "servicestatus.siikkari.net"
     
     // MARK: - Streaming Domain Preference (media apex SSOT)
     

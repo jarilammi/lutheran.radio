@@ -154,6 +154,15 @@ enum DNSSECVerifiedTXT: Sendable, Equatable {
     case failed
 }
 
+/// Raw TXT character-strings from a verified RRset, grouped by record.
+///
+/// Used only by the informational service-status lookup. The security-model
+/// allow-list continues to use ``DNSSECVerifiedTXT``.
+enum DNSSECVerifiedTXTStrings: Sendable, Equatable {
+    case verified([[String]])
+    case failed
+}
+
 enum DNSSECCrypto {
     static let rsaSHA256: UInt8 = 8
     static let ecdsaP256SHA256: UInt8 = 13
@@ -761,6 +770,22 @@ actor DNSSECWalk {
         }
     }
 
+    /// Verifies the TXT RRset and returns raw character-strings grouped by record.
+    ///
+    /// This path does not call ``SecurityModelValidator/parseInlineTXTRecord(_:)``.
+    /// The security-model allow-list walk is unchanged. A missing RRset, a non-zero
+    /// rcode, or a signature that does not verify is `.failed`.
+    ///
+    /// - SeeAlso: ``DNSSECVerifiedTXTStrings``, ``DNSSECResolverWalk/txtCharacterStrings(name:fetchers:anchors:now:retiredAnchors:)``
+    func txtCharacterStrings(name: DNSName) async -> DNSSECVerifiedTXTStrings {
+        switch await txtCharacterStringsAttempt(name: name) {
+        case .verified(let records):
+            return .verified(records)
+        case .unverified, .unavailable:
+            return .failed
+        }
+    }
+
     /// TXT outcome that tells ``DNSSECResolverWalk`` whether another resolver can be asked.
     ///
     /// `.verified` includes a present RRset that parses to no names. A missing
@@ -812,6 +837,44 @@ actor DNSSECWalk {
             #if DEBUG
             DoHWalkDebug.record("\(name.presentation) txtAttempt unavailable (verifyRRset)")
             #endif
+            return .unavailable
+        }
+    }
+
+    /// Same verification as ``txtAttempt(name:)``, without allow-list parsing.
+    fileprivate func txtCharacterStringsAttempt(name: DNSName) async -> DNSSECWalkAttempt<[[String]]> {
+        guard let fetched = await fetch(name: name, type: DNSType.txt) else {
+            return .unavailable
+        }
+        let message = fetched.message
+        guard message.rcode == 0 else {
+            return .unverified
+        }
+        let records = answers(message, name: name, type: DNSType.txt)
+        guard !records.isEmpty else {
+            return .unverified
+        }
+        let signatures = answers(message, name: name, type: DNSType.rrsig)
+        switch await verifyRRset(
+            owner: name,
+            type: DNSType.txt,
+            records: records,
+            signatures: signatures,
+            message: message,
+            responseDate: fetched.responseDate
+        ) {
+        case .passed:
+            var grouped: [[String]] = []
+            for record in records {
+                guard let strings = ServiceStatusRecordParser.characterStrings(fromTXTRdata: record.rdata) else {
+                    return .unverified
+                }
+                grouped.append(strings)
+            }
+            return .verified(grouped)
+        case .unverified:
+            return .unverified
+        case .unavailable:
             return .unavailable
         }
     }
@@ -1517,6 +1580,41 @@ enum DNSSECResolverWalk {
             }
         }
         return DNSSECTXTVerification(text: .failed, deviceClockDisagreesWithSignature: clockDisagreement)
+    }
+
+    /// Verifies the TXT RRset and returns raw character-strings.
+    ///
+    /// Same resolver rule as ``txtModels(name:fetchers:anchors:now:retiredAnchors:)``:
+    /// a signature or chain failure starts a new walk on the next pinned resolver
+    /// alone, and a verified RRset stops. Allow-list parsing is not used.
+    ///
+    /// - SeeAlso: ``DNSSECWalk/txtCharacterStrings(name:)``, ``ServiceStatusLookup``
+    static func txtCharacterStrings(
+        name: DNSName,
+        fetchers: [any DNSWireFetching],
+        anchors: [DNSSECTrustAnchor],
+        now: Date,
+        retiredAnchors: RetiredRootAnchorStore
+    ) async -> DNSSECVerifiedTXTStrings {
+        for (index, fetcher) in fetchers.enumerated() {
+            defer { invalidateProductionSessions(fetcher) }
+            let walk = DNSSECWalk(
+                fetcher: fetcher,
+                anchors: anchors,
+                now: now,
+                retiredAnchors: retiredAnchors
+            )
+            switch await walk.txtCharacterStringsAttempt(name: name) {
+            case .verified(let records):
+                return .verified(records)
+            case .unverified:
+                continue
+            case .unavailable:
+                if index == 0 { return .failed }
+                continue
+            }
+        }
+        return .failed
     }
 
     /// Verifies A and AAAA for `name`.

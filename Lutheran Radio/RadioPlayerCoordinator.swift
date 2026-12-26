@@ -222,6 +222,12 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     let visualChromeEventObserver = WidgetEventObserver<PlayerEvent>()
     /// Observation task seam for SSOT chrome paint (cancelled in deinit / restart).
     var visualChromeObservationTask: Task<Void, Never>?
+    /// In-flight informational service-status lookup. Play never awaits this.
+    var serviceStatusLookupTask: Task<Void, Never>?
+    #if DEBUG
+    /// How many times the main player started a service-status lookup.
+    var test_serviceStatusLookupStartCount = 0
+    #endif
 
     // Presentable cold launch (owned here). ViewController factory hygiene
     // **marks ready**; SceneDelegate `sceneDidBecomeActive` (or already-`.active` after hygiene)

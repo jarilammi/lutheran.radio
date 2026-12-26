@@ -30,6 +30,8 @@ This document defines the **required security invariants** of the Lutheran Radio
 - ``ValidationState/failedPermanent`` clears the success pair. For the rest of the process, that state is not returned to success by a timestamp that still falls inside the original hour.
 - The validator is an `actor` and all mutation of validation state is isolated.
 
+The informational TXT at ``SecurityConfiguration/serviceStatusDomain`` (`servicestatus.siikkari.net`) is **not** part of this invariant. ``ServiceStatusLookup`` may query that name only after a terminal playback failure is already visible. Its result cannot stop, block, delay, cancel, or retry playback, and it cannot change the allow-list walk, the success cache, or `expectedSecurityModel`. See [`docs/Service-Status-TXT.md`](https://github.com/jarilammi/lutheran.radio/blob/HEAD/docs/Service-Status-TXT.md).
+
 ## Invariant 2: DNSSEC-protected name resolution for streaming hosts
 
 - All `URLSession` instances created for contacting protected streaming hosts under **any** apex in ``SecurityConfiguration/preferredStreamingDomainSuffixes`` (today `*.siikkari.net` only — media streaming via resource loader, proactive certificate HEAD checks, and cluster latency pings) are configured through ``SecurityConfiguration/makeSecureEphemeralConfiguration()`` (or the equivalent `applySecureNetworkingRequirements(to:)`).

@@ -242,7 +242,8 @@ final class SleepTimerIntentTests: XCTestCase {
         }
     }
 
-    /// Working-tree `Localizable.xcstrings` matches HEAD.
+    /// Working-tree `Localizable.xcstrings` matches HEAD, aside from the three
+    /// informational service-status keys.
     ///
     /// Sleep-timer intent chrome must not add, remove, or edit a catalog key.
     /// The station capacity words are already in that catalog, so they are not
@@ -250,7 +251,8 @@ final class SleepTimerIntentTests: XCTestCase {
     ///
     /// `status_check_date_time` may widen its extraction comment so it covers
     /// both the DNS-signature case and the certificate grace-period case.
-    /// Its translated values stay equal to HEAD. No new key.
+    /// Its translated values stay equal to HEAD. No new key besides the three
+    /// service-status lines.
     func testLocalizableCatalogMatchesHEAD() throws {
         let working = try loadLocalizableCatalog()
         let head = try HeadStringCatalog.strings(
@@ -258,7 +260,12 @@ final class SleepTimerIntentTests: XCTestCase {
             path: ["Lutheran Radio", "Localizable.xcstrings"]
         )
         let workingStrings = try XCTUnwrap(working["strings"] as? [String: Any])
-        let added = Set(workingStrings.keys).subtracting(head.keys).sorted()
+        let allowedAdditions: Set<String> = [
+            "service_status_security",
+            "service_status_outage",
+            "service_status_closed",
+        ]
+        let added = Set(workingStrings.keys).subtracting(head.keys).subtracting(allowedAdditions).sorted()
         XCTAssertTrue(added.isEmpty, "Localizable.xcstrings added keys: \(added)")
         let removed = Set(head.keys).subtracting(workingStrings.keys).sorted()
         XCTAssertTrue(removed.isEmpty, "Localizable.xcstrings removed keys: \(removed)")

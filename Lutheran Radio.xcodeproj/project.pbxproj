@@ -45,6 +45,10 @@
 		B7D26EFC2F6E6EFF003568F0 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D26EF72F6E6EFF003568F0 /* Core.swift */; };
 		B7D5BF9C2FBE1BF00006D803 /* LutheranRadioWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B757A77C2DEF7B5C00FF90FC /* LutheranRadioWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B7E3FCED2F6FC2E0001A2BD9 /* Core.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = B7E3FCEC2F6FC2E0001A2BD9 /* Core.xctestplan */; };
+		B7EA88E130DFCF620023D2A9 /* ServiceStatusRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */; };
+		B7EA88E230DFCF620023D2A9 /* ServiceStatusRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */; };
+		B7EA88E430DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */; };
+		B7EA88E530DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -204,6 +208,8 @@
 		B7D282E62F6C586C001E6432 /* LutheranRadio-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "LutheranRadio-Bridging-Header.h"; sourceTree = "<group>"; };
 		B7E3FCEB2F6FC244001A2BD9 /* Lutheran Radio.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Lutheran Radio.xctestplan"; sourceTree = "<group>"; };
 		B7E3FCEC2F6FC2E0001A2BD9 /* Core.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Core.xctestplan; sourceTree = SOURCE_ROOT; };
+		B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceStatusRecord.swift; sourceTree = "<group>"; };
+		B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceStatusLookup.swift; sourceTree = "<group>"; };
 		B7F7B4702DAA463E00194E5C /* libmdns.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libmdns.tbd; path = usr/lib/libmdns.tbd; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -426,6 +432,7 @@
 		B7759C912F6E62F700829AC0 /* Security */ = {
 			isa = PBXGroup;
 			children = (
+				B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */,
 				B712B746309493AB00D52660 /* DNSSECVerifier.swift */,
 				B712B747309493AB00D52660 /* DNSWire.swift */,
 				B712B748309493AB00D52660 /* PinnedDoHFetcher.swift */,
@@ -460,6 +467,7 @@
 		B78E918B2F6B48AB00450FE1 /* Actors */ = {
 			isa = PBXGroup;
 			children = (
+				B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */,
 				B7D282E32F6C513D001E6432 /* SecurityModelValidator.swift */,
 			);
 			path = Actors;
@@ -987,6 +995,8 @@
 				B712B74F309493AB00D52660 /* DNSSECVerifier.swift in Sources */,
 				B77E54462F6E6A9E00A055DA /* SecurityModelValidator.swift in Sources */,
 				B77B42122FD214FD00AB6019 /* CertificateFingerprint.swift in Sources */,
+				B7EA88E230DFCF620023D2A9 /* ServiceStatusRecord.swift in Sources */,
+				B7EA88E530DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -995,7 +1005,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				B77E54472F6E6A9E00A055DA /* SecurityModelValidator.swift in Sources */,
+				B7EA88E430DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */,
 				B712B750309493AB00D52660 /* ProtectedHostHTTPS.swift in Sources */,
+				B7EA88E130DFCF620023D2A9 /* ServiceStatusRecord.swift in Sources */,
 				B712B751309493AB00D52660 /* PinnedDoHFetcher.swift in Sources */,
 				B712B752309493AB00D52660 /* SubjectPublicKeyInfo.swift in Sources */,
 				B712B753309493AB00D52660 /* DNSWire.swift in Sources */,
@@ -1131,7 +1143,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.WidgetSurface;
@@ -1171,7 +1183,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.WidgetSurface;
@@ -1198,7 +1210,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.WidgetSurfaceTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -1219,7 +1231,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.WidgetSurfaceTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -1254,7 +1266,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadio.LutheranRadioWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1287,7 +1299,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadio.LutheranRadioWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1320,7 +1332,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.Core;
@@ -1360,7 +1372,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu17 gnu++20";
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.Core;
@@ -1387,7 +1399,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.CoreTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -1408,7 +1420,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.CoreTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -1430,7 +1442,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadioWidgetTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -1452,7 +1464,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadioWidgetTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -1490,7 +1502,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LUTHERAN_MAIN_APP";
@@ -1527,7 +1539,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1706,7 +1718,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadioTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -1726,7 +1738,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadioTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -1745,7 +1757,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadioUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -1764,7 +1776,7 @@
 				ENABLE_HARDWARE_CHECKED_POINTER_ARITHMETIC_SLICE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 27.3.2;
+				MARKETING_VERSION = 27.3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = radio.lutheran.LutheranRadioUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;

@@ -1,0 +1,181 @@
+//
+//  ServiceStatusPresentationTests.swift
+//  Lutheran RadioTests
+//
+//  Created by Jari Lammi on 26.12.2026.
+//
+//  Presentation mapping, lookup trigger, Play remaining ungated, recovery clear,
+//  and catalog coverage for the informational service-status line.
+//  No live DNS and no stream playback.
+//
+//  - SeeAlso: ``ServiceStatusPresentation``, ``ServiceStatusLookupTrigger``,
+//    ``PlayerViewModel``
+//
+
+import Foundation
+import Testing
+import UIKit
+@testable import Lutheran_Radio
+@testable import Core
+
+@Suite("Service status presentation")
+@MainActor
+struct ServiceStatusPresentationTests {
+    @Test func mappingForEachStateAndNilLeavesFailureUnchanged() {
+        let existing = "Failed"
+        let unchanged = ServiceStatusPresentation.displayedFailure(
+            existingFailureText: existing,
+            status: nil
+        )
+        #expect(unchanged.pill == existing)
+        #expect(unchanged.extraLine == nil)
+        #expect(ServiceStatusPresentation.localizationKey(for: nil) == nil)
+        #expect(ServiceStatusPresentation.line(for: nil) == nil)
+
+        #expect(ServiceStatusPresentation.localizationKey(for: .security) == "service_status_security")
+        #expect(ServiceStatusPresentation.localizationKey(for: .outage) == "service_status_outage")
+        #expect(ServiceStatusPresentation.localizationKey(for: .closed) == "service_status_closed")
+
+        let security = ServiceStatusPresentation.displayedFailure(
+            existingFailureText: existing,
+            status: .security
+        )
+        #expect(security.pill == existing)
+        #expect(security.extraLine == String(localized: "service_status_security", table: "Localizable"))
+        #expect(
+            ServiceStatusPresentation.line(for: .outage)
+                == String(localized: "service_status_outage", table: "Localizable")
+        )
+        #expect(
+            ServiceStatusPresentation.line(for: .closed)
+                == String(localized: "service_status_closed", table: "Localizable")
+        )
+    }
+
+    @Test func lookupStartsOnlyAfterVisibleTerminalFailure() {
+        #expect(
+            ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_failed",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_security_failed",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_connecting",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_playing",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: nil,
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_failed",
+                isInInitialRecoveryWindow: true,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_failed",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: false,
+                isUITestMode: false
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_failed",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: true
+            )
+        )
+    }
+
+    @Test func playDuringPendingLookupAndAfterClosedUsesNormalPlayPath() {
+        let model = PlayerViewModel()
+        var playCount = 0
+        model.onPlayRequested = { playCount += 1 }
+        model.visualState = .userPaused
+        let generation = model.beginServiceStatusLookup()
+        model.play()
+        #expect(playCount == 1)
+        model.noteServiceStatus(.closed, generation: generation)
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        model.play()
+        #expect(playCount == 2)
+        #expect(model.statusPresentation.text != model.serviceStatusLine)
+    }
+
+    @Test func statusClearsOnRecovery() {
+        let model = PlayerViewModel()
+        let generation = model.beginServiceStatusLookup()
+        model.noteServiceStatus(.outage, generation: generation)
+        #expect(model.serviceStatusLine != nil)
+        #expect(ServiceStatusLookupTrigger.shouldClear(reasonKey: "status_playing", visualState: nil))
+        model.clearServiceStatusLine()
+        #expect(model.serviceStatusLine == nil)
+        model.noteServiceStatus(.outage, generation: generation)
+        #expect(model.serviceStatusLine == nil)
+    }
+
+    @Test func catalogKeysCoverEveryLanguage() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Lutheran Radio/Localizable.xcstrings")
+        let data = try Data(contentsOf: url)
+        let catalog = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let strings = try #require(catalog?["strings"] as? [String: Any])
+        let title = try #require(strings["lutheran_radio_title"] as? [String: Any])
+        let languages = Set(try #require(title["localizations"] as? [String: Any]).keys)
+        #expect(languages.count == 66)
+        for key in ["service_status_security", "service_status_outage", "service_status_closed"] {
+            let entry = try #require(strings[key] as? [String: Any])
+            let localizations = try #require(entry["localizations"] as? [String: Any])
+            #expect(Set(localizations.keys) == languages)
+            for language in languages {
+                let localization = try #require(localizations[language] as? [String: Any])
+                let unit = try #require(localization["stringUnit"] as? [String: Any])
+                let value = try #require(unit["value"] as? String)
+                #expect(!value.isEmpty)
+                #expect(unit["state"] as? String == "translated")
+            }
+        }
+        let english = try #require(
+            ((strings["service_status_security"] as? [String: Any])?["localizations"] as? [String: Any])?["en"] as? [String: Any]
+        )
+        let englishUnit = try #require(english["stringUnit"] as? [String: Any])
+        #expect(
+            englishUnit["value"] as? String
+                == "The service is temporarily closed while a security issue is resolved."
+        )
+    }
+}
