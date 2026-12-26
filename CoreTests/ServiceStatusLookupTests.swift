@@ -6,7 +6,8 @@
 //
 //  Informational lookup with injected system outcomes and DNSSEC fixtures.
 //  Unsigned, bogus, NXDOMAIN, and timeout return nil. The 10-minute limit holds.
-//  No live DNS.
+//  Recovery keeps the last finished result so a later failure inside that window
+//  can reuse it without a second query. No live DNS.
 //
 //  - SeeAlso: ``ServiceStatusLookup``, ``DNSSECFixtureBuilder/serviceStatusTXT(txt:corruptTXT:omitTXTRecords:omitSignature:nxdomain:)``
 //
@@ -71,7 +72,7 @@ struct ServiceStatusLookupTests {
         #expect(status == .closed)
     }
 
-    @Test func rateLimitHoldsAndDropClearsMemoryOnly() async {
+    @Test func rateLimitHoldsAndDropKeepsResultForReuseWithoutASecondQuery() async {
         let lookup = ServiceStatusLookup()
         let clock = MutexClock(now: fixtureNow)
         await lookup._test_setCurrentDate { clock.now }
@@ -86,8 +87,8 @@ struct ServiceStatusLookupTests {
         #expect(await lookup.testLookupStartCount == 1)
 
         await lookup.dropCachedResult()
-        #expect(await lookup.cachedResult() == nil)
-        #expect(await lookup.lookupIfNeeded() == nil)
+        #expect(await lookup.cachedResult() == .closed)
+        #expect(await lookup.lookupIfNeeded() == .closed)
         #expect(await lookup.testLookupStartCount == 1)
 
         clock.now = fixtureNow.addingTimeInterval(10 * 60 + 1)

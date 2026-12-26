@@ -752,7 +752,7 @@ extension DirectStreamingPlayer {
             #if DEBUG
             print("[DirectStreamingPlayer] [Loading Error] Permanent non-URL error")
             #endif
-            safeOnStatusChange(isPlaying: false, reasonKey: errorType.statusString)
+            safeOnStatusChange(isPlaying: false, reasonKey: errorType.listeningStatusKey)
         }
         
         // Terminal path: classified failure reaches SharedPlayerManager (intent preserved for
@@ -836,7 +836,9 @@ extension DirectStreamingPlayer {
         }
 
         // Permanent, or late/exhausted transient — surface failure without sticky user pause.
-        safeOnStatusChange(isPlaying: false, reasonKey: errorType.statusString)
+        // Catalog keys, not ``statusString``: the status adapter and the informational
+        // lookup match `status_failed` / `status_security_failed`.
+        safeOnStatusChange(isPlaying: false, reasonKey: errorType.listeningStatusKey)
         await SharedPlayerManager.shared.markPlaybackStoppedByStreamFailure(errorType)
         stop()
     }

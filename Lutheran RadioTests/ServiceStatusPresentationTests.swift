@@ -5,20 +5,25 @@
 //  Created by Jari Lammi on 26.12.2026.
 //
 //  Presentation mapping, lookup trigger, Play remaining ungated, recovery clear,
-//  and catalog coverage for the informational service-status line.
-//  No live DNS and no stream playback.
+//  catalog coverage, and coordinator start/clear wiring for the informational
+//  service-status line. No live DNS and no stream playback.
+//
+//  The coordinator lookup path uses ``ServiceStatusLookup/shared``. These tests
+//  run serialized so one case cannot reset the DEBUG TXT stub while another
+//  lookup is in flight. A missing stub would open the live 5 s query.
 //
 //  - SeeAlso: ``ServiceStatusPresentation``, ``ServiceStatusLookupTrigger``,
-//    ``PlayerViewModel``
+//    ``PlayerViewModel``, ``RadioPlayerCoordinator/handleStatusChange(_:reasonKey:)``
 //
 
 import Foundation
 import Testing
 import UIKit
+import WidgetSurface
 @testable import Lutheran_Radio
 @testable import Core
 
-@Suite("Service status presentation")
+@Suite("Service status presentation", .serialized)
 @MainActor
 struct ServiceStatusPresentationTests {
     @Test func mappingForEachStateAndNilLeavesFailureUnchanged() {
@@ -117,6 +122,34 @@ struct ServiceStatusPresentationTests {
                 isUITestMode: true
             )
         )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: String(localized: "status_failed", table: "Localizable"),
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false
+            )
+        )
+        #expect(StreamErrorType.permanentFailure.listeningStatusKey == "status_failed")
+        #expect(StreamErrorType.securityFailure.listeningStatusKey == "status_security_failed")
+    }
+
+    @Test func teardownStoppedAndConnectingDoNotClearTheLine() {
+        #expect(!ServiceStatusLookupTrigger.shouldClear(reasonKey: "status_stopped", visualState: nil))
+        #expect(!ServiceStatusLookupTrigger.shouldClear(reasonKey: "status_connecting", visualState: nil))
+        #expect(!ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: .prePlay))
+        #expect(!ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: .userPaused))
+        #expect(ServiceStatusLookupTrigger.shouldClear(reasonKey: "status_playing", visualState: nil))
+        #expect(ServiceStatusLookupTrigger.shouldClear(reasonKey: "status_paused", visualState: nil))
+        #expect(ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: .playing))
+        #expect(ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: .cleared))
+        #expect(
+            ServiceStatusLookupTrigger.terminalReasonKey(for: .permanentFailure) == "status_failed"
+        )
+        #expect(
+            ServiceStatusLookupTrigger.terminalReasonKey(for: .securityFailure)
+                == "status_security_failed"
+        )
     }
 
     @Test func playDuringPendingLookupAndAfterClosedUsesNormalPlayPath() {
@@ -177,5 +210,105 @@ struct ServiceStatusPresentationTests {
             englishUnit["value"] as? String
                 == "The service is temporarily closed while a security issue is resolved."
         )
+    }
+
+    @Test func uiTestModeDoesNotStartLookupFromTerminalStatus() async {
+        let (coordinator, _) = makeCoordinatorHost()
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 0)
+        #expect(coordinator.pendingServiceStatusFailureReasonKey == "status_security_failed")
+    }
+
+    @Test func terminalKeyStartsLookupAndTeardownStoppedDoesNotClearTheLine() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_stopped")
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+
+        await coordinator.handleStatusChange(.playing, reasonKey: "status_playing")
+        #expect(model.serviceStatusLine == nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    @Test func securityLockVisualStartsLookupWithoutAStatusKey() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        coordinator.hasDrainedVisualChromeReplayPrefix = true
+        await coordinator.handleVisualChromePlayerEvent(.visualStateDidChange(.securityLocked))
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    @Test func streamDidFailStartsLookupWithACatalogKey() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        coordinator.hasDrainedVisualChromeReplayPrefix = true
+        await coordinator.handleVisualChromePlayerEvent(.streamDidFail(.securityFailure))
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine != nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    @Test func transientStreamDidFailStartsLookupAfterGreyPause() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        coordinator.hasDrainedVisualChromeReplayPrefix = true
+        if coordinator.streamingPlayer.isInInitialRecoveryWindow {
+            await coordinator.handleStatusChange(.stopped, reasonKey: "status_failed")
+            #expect(coordinator.test_serviceStatusLookupStartCount == 0)
+        }
+
+        await coordinator.handleVisualChromePlayerEvent(.streamDidFail(.transientFailure))
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine != nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    @Test func becomeActiveRetriesAPendingFailureWithoutStartingOnHealthyLaunch() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        coordinator.considerServiceStatusLookupAfterBecomingActive()
+        #expect(coordinator.test_serviceStatusLookupStartCount == 0)
+
+        coordinator.test_serviceStatusApplicationActiveOverride = false
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 0)
+        #expect(coordinator.pendingServiceStatusFailureReasonKey == "status_security_failed")
+
+        coordinator.test_serviceStatusApplicationActiveOverride = true
+        coordinator.considerServiceStatusLookupAfterBecomingActive()
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine != nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    private func makeCoordinatorHost() -> (RadioPlayerCoordinator, PlayerViewModel) {
+        let coordinator = RadioPlayerCoordinator(
+            backgroundImageController: BackgroundImageController(),
+            streamingPlayer: DirectStreamingPlayer.shared
+        )
+        let model = PlayerViewModel()
+        coordinator.viewModel = model
+        return (coordinator, model)
+    }
+
+    private func makeLookupTestHost() async -> (RadioPlayerCoordinator, PlayerViewModel) {
+        await ServiceStatusLookup.shared._test_reset()
+        await ServiceStatusLookup.shared._test_setSystemTXT { _ in
+            .secure(records: [["v=1 state=closed"]])
+        }
+        let (coordinator, model) = makeCoordinatorHost()
+        coordinator.test_allowServiceStatusLookupStartUnderTest = true
+        coordinator.test_serviceStatusApplicationActiveOverride = true
+        model.visualState = .userPaused
+        // Visual alone is not enough: leftover `.cleared` intent makes
+        // `handleStatusChange` paint privacy-clear chrome and hide the line.
+        await SharedPlayerManager.shared.setUserPaused()
+        return (coordinator, model)
     }
 }

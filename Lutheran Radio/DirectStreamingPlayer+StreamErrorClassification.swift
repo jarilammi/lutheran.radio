@@ -93,7 +93,33 @@ extension StreamErrorType {
         return .transientFailure
     }
 
-    /// The localized status reason key to emit for this classification.
+    /// Catalog key to emit for this classification.
+    ///
+    /// ``safeOnStatusChange(isPlaying:reasonKey:)`` and the informational
+    /// service-status trigger match these keys. Localized display text belongs
+    /// in ``statusString``.
+    var listeningStatusKey: String {
+        switch self {
+        case .securityFailure:
+            return "status_security_failed"
+        case .permanentFailure:
+            return "status_failed"
+        case .transientFailure:
+            return "status_buffering"
+        case .unknown:
+            return "status_connecting"
+        @unknown default:
+            return "status_connecting"
+        }
+    }
+
+    /// Localized status text for this classification.
+    ///
+    /// Call sites that deliver engine status must pass ``listeningStatusKey``,
+    /// not this localized value. Each branch names the catalog key as a
+    /// literal so Xcode extraction still records `status_buffering`. That key
+    /// has no other `String(localized:)` call site, and a dynamic
+    /// `LocalizationValue` lookup is invisible to extraction.
     var statusString: String {
         switch self {
         case .securityFailure:

@@ -83,20 +83,41 @@ enum ServiceStatusLookupTrigger {
         "status_check_date_time",
     ]
 
+    /// Catalog key for a classified stream failure the informational trigger can match.
+    ///
+    /// ``StreamErrorType/statusString`` is localized display text. The trigger
+    /// matches exact keys such as `status_failed`.
+    static func terminalReasonKey(for errorType: StreamErrorType) -> String {
+        switch errorType {
+        case .securityFailure:
+            return "status_security_failed"
+        case .permanentFailure:
+            return "status_failed"
+        case .transientFailure, .unknown:
+            return "status_failed"
+        @unknown default:
+            return "status_failed"
+        }
+    }
+
     /// Keys and visuals that mean playback recovered, so the line must disappear.
+    ///
+    /// `status_stopped` does not clear: failure teardown emits that key after the
+    /// listener already sees the failure. Connecting / `.prePlay` also do not
+    /// clear, so a leftover Connecting paint cannot hide a still-visible failure.
+    /// Playing, explicit pause, and privacy clear still hide the line.
     static func shouldClear(
         reasonKey: String?,
         visualState: PlayerVisualState?
     ) -> Bool {
         switch reasonKey {
-        case "status_playing", "status_connecting", "status_paused",
-             "status_paused_call", "status_stopped":
+        case "status_playing", "status_paused", "status_paused_call":
             return true
         default:
             break
         }
         switch visualState {
-        case .playing, .prePlay, .cleared:
+        case .playing, .cleared:
             return true
         default:
             return false

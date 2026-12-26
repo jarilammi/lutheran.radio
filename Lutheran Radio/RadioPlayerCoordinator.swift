@@ -224,9 +224,24 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     var visualChromeObservationTask: Task<Void, Never>?
     /// In-flight informational service-status lookup. Play never awaits this.
     var serviceStatusLookupTask: Task<Void, Never>?
+    /// Last terminal failure key that should still be able to show the line.
+    ///
+    /// Set when a visible failure is observed, including while the app is
+    /// inactive or the view model is not yet wired. Cleared on recovery.
+    /// Become-active retries this key. Replay-prefix chrome does not set it.
+    var pendingServiceStatusFailureReasonKey: String?
+    /// False until ``beginObservingVisualStateForChrome()`` has drained the
+    /// replay prefix. Prefix paint must not start the informational lookup.
+    var hasDrainedVisualChromeReplayPrefix = false
     #if DEBUG
     /// How many times the main player started a service-status lookup.
     var test_serviceStatusLookupStartCount = 0
+    /// When true, coordinator tests may exercise the lookup start path.
+    /// Production UITestMode still starts no lookup. Tests that set this must
+    /// stub ``ServiceStatusLookup`` so the suite stays offline.
+    var test_allowServiceStatusLookupStartUnderTest = false
+    /// When set, replaces the live `applicationState == .active` check.
+    var test_serviceStatusApplicationActiveOverride: Bool?
     #endif
 
     // Presentable cold launch (owned here). ViewController factory hygiene
@@ -360,6 +375,10 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
             await self?.beginObservingVisualStateForChrome()
         }
 
+        // Eager validation can emit a terminal key before this wiring. Retry once
+        // the view model is attached. Healthy launch Connecting does not set a key.
+        considerServiceStatusLookupAfterBecomingActive()
+
         // ICY metadata → in-app ViewModel only.
         //
         // SharedPlayerManager already owns the program-metadata SSOT via
@@ -462,6 +481,7 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     ///   docs/Widget-Presentation-Dataflow.md
     func notePresentableSceneForColdLaunchPlayback() async {
         hasObservedPresentableSceneForColdLaunch = true
+        considerServiceStatusLookupAfterBecomingActive()
         await attemptPresentableColdLaunchPlaybackIfNeeded()
     }
 

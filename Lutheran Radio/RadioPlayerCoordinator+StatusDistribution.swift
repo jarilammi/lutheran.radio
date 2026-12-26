@@ -428,11 +428,14 @@ extension RadioPlayerCoordinator {
             await self?.handleVisualChromePlayerEvent(event)
         }
         visualChromeObservationTask = visualChromeEventObserver.task
+        hasDrainedVisualChromeReplayPrefix = false
         // Let the for-await reach its first suspension and drain the replay prefix so
         // subsequent setPlaying / setUserPaused mutations are live-forwarded reliably.
         await Task.yield()
         await Task.yield()
         try? await Task.sleep(for: .milliseconds(50))
+        hasDrainedVisualChromeReplayPrefix = true
+        considerServiceStatusLookupAfterBecomingActive()
         #if DEBUG
         print("[RadioPlayerCoordinator] began SSOT visual chrome observation (multi-cast replay)")
         #endif
@@ -449,31 +452,65 @@ extension RadioPlayerCoordinator {
         visualChromeEventObserver.cancel()
         visualChromeObservationTask?.cancel()
         visualChromeObservationTask = nil
+        hasDrainedVisualChromeReplayPrefix = false
     }
 
     /// Applies a single ``PlayerEvent`` to in-app chrome when it carries a visual SSOT transition.
     ///
-    /// Only ``PlayerEvent/visualStateDidChange`` paints — the event payload **is** the mutation.
-    /// Other cases are ignored (intent / metadata / stream verbs / persist signals do not own
-    /// main chrome glyphs). Never mutates SPM or starts playback.
+    /// ``PlayerEvent/visualStateDidChange`` paints — the event payload **is** the mutation.
+    /// After the replay prefix has drained, a live ``.securityLocked`` paint and
+    /// ``PlayerEvent/streamDidFail(_:)`` also start the informational lookup when
+    /// that failure is already visible. Explicit pause and privacy clear hide the
+    /// line. Other cases are ignored for chrome glyphs. Never mutates SPM or
+    /// starts playback. The lookup never delays Play.
     ///
     /// - Parameter event: Domain event from the multi-cast replay stream.
-    /// - SeeAlso: ``beginObservingVisualStateForChrome()``, ``updateUI(for:)``.
+    /// - SeeAlso: ``beginObservingVisualStateForChrome()``, ``updateUI(for:)``,
+    ///   ``considerServiceStatusLookup(reasonKey:failureAlreadyVisible:)``.
     @MainActor
     func handleVisualChromePlayerEvent(_ event: PlayerEvent) async {
-        guard case .visualStateDidChange(let visual) = event else { return }
-        #if DEBUG
-        if lastAppliedVisualState != visual {
-            print("[RadioPlayerCoordinator] SSOT visual chrome → \(visual)")
-            if visual == .playing {
-                MediaTransportLatencyTimeline.mark(
-                    .inAppChromeAppliedPlaying,
-                    detail: "source=visualStateDidChange"
-                )
+        switch event {
+        case .visualStateDidChange(let visual):
+            #if DEBUG
+            if lastAppliedVisualState != visual {
+                print("[RadioPlayerCoordinator] SSOT visual chrome → \(visual)")
+                if visual == .playing {
+                    MediaTransportLatencyTimeline.mark(
+                        .inAppChromeAppliedPlaying,
+                        detail: "source=visualStateDidChange"
+                    )
+                }
             }
+            #endif
+            updateUI(for: visual)
+            if visual == .securityLocked {
+                if hasDrainedVisualChromeReplayPrefix {
+                    considerServiceStatusLookup(
+                        reasonKey: "status_security_failed",
+                        failureAlreadyVisible: true
+                    )
+                } else {
+                    pendingServiceStatusFailureReasonKey = "status_security_failed"
+                }
+            }
+        case .streamDidFail(let errorType):
+            // Prefix does not synthesize streamDidFail. SPM has already painted
+            // grey pause, so the initial ICY recovery window must not hide this
+            // lookup. Record the key even before drain so become-active can retry.
+            considerServiceStatusLookup(
+                reasonKey: ServiceStatusLookupTrigger.terminalReasonKey(for: errorType),
+                failureAlreadyVisible: true
+            )
+        case .playbackIntentChanged(.cleared), .streamDidStart:
+            // Do not clear on `.userPaused` intent or `streamDidStop`: path-loss
+            // disconnect uses `stop()`, which locks that intent while the
+            // no-internet failure is still the visible chrome.
+            if hasDrainedVisualChromeReplayPrefix {
+                clearServiceStatusLineOnRecovery()
+            }
+        default:
+            return
         }
-        #endif
-        updateUI(for: visual)
     }
 
     #if DEBUG
@@ -817,13 +854,48 @@ extension RadioPlayerCoordinator {
     ///
     /// Play does not call this. The lookup never delays, cancels, or retries playback.
     /// A result only adds a line under the existing failure status.
-    func considerServiceStatusLookup(reasonKey: String?) {
-        let isActive = UIApplication.shared.applicationState == .active
+    /// A matching terminal key is remembered even when the app is inactive or the
+    /// view model is not yet wired, so become-active can start the lookup later.
+    ///
+    /// - Parameter failureAlreadyVisible: True when chrome has already painted the
+    ///   failure (`streamDidFail` or `.securityLocked`). The initial ICY recovery
+    ///   window then does not suppress `status_failed`. Status-key delivery still
+    ///   uses that window so decoder noise does not start the lookup.
+    func considerServiceStatusLookup(
+        reasonKey: String?,
+        failureAlreadyVisible: Bool = false
+    ) {
+        let recoveryWindowApplies = !failureAlreadyVisible
+            && streamingPlayer.isInInitialRecoveryWindow
+        if let reasonKey,
+           ServiceStatusLookupTrigger.terminalFailureReasonKeys.contains(reasonKey) {
+            let inRecoveryWindow = recoveryWindowApplies
+                && (reasonKey == "status_failed" || reasonKey == "status_stream_unavailable")
+            if !inRecoveryWindow {
+                pendingServiceStatusFailureReasonKey = reasonKey
+            }
+        }
+        let isActive: Bool = {
+            #if DEBUG
+            if let override = test_serviceStatusApplicationActiveOverride {
+                return override
+            }
+            #endif
+            return UIApplication.shared.applicationState == .active
+        }()
+        let isUITestMode: Bool = {
+            #if DEBUG
+            if test_allowServiceStatusLookupStartUnderTest {
+                return false
+            }
+            #endif
+            return SharedPlayerManager.isRunningInUITestMode
+        }()
         guard ServiceStatusLookupTrigger.shouldStartLookup(
             reasonKey: reasonKey,
-            isInInitialRecoveryWindow: streamingPlayer.isInInitialRecoveryWindow,
+            isInInitialRecoveryWindow: recoveryWindowApplies,
             isApplicationActive: isActive,
-            isUITestMode: SharedPlayerManager.isRunningInUITestMode
+            isUITestMode: isUITestMode
         ) else {
             return
         }
@@ -848,12 +920,23 @@ extension RadioPlayerCoordinator {
 
     /// Drops the informational line as soon as playback recovers.
     func clearServiceStatusLineOnRecovery() {
+        pendingServiceStatusFailureReasonKey = nil
         serviceStatusLookupTask?.cancel()
         serviceStatusLookupTask = nil
         viewModel?.clearServiceStatusLine()
         Task {
             await ServiceStatusLookup.shared.dropCachedResult()
         }
+    }
+
+    /// Starts the lookup when the main window is active and a terminal failure is still pending.
+    ///
+    /// A failure while backgrounded does not query. Returning to the active
+    /// window retries the remembered key. Healthy launch and Connecting do not
+    /// set that key. Widget and Live Activity do not call this.
+    func considerServiceStatusLookupAfterBecomingActive() {
+        guard let reasonKey = pendingServiceStatusFailureReasonKey else { return }
+        considerServiceStatusLookup(reasonKey: reasonKey)
     }
 }
 

@@ -15,9 +15,11 @@
 //  status is not replaced. Unsigned, bogus, NXDOMAIN, timeout, and an unexpected
 //  record all return nil.
 //
-//  In-memory only: at most one result, dropped on process end or
-//  ``dropCachedResult()``. At most one lookup per 10 minutes. No retry loop.
-//  `-UITestMode` returns nil and does not open DNS or DoH.
+//  In-memory only: at most one result, dropped on process end. Successful
+//  playback hides the line and calls ``dropCachedResult()``, which keeps the
+//  last finished result so a later visible failure inside the 10-minute window
+//  can show it without a second query. At most one lookup per 10 minutes.
+//  No retry loop. `-UITestMode` returns nil and does not open DNS or DoH.
 //
 //  - SeeAlso: ``ServiceStatusRecordParser``, ``DNSSECResolverWalk/txtCharacterStrings(name:fetchers:anchors:now:retiredAnchors:)``,
 //    ``SecurityModelValidator``, ``<doc:Security-Invariants>``, docs/Service-Status-TXT.md
@@ -106,17 +108,21 @@ public actor ServiceStatusLookup {
         return generation == cacheGeneration ? status : cachedStatus
     }
 
-    /// Drops the in-memory result so a later failure may show a fresh line.
+    /// Invalidates an in-flight lookup so a late result cannot restore the line.
     ///
-    /// Called when playback starts successfully. The 10-minute interval stays,
-    /// so recovery does not open a second query inside that window. Nothing is
-    /// persisted.
+    /// Called when playback starts successfully. The last finished result stays
+    /// in memory, and the 10-minute interval stays, so a later visible failure
+    /// inside that window can show the same line without a second query. After
+    /// the interval, the next failure may query again. Nothing is persisted.
+    /// Process end still drops the result.
     public func dropCachedResult() {
         cacheGeneration += 1
-        cachedStatus = nil
     }
 
-    /// Current in-memory result, if a lookup has finished and has not been dropped.
+    /// Current in-memory result, if a lookup has finished.
+    ///
+    /// Successful playback hides the displayed line. This value can still be
+    /// reused for a later failure inside the 10-minute window.
     public func cachedResult() -> ServiceStatus? {
         cachedStatus
     }
