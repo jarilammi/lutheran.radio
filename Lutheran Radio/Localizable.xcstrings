@@ -27334,6 +27334,1209 @@
         }
       }
     },
+    "service_status_closed" : {
+      "comment" : "Informational line under the existing failure status when the operator published that the service has closed permanently. Does not replace the failure wording. Play and every other control keep working.",
+      "localizations" : {
+        "af" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hierdie diens is permanent gesluit. Dankie dat u geluister het."
+          }
+        },
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ይህ አገልግሎት በቋሚነት ተዘግቷል። ስላዳመጡ እናመሰግናለን።"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гэты сэрвіс закрыты назаўжды. Дзякуй, што слухалі."
+          }
+        },
+        "bem" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iyi nitoishi yalicilikilwe umuyayaya. Twatotela pakumfwa."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тази услуга е затворена окончателно. Благодарим ви, че слушахте."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই সেবা স্থায়ীভাবে বন্ধ হয়েছে। শোনার জন্য ধন্যবাদ।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest servei ha tancat definitivament. Gràcies per escoltar-nos."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato služba byla trvale ukončena. Děkujeme, že jste poslouchali."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne tjeneste er lukket permanent. Tak, fordi du lyttede."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Dienst wurde dauerhaft eingestellt. Danke, dass Sie zugehört haben."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η υπηρεσία έχει κλείσει οριστικά. Ευχαριστούμε που ακούσατε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This service has closed permanently. Thank you for listening."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este servicio ha cerrado de forma permanente. Gracias por escucharnos."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See teenus on jäädavalt suletud. Täname, et kuulasite."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä palvelu on suljettu pysyvästi. Kiitos, että kuuntelit."
+          }
+        },
+        "fit" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä palvelu oon suljettu pysyvästi. Kiitos ko kuuntelit."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henda tænastan er stongd fyri altíð. Takk fyri, at tú lurtaði."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce service a fermé définitivement. Merci de votre écoute."
+          }
+        },
+        "gag" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hizmet temelli kapandı. Seslediğiniz için teşekkür ederiz."
+          }
+        },
+        "ha" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An rufe wannan sabis har abada. Mun gode da sauraro."
+          }
+        },
+        "haw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ua pani loa ʻia kēia lawelawe. Mahalo no ka hoʻolohe ʻana."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह सेवा स्थायी रूप से बंद हो गई है। सुनने के लिए धन्यवाद।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ova je usluga trajno zatvorena. Hvala što ste slušali."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a szolgáltatás véglegesen bezárt. Köszönjük, hogy hallgatott minket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layanan ini telah ditutup secara permanen. Terima kasih telah mendengarkan."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Þessari þjónustu hefur verið lokað til frambúðar. Takk fyrir að hlusta."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo servizio ha chiuso in modo permanente. Grazie per l’ascolto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサービスは終了しました。ご聴取ありがとうございました。"
+          }
+        },
+        "kl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sullissineq una ataavartumik matuneqarpoq. Tusarnaarninnut qujanaq."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서비스는 영구적으로 종료되었습니다. 들어 주셔서 감사합니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ši paslauga uždaryta visam laikui. Ačiū, kad klausėtės."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šis pakalpojums ir slēgts pavisam. Paldies, ka klausījāties."
+          }
+        },
+        "mg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nikatona tanteraka ity serivisy ity. Misaotra anao nandre."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оваа услуга е трајно затворена. Ви благодариме што слушавте."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perkhidmatan ini telah ditutup secara kekal. Terima kasih kerana mendengar."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne tjenesten er stengt for godt. Takk for at du lyttet."
+          }
+        },
+        "ng" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elongelunge ndjika oya thitikwa sigo aluhe. Tangi sho wa pulakene."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze dienst is permanent gesloten. Dank u voor het luisteren."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne tenesta er stengd for godt. Takk for at du lytta."
+          }
+        },
+        "ny" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ntchitoyi yatsekedwa kwamuyaya. Zikomo chifukwa chomvera."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tajaajilli kun bara baraan cufameera. Dhaggeeffachuu keessaniif galatoomaa."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଏହି ସେବା ସ୍ଥାୟୀ ଭାବେ ବନ୍ଦ ହୋଇଛି। ଶୁଣିଥିବାରୁ ଧନ୍ୟବାଦ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta usługa została zamknięta na stałe. Dziękujemy za słuchanie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este serviço encerrou de forma permanente. Obrigado por nos ouvir."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este serviço foi encerrado permanentemente. Obrigado por ouvir."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest serviciu s-a închis definitiv. Vă mulțumim că ați ascultat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот сервис закрыт навсегда. Спасибо, что слушали."
+          }
+        },
+        "se" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dát bálvalus lea giddejuvvon álo. Giitu go guldalit."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táto služba bola natrvalo ukončená. Ďakujeme, že ste počúvali."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta storitev je trajno zaprta. Hvala, ker ste poslušali."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ky shërbim është mbyllur përgjithmonë. Faleminderit që dëgjuat."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ова услуга је трајно затворена. Хвала што сте слушали."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här tjänsten har stängt för gott. Tack för att du lyssnade."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huduma hii imefungwa kabisa. Asante kwa kusikiliza."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்தச் சேவை நிரந்தரமாக மூடப்பட்டது. கேட்டதற்கு நன்றி."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఈ సేవ శాశ్వతంగా మూసివేయబడింది. విన్నందుకు ధన్యవాదాలు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บริการนี้ปิดถาวรแล้ว ขอบคุณที่รับฟัง"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "እዚ ኣገልግሎት ንሓዋሩ ተዓጽዩ ኣሎ። ስለ ዝሰማዕኩም ነመስግን።"
+          }
+        },
+        "to" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuo tāpuni maʻu ʻa e ngāue ni. Mālō ʻi hoʻo fanongo."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hizmet kalıcı olarak kapandı. Dinlediğiniz için teşekkür ederiz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей сервіс закрито назавжди. Дякуємо, що слухали."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dịch vụ này đã đóng vĩnh viễn. Cảm ơn bạn đã lắng nghe."
+          }
+        },
+        "yo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iṣẹ́ yìí ti pa mọ́ pátápátá. A dúpẹ́ fún gbígbọ́."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本服务已永久关闭。感谢收听。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本服務已永久關閉。感謝收聽。"
+          }
+        },
+        "zu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nsizakalo ivaliwe unomphela. Siyabonga ngokulalela."
+          }
+        }
+      }
+    },
+    "service_status_outage" : {
+      "comment" : "Informational line under the existing failure status when the operator published an unexpected outage. Does not replace the failure wording.",
+      "localizations" : {
+        "af" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die diens het ’n onverwagte onderbreking. Ons weet nog nie hoe lank dit sal duur nie."
+          }
+        },
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "አገልግሎቱ ያልተጠበቀ መቋረጥ አጋጥሞታል። ምን ያህል እንደሚቆይ ገና አናውቅም።"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У сэрвісе нечаканы збой. Мы пакуль не ведаем, колькі ён працягнецца."
+          }
+        },
+        "bem" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iyi nitoishi naikwata ukuleka ukubomba ukwabula ukwenekela. Tatwishibe kale ukuti cikapwa lilali."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услугата има неочаквано прекъсване. Все още не знаем колко дълго ще продължи."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সেবাটিতে অপ্রত্যাশিত বিঘ্ন ঘটেছে। এটি কতক্ষণ চলবে তা আমরা এখনও জানি না।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servei té una interrupció inesperada. Encara no sabem quant de temps durarà."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba má neočekávaný výpadek. Zatím nevíme, jak dlouho potrvá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjenesten har et uventet nedbrud. Vi ved endnu ikke, hvor længe det varer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Dienst hat einen unerwarteten Ausfall. Wir wissen noch nicht, wie lange er dauern wird."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η υπηρεσία έχει απροσδόκητη διακοπή. Δεν γνωρίζουμε ακόμη πόσο θα διαρκέσει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service has an unexpected outage. We don't know yet how long it will last."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio tiene una interrupción inesperada. Aún no sabemos cuánto durará."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teenusel on ootamatu katkestus. Me ei tea veel, kui kaua see kestab."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelussa on odottamaton katkos. Emme vielä tiedä, kuinka kauan se kestää."
+          }
+        },
+        "fit" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelussa oon oottamatoin katkos. Emä vielä tiä, kuinka kauon se kestää."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tænastan hevur eina óvæntaða steðgan. Vit vita ikki enn, hvussu leingi hon varir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service connaît une interruption inattendue. Nous ne savons pas encore combien de temps elle durera."
+          }
+        },
+        "gag" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hizmettä beklenmedik bir kesinti var. Ne kadar süreceğini henüz bilmeeriz."
+          }
+        },
+        "ha" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabis ɗin yana da katsewar da ba a zata ba. Ba mu san tsawon lokacin da zai ɗauka ba tukuna."
+          }
+        },
+        "haw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "He pilikia i ʻike ʻole ʻia ko ka lawelawe. ʻAʻole mākou i ʻike i ka lōʻihi o kona mau ʻana."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेवा में अप्रत्याशित रुकावट है। यह कितनी देर रहेगी, यह हमें अभी नहीं पता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usluga ima neočekivani prekid. Još ne znamo koliko će trajati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szolgáltatás váratlanul leállt. Még nem tudjuk, meddig tart."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layanan mengalami gangguan tak terduga. Kami belum tahu berapa lama ini akan berlangsung."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Þjónustan er óvænt niðri. Við vitum ekki enn hversu lengi það varir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio ha un’interruzione imprevista. Non sappiamo ancora quanto durerà."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスに予期しない障害が発生しています。いつまで続くかはまだ分かりません。"
+          }
+        },
+        "kl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sullissineq naatsorsuutiginngisamik unitsinneqarpoq. Qanoq sivisutigisumik ingerlanissaa suli naluarput."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스에 예기치 않은 장애가 발생했습니다. 얼마나 지속될지는 아직 알 수 없습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paslauga netikėtai sutriko. Dar nežinome, kiek tai truks."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakalpojumam ir negaidīts pārtraukums. Mēs vēl nezinām, cik ilgi tas turpināsies."
+          }
+        },
+        "mg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misy fahatapahana tsy nampoizina ny serivisy. Tsy fantatray mbola hoe hafiriana izany."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услугата има неочекуван прекин. Сè уште не знаеме колку долго ќе трае."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perkhidmatan mengalami gangguan yang tidak dijangka. Kami belum tahu berapa lama ia akan berlarutan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjenesten har et uventet avbrudd. Vi vet ennå ikke hvor lenge det vil vare."
+          }
+        },
+        "ng" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elongelunge oyi o li nokukala pevi inashi tegelelwa. Inatu shiiva manga kutya otashi ka kala ethimbo li thike peni."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dienst heeft een onverwachte storing. We weten nog niet hoe lang die zal duren."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenesta har eit uventa avbrot. Vi veit enno ikkje kor lenge det vil vare."
+          }
+        },
+        "ny" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ntchitoyi ili ndi vuto losayembekezereka. Sitikudziwa panobe kuti lidzatenga nthawi yaitali bwanji."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tajaajilli kun addaan citee jira. Hangam akka turu ammallee hin beeknu."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ସେବାରେ ଅପ୍ରତ୍ୟାଶିତ ବିଘ୍ନ ଘଟିଛି। ଏହା କେତେ ସମୟ ରହିବ ଆମେ ଏପର୍ଯ୍ୟନ୍ତ ଜାଣିନାହୁଁ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usługa ma nieoczekiwaną awarię. Jeszcze nie wiemy, jak długo potrwa."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O serviço tem uma interrupção inesperada. Ainda não sabemos quanto tempo vai durar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O serviço teve uma interrupção inesperada. Ainda não sabemos quanto tempo vai durar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serviciul are o întrerupere neașteptată. Încă nu știm cât va dura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В сервисе неожиданный сбой. Мы пока не знаем, сколько он продлится."
+          }
+        },
+        "se" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bálvalusas lea vuorddekeahtes boatkka. Eat vel dieđe man guhká dat bistá."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba má neočakávaný výpadok. Zatiaľ nevieme, ako dlho potrvá."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storitev ima nepričakovano prekinitev. Še ne vemo, kako dolgo bo trajala."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shërbimi ka një ndërprerje të papritur. Nuk e dimë ende sa do të zgjasë."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услуга има неочекивани прекид. Још не знамо колико ће трајати."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjänsten har ett oväntat avbrott. Vi vet ännu inte hur länge det kommer att pågå."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huduma ina hitilafu isiyotarajiwa. Bado hatujui itachukua muda gani."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சேவையில் எதிர்பாராத தடை ஏற்பட்டுள்ளது. இது எவ்வளவு நேரம் நீடிக்கும் என்று இன்னும் தெரியவில்லை."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "సేవలో ఊహించని అంతరాయం ఏర్పడింది. ఇది ఎంతసేపు ఉంటుందో మాకు ఇంకా తెలియదు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บริการขัดข้องโดยไม่คาดคิด เรายังไม่ทราบว่าจะใช้เวลานานเท่าใด"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "እቲ ኣገልግሎት ዘይተጸበናዮ ምቁራጽ ኣጋጢምዎ ኣሎ። ክሳብ መዓስ ከም ዝቕጽል ገና ኣይንፈልጥን።"
+          }
+        },
+        "to" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ʻOku ʻi ai ha motuhi taʻeʻamanekina ʻi he ngāue. ʻOku teʻeki ai ke mau ʻilo pe ʻe fuoloa ʻa e hā."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hizmette beklenmeyen bir kesinti var. Ne kadar süreceğini henüz bilmiyoruz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У сервісі несподіваний збій. Ми ще не знаємо, скільки він триватиме."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dịch vụ đang bị gián đoạn ngoài dự kiến. Chúng tôi chưa biết sự cố sẽ kéo dài bao lâu."
+          }
+        },
+        "yo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iṣẹ́ náà ní ìdádúró àìròtẹ́lẹ̀. A kò tíì mọ bí yóò ṣe pẹ́ tó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务出现意外中断。我们尚不清楚会持续多久。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務出現意外中斷。我們尚不清楚會持續多久。"
+          }
+        },
+        "zu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insizakalo inokuphazamiseka okungalindelekile. Asikazi okwamanje ukuthi kuzothatha isikhathi esingakanani."
+          }
+        }
+      }
+    },
+    "service_status_security" : {
+      "comment" : "Informational line under the existing failure status when the operator published a temporary security closure. Does not replace the failure wording.",
+      "localizations" : {
+        "af" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die diens is tydelik gesluit terwyl ’n sekuriteitskwessie opgelos word."
+          }
+        },
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "የደህንነት ችግር እስኪፈታ ድረስ አገልግሎቱ ለጊዜው ተዘግቷል።"
+          }
+        },
+        "be" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сэрвіс часова закрыты, пакуль вырашаецца пытанне бяспекі."
+          }
+        },
+        "bem" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iyi nitoishi yalicilikilwe panshita ilyo ubwafya bwa kucingilila bulelungwa."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услугата е временно затворена, докато се отстранява проблем със сигурността."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটি নিরাপত্তা সমস্যা সমাধান না হওয়া পর্যন্ত সেবাটি সাময়িকভাবে বন্ধ আছে।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servei està tancat temporalment mentre es resol un problema de seguretat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba je dočasně uzavřena, dokud se nevyřeší bezpečnostní problém."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjenesten er midlertidigt lukket, mens et sikkerhedsproblem bliver løst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Dienst ist vorübergehend geschlossen, während ein Sicherheitsproblem behoben wird."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η υπηρεσία είναι προσωρινά κλειστή όσο επιλύεται ένα ζήτημα ασφαλείας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service is temporarily closed while a security issue is resolved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio está cerrado temporalmente mientras se resuelve un problema de seguridad."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teenus on ajutiselt suletud, kuni turvaprobleem lahendatakse."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelu on tilapäisesti suljettu, kun tietoturvaongelmaa selvitetään."
+          }
+        },
+        "fit" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelu oon tilapäisesti kiini, ko turvallisuusongelmaa selvitetähän."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tænastan er fyribils stongd, meðan ein trygdarmál verður loyst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service est temporairement fermé pendant qu’un problème de sécurité est résolu."
+          }
+        },
+        "gag" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hizmet, bir güvenlik sorunu çözülüncä geçici olarak kapalıdır."
+          }
+        },
+        "ha" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An rufe sabis na ɗan lokaci yayin da ake warware matsalar tsaro."
+          }
+        },
+        "haw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ua pani ʻia ka lawelawe no kekahi manawa ʻoi e hoʻoponopono ʻia nei kekahi pilikia palekana."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुरक्षा समस्या हल होने तक सेवा अस्थायी रूप से बंद है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usluga je privremeno zatvorena dok se rješava sigurnosni problem."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szolgáltatás ideiglenesen zárva van, amíg egy biztonsági problémát megoldanak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layanan ditutup sementara sementara masalah keamanan diselesaikan."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Þjónustan er tímabundið lokuð á meðan öryggisvandamál er leyst."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio è temporaneamente chiuso mentre si risolve un problema di sicurezza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セキュリティ上の問題が解決するまで、サービスは一時的に停止しています。"
+          }
+        },
+        "kl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isumannaatsuunermut ajornartorsiut aaqqinneqarnissaata tungaanut sullissineq unitsikkallarneqarpoq."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보안 문제가 해결되는 동안 서비스가 일시적으로 중단되었습니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paslauga laikinai uždaryta, kol sprendžiama saugumo problema."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakalpojums ir īslaicīgi slēgts, kamēr tiek risināta drošības problēma."
+          }
+        },
+        "mg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikatona vetivety ny serivisy mandritra ny famahana olana ara-piarovana."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услугата е привремено затворена додека се решава безбедносен проблем."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perkhidmatan ditutup sementara sementara isu keselamatan diselesaikan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjenesten er midlertidig stengt mens et sikkerhetsproblem blir løst."
+          }
+        },
+        "ng" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elongelunge oyi li yi thitikilwa manga uudhigu wokegameno tau longithwa."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dienst is tijdelijk gesloten terwijl een beveiligingsprobleem wordt opgelost."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenesta er mellombels stengd medan eit tryggleiksproblem blir løyst."
+          }
+        },
+        "ny" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ntchitoyi yatsekedwa kwakanthawi pamene vuto lachitetezo likuthana."
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tajaajilli kun yeroof cufameera, rakkoon nageenyaa furamaa jira."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ଏକ ସୁରକ୍ଷା ସମସ୍ୟା ସମାଧାନ ହେବା ପର୍ଯ୍ୟନ୍ତ ସେବା ଅସ୍ଥାୟୀ ଭାବେ ବନ୍ଦ ଅଛି।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usługa jest tymczasowo zamknięta, dopóki nie zostanie rozwiązany problem z bezpieczeństwem."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O serviço está temporariamente encerrado enquanto um problema de segurança é resolvido."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O serviço está temporariamente fechado enquanto um problema de segurança é resolvido."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serviciul este închis temporar cât timp se rezolvă o problemă de securitate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервис временно закрыт, пока устраняется проблема безопасности."
+          }
+        },
+        "se" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bálvalus lea gaskaboddasaččat gitta dassážii go dorvvolašvuođa váttisvuohta čoavdá."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba je dočasne zatvorená, kým sa nevyrieši bezpečnostný problém."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storitev je začasno zaprta, dokler se ne odpravi varnostna težava."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shërbimi është mbyllur përkohësisht ndërsa zgjidhet një çështje sigurie."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услуга је привремено затворена док се решава безбедносни проблем."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjänsten är tillfälligt stängd medan ett säkerhetsproblem åtgärdas."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huduma imefungwa kwa muda wakati tatizo la usalama linatatuliwa."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பாதுகாப்புச் சிக்கல் தீரும் வரை சேவை தற்காலிகமாக மூடப்பட்டுள்ளது."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "భద్రతా సమస్య పరిష్కరించబడే వరకు సేవ తాత్కాలికంగా మూసివేయబడింది."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บริการปิดชั่วคราวระหว่างที่กำลังแก้ไขปัญหาด้านความปลอดภัย"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ጸገም ድሕንነት ክሳብ ዝፍታሕ እቲ ኣገልግሎት ንግዜኡ ተዓጽዩ ኣሎ።"
+          }
+        },
+        "to" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ʻOku tāpuni fakataimi ʻa e ngāue lolotonga ʻa e fakalelei ʻo ha palopalema malu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir güvenlik sorunu çözülürken hizmet geçici olarak kapalıdır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервіс тимчасово закритий, поки вирішується питання безпеки."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dịch vụ tạm đóng trong khi sự cố bảo mật đang được xử lý."
+          }
+        },
+        "yo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ti pa iṣẹ́ náà mọ́ fún ìgbà díẹ̀ nígbà tí a ń yanju ìṣòro ààbò."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务暂时关闭，正在处理一项安全问题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務暫時關閉，正在處理一項安全問題。"
+          }
+        },
+        "zu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insizakalo ivaliwe okwesikhashana ngenkathi kuxazululwa inkinga yokuphepha."
+          }
+        }
+      }
+    },
     "sleep_timer_accessibility_remaining" : {
       "comment" : "VoiceOver value for an active sleep timer. String Catalog variations.plural with CLDR categories per locale. Call sites must interpolate the minute count via String(localized:defaultValue:); String(format: String(localized:), n) cannot select a plural category.",
       "localizations" : {

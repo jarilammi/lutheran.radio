@@ -1,0 +1,121 @@
+//
+//  ServiceStatusPresentation.swift
+//  Lutheran Radio
+//
+//  Created by Jari Lammi on 26.12.2026.
+//
+//  Main-app mapping from an informational ``ServiceStatus`` to one catalog line.
+//  The DNS record never contributes display text. A nil status leaves today's
+//  failure wording unchanged. Widget and Live Activity do not read this.
+//
+//  The lookup never gates Play. Play does not wait for, or read, this line.
+//
+//  - SeeAlso: ``ServiceStatus``, ``ServiceStatusLookup``, ``PlayerViewModel``,
+//    ``RadioPlayerCoordinator/handleStatusChange(_:reasonKey:)``,
+//    docs/Service-Status-TXT.md
+//
+
+import Foundation
+import Core
+import WidgetSurface
+
+/// Catalog mapping for the informational failure line on the main player window.
+enum ServiceStatusPresentation {
+    /// Localizable key for one of the three states. Nil stays nil.
+    static func localizationKey(for status: ServiceStatus?) -> String? {
+        switch status {
+        case .security:
+            return "service_status_security"
+        case .outage:
+            return "service_status_outage"
+        case .closed:
+            return "service_status_closed"
+        case nil:
+            return nil
+        @unknown default:
+            return nil
+        }
+    }
+
+    /// Localized line for the main window. Nil leaves the failure UI unchanged.
+    static func line(for status: ServiceStatus?) -> String? {
+        switch status {
+        case .security:
+            return String(localized: "service_status_security", table: "Localizable")
+        case .outage:
+            return String(localized: "service_status_outage", table: "Localizable")
+        case .closed:
+            return String(localized: "service_status_closed", table: "Localizable")
+        case nil:
+            return nil
+        @unknown default:
+            return nil
+        }
+    }
+
+    /// Failure pill text plus an optional extra line.
+    ///
+    /// A nil status returns `existingFailureText` unchanged.
+    static func displayedFailure(
+        existingFailureText: String,
+        status: ServiceStatus?
+    ) -> (pill: String, extraLine: String?) {
+        (existingFailureText, line(for: status))
+    }
+}
+
+/// When the main player may start the informational lookup.
+///
+/// The lookup starts only after a terminal failure the listener already sees.
+/// Launch, play, background, widget, App Intents, Siri, and Live Activity do
+/// not start it.
+enum ServiceStatusLookupTrigger {
+    /// Listener-visible terminal failure keys. Recovery-window ICY noise is excluded
+    /// by ``shouldStartLookup(reasonKey:isInInitialRecoveryWindow:isApplicationActive:isUITestMode:)``.
+    static let terminalFailureReasonKeys: Set<String> = [
+        "status_failed",
+        "status_security_failed",
+        "status_stream_unavailable",
+        "status_no_internet",
+        "status_crowded",
+        "status_resource",
+        "status_ssl_transition",
+        "status_check_date_time",
+    ]
+
+    /// Keys and visuals that mean playback recovered, so the line must disappear.
+    static func shouldClear(
+        reasonKey: String?,
+        visualState: PlayerVisualState?
+    ) -> Bool {
+        switch reasonKey {
+        case "status_playing", "status_connecting", "status_paused",
+             "status_paused_call", "status_stopped":
+            return true
+        default:
+            break
+        }
+        switch visualState {
+        case .playing, .prePlay, .cleared:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// True only after a terminal failure is already visible on the active main window.
+    static func shouldStartLookup(
+        reasonKey: String?,
+        isInInitialRecoveryWindow: Bool,
+        isApplicationActive: Bool,
+        isUITestMode: Bool
+    ) -> Bool {
+        guard isApplicationActive, !isUITestMode, let reasonKey else { return false }
+        guard terminalFailureReasonKeys.contains(reasonKey) else { return false }
+        if isInInitialRecoveryWindow,
+           reasonKey == "status_failed" || reasonKey == "status_stream_unavailable" {
+            return false
+        }
+        return true
+    }
+}

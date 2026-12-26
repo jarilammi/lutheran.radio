@@ -54,6 +54,8 @@ A plain `struct` (value type) that exposes only the minimal public surface requi
 
 DNS TXT allow-list hosts (`securityModelDomains`) remain an **independent** ordered list (`securitymodels.siikkari.net` primary, then `securitymodels.lutheranradio.eu`, then `securitymodels.lutheranradio.sk`) and are not assumed to share apexes with media preference.
 
+``serviceStatusDomain`` (`servicestatus.siikkari.net`) is a third, informational name. ``ServiceStatusLookup`` may query it only after a terminal playback failure is already visible. The answer never gates playback and is not part of the allow-list.
+
 All other properties are internal by design. The struct is deliberately not an actor because it contains only immutable policy after initialization.
 
 Callers outside Core (DirectStreamingPlayer, CertificateValidator) obtain secure `URLSessionConfiguration` values exclusively through these APIs. This is the "one place to configure secure networking". Media host strings should be derived from ``preferredStreamingDomainSuffixes`` / ``streamingHostCandidates(leadingLabel:)`` rather than literal apexes.
@@ -71,6 +73,10 @@ An `actor` that:
 The actor uses a carefully constructed non-isolated static C callback + `Unmanaged` context to satisfy Swift 6 strict concurrency while still using the classic `dnssd` API.
 
 The C callback (`radio.lutheran.dnssd`) and the 5 s watchdog (global queue) cannot be actor-isolated. `QueryContext` holds a `Mutex` (`import Synchronization`) over a `~Copyable` session. Data callbacks buffer parsed TXT names and do not finish the session. The first of watchdog, DNSSEC status callback, transport error, or setup-failure to claim the session wins; losers no-op. `DNSServiceRefDeallocate` and `continuation.resume` run **outside** the lock (the mutex is not recursive; deallocate may deliver work on the dns_sd queue). dns_sd `DNSServiceRef` / `Unmanaged` uses are marked `unsafe` (SE-0458); `// SAFETY:` comments at those sites. `Mutex` is not a replacement for the actor — cache, `validationState`, and in-flight coalescing stay actor-isolated.
+
+### ServiceStatusLookup
+
+An `actor` that looks up the informational TXT at ``SecurityConfiguration/serviceStatusDomain`` after a terminal failure the listener already sees. It reuses DNSSEC verification primitives and does not change ``SecurityModelValidator``. The only output is ``ServiceStatus`` or nil. Record text is never shown. The result is in-memory only, dropped on successful playback, and queried at most once per 10 minutes. Play never awaits this actor. See [`docs/Service-Status-TXT.md`](https://github.com/jarilammi/lutheran.radio/blob/HEAD/docs/Service-Status-TXT.md).
 
 ### CertificateFingerprint
 

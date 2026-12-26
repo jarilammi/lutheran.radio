@@ -59,6 +59,7 @@ import Foundation
 import Observation
 import SwiftUI
 import WidgetSurface
+import Core
 // WidgetSurface supplies ``PlayerVisualState``, ``PlayerStatusPresentation``,
 // ``PlayerControlPresentation``, and ``StreamProgramMetadata`` used on this model.
 // AGENT NOTE: Keep this import at file scope (not only under `#if DEBUG`). Archive /
@@ -342,6 +343,19 @@ final class PlayerViewModel {
         didSet { recomputePresentation() }
     }
 
+    /// Informational line under the failure status on the main window only.
+    ///
+    /// Nil leaves today's failure UI unchanged. The line never replaces the
+    /// security-model or certificate wording on ``statusPresentation``. Play
+    /// does not read this value. Recovery clears it immediately.
+    ///
+    /// - SeeAlso: ``noteServiceStatus(_:)``, ``clearServiceStatusLine()``,
+    ///   ``ServiceStatusPresentation``
+    private(set) var serviceStatusLine: String?
+
+    /// Generation so a lookup that finishes after recovery cannot restore the line.
+    private var serviceStatusGeneration = 0
+
     // MARK: - Cached narrow presentation (derived)
 
     // The three narrow presentation surfaces cached on this model.
@@ -554,6 +568,27 @@ final class PlayerViewModel {
     func clearDeviceClockStatus() {
         guard showsDeviceClockStatus else { return }
         showsDeviceClockStatus = false
+    }
+
+    /// Records the start of a lookup and returns the generation the result must match.
+    func beginServiceStatusLookup() -> Int {
+        serviceStatusGeneration += 1
+        return serviceStatusGeneration
+    }
+
+    /// Shows one informational line when `generation` is still current.
+    ///
+    /// A nil status leaves the line unchanged only when this generation already
+    /// cleared. Passing nil for the current generation removes the line.
+    func noteServiceStatus(_ status: ServiceStatus?, generation: Int) {
+        guard generation == serviceStatusGeneration else { return }
+        serviceStatusLine = ServiceStatusPresentation.line(for: status)
+    }
+
+    /// Removes the informational line immediately. A late lookup cannot restore it.
+    func clearServiceStatusLine() {
+        serviceStatusGeneration += 1
+        serviceStatusLine = nil
     }
 
     /// Whether this status key or visual ends the clock word.

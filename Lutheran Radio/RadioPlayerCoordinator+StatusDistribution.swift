@@ -124,6 +124,9 @@ extension RadioPlayerCoordinator {
         if PlayerViewModel.shouldClearDeviceClockStatus(reasonKey: nil, visualState: visualState) {
             viewModel?.clearDeviceClockStatus()
         }
+        if ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: visualState) {
+            clearServiceStatusLineOnRecovery()
+        }
 
         // Pure SwiftUI views are driven via viewModel (pushed below).
         // // playbackControlsView.applyVisualState was UIKit path.
@@ -632,6 +635,9 @@ extension RadioPlayerCoordinator {
         if PlayerViewModel.shouldClearDeviceClockStatus(reasonKey: reasonKey, visualState: nil) {
             viewModel?.clearDeviceClockStatus()
         }
+        if ServiceStatusLookupTrigger.shouldClear(reasonKey: reasonKey, visualState: nil) {
+            clearServiceStatusLineOnRecovery()
+        }
 
         let shouldPaintChrome = RadioPlayerChromeVisualResolver.shouldApplyStatusPathChromePaint(
             policyResult: effectiveVisualState,
@@ -802,7 +808,52 @@ extension RadioPlayerCoordinator {
             }
         }
 
+        considerServiceStatusLookup(reasonKey: reasonKey)
+
         saveStateForWidget()
+    }
+
+    /// Starts the informational lookup only after a terminal failure is visible.
+    ///
+    /// Play does not call this. The lookup never delays, cancels, or retries playback.
+    /// A result only adds a line under the existing failure status.
+    func considerServiceStatusLookup(reasonKey: String?) {
+        let isActive = UIApplication.shared.applicationState == .active
+        guard ServiceStatusLookupTrigger.shouldStartLookup(
+            reasonKey: reasonKey,
+            isInInitialRecoveryWindow: streamingPlayer.isInInitialRecoveryWindow,
+            isApplicationActive: isActive,
+            isUITestMode: SharedPlayerManager.isRunningInUITestMode
+        ) else {
+            return
+        }
+        guard let viewModel else { return }
+        #if DEBUG
+        test_serviceStatusLookupStartCount += 1
+        #endif
+        let generation = viewModel.beginServiceStatusLookup()
+        let failureText = viewModel.statusPresentation.text
+        serviceStatusLookupTask?.cancel()
+        serviceStatusLookupTask = Task { @MainActor [weak self] in
+            let status = await ServiceStatusLookup.shared.lookupIfNeeded()
+            guard let self, !Task.isCancelled else { return }
+            self.viewModel?.noteServiceStatus(status, generation: generation)
+            guard let line = self.viewModel?.serviceStatusLine, !line.isEmpty else { return }
+            let spoken = [failureText, line].filter { !$0.isEmpty }.joined(separator: ". ")
+            // SAFETY: UIAccessibility.post is the VoiceOver announcement API.
+            // The argument is the existing failure wording plus the catalog line.
+            unsafe UIAccessibility.post(notification: .announcement, argument: spoken)
+        }
+    }
+
+    /// Drops the informational line as soon as playback recovers.
+    func clearServiceStatusLineOnRecovery() {
+        serviceStatusLookupTask?.cancel()
+        serviceStatusLookupTask = nil
+        viewModel?.clearServiceStatusLine()
+        Task {
+            await ServiceStatusLookup.shared.dropCachedResult()
+        }
     }
 }
 

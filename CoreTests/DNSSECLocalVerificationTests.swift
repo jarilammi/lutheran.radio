@@ -107,6 +107,39 @@ enum DNSSECFixtureBuilder {
         return ([anchor(for: root)], MappedDNSFetcher(responses: first), MappedDNSFetcher(responses: second))
     }
 
+    /// Signed TXT at `servicestatus.siikkari.net`. Fixtures only; no live DNS.
+    static func serviceStatusTXT(
+        txt: String,
+        corruptTXT: Bool = false,
+        omitTXTRecords: Bool = false,
+        omitSignature: Bool = false,
+        nxdomain: Bool = false
+    ) throws -> Built {
+        let root = try zoneKey(name: .root)
+        let net = try zoneKey(name: try name("net"))
+        let apex = try zoneKey(name: try name("siikkari.net"))
+        let txtName = try name("servicestatus.siikkari.net")
+        var responses = try allowListResponses(
+            root: root, net: net, apex: apex, txtName: txtName,
+            txt: txt, corruptTXT: corruptTXT, omitTXTRecords: omitTXTRecords
+        )
+        if nxdomain {
+            let question = DNSQuestion(name: txtName, type: DNSType.txt, klass: DNSType.internet)
+            responses[key(txtName, DNSType.txt)] = DNSMessage.response(
+                id: 0, rcode: 3, question: question, answers: []
+            )
+        } else if omitSignature {
+            let question = DNSQuestion(name: txtName, type: DNSType.txt, klass: DNSType.internet)
+            let record = DNSRR(
+                name: txtName, type: DNSType.txt, klass: DNSType.internet, ttl: ttl, rdata: txtRdata(txt)
+            )
+            responses[key(txtName, DNSType.txt)] = DNSMessage.response(
+                id: 0, rcode: 0, question: question, answers: [record]
+            )
+        }
+        return Built(anchors: [anchor(for: root)], fetcher: MappedDNSFetcher(responses: responses))
+    }
+
     static func addressFixture(corruptAAAA: Bool = false, address: Data = Data([203, 0, 113, 10])) throws -> (Built, DNSName) {
         let root = try zoneKey(name: .root)
         let apex = try zoneKey(name: try name("example"))
