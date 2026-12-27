@@ -18,8 +18,11 @@
 //  In-memory only: at most one result, dropped on process end. Successful
 //  playback hides the line and calls ``dropCachedResult()``, which keeps the
 //  last finished result so a later visible failure inside the 10-minute window
-//  can show it without a second query. At most one lookup per 10 minutes.
-//  No retry loop. `-UITestMode` returns nil and does not open DNS or DoH.
+//  can show it without a second query. A drop while a lookup is still in
+//  flight still stores that finished result. Paint after recovery stays
+//  refused by the view-model generation and the cancelled lookup task.
+//  At most one lookup per 10 minutes. No retry loop. `-UITestMode` returns
+//  nil and does not open DNS or DoH.
 //
 //  - SeeAlso: ``ServiceStatusRecordParser``, ``DNSSECResolverWalk/txtCharacterStrings(name:fetchers:anchors:now:retiredAnchors:)``,
 //    ``SecurityModelValidator``, ``<doc:Security-Invariants>``, docs/Service-Status-TXT.md
@@ -52,7 +55,6 @@ public actor ServiceStatusLookup {
     private var cachedStatus: ServiceStatus?
     private var lastLookupStartedAt: Date?
     private var lookupInFlight = false
-    private var cacheGeneration = 0
     private var joinWaiters: [CheckedContinuation<Void, Never>] = []
     private var currentDate: @Sendable () -> Date = { Date() }
 
@@ -69,7 +71,8 @@ public actor ServiceStatusLookup {
     ///
     /// A finished result inside the 10-minute window is returned without a new
     /// query. A lookup already in flight is joined. Failure, timeout, and an
-    /// invalid record store nil and still consume the interval.
+    /// invalid record store nil and still consume the interval. Recovery during
+    /// an in-flight lookup still stores the finished result for later reuse.
     ///
     /// - Returns: One of the three states, or `nil` for no information.
     /// - SeeAlso: ``dropCachedResult()``, ``ServiceStatus``
@@ -94,29 +97,36 @@ public actor ServiceStatusLookup {
         #if DEBUG
         testLookupStartCount += 1
         #endif
-        let generation = cacheGeneration
         let status = await performLookup(now: now)
-        if generation == cacheGeneration {
-            cachedStatus = status
-        }
+        // Store even when recovery hid the line while this lookup was in
+        // flight. The 10-minute window already started, so a later failure
+        // must reuse this result, including a stored nil, without a second
+        // query. Late paint stays refused outside this actor.
+        cachedStatus = status
         lookupInFlight = false
         let waiters = joinWaiters
         joinWaiters.removeAll()
         for waiter in waiters {
             waiter.resume()
         }
-        return generation == cacheGeneration ? status : cachedStatus
+        return status
     }
 
-    /// Invalidates an in-flight lookup so a late result cannot restore the line.
+    /// Records recovery without discarding the last finished lookup.
     ///
-    /// Called when playback starts successfully. The last finished result stays
-    /// in memory, and the 10-minute interval stays, so a later visible failure
-    /// inside that window can show the same line without a second query. After
-    /// the interval, the next failure may query again. Nothing is persisted.
-    /// Process end still drops the result.
+    /// Called when playback starts successfully. The displayed line is hidden
+    /// by the caller. A lookup that is still in flight still stores its
+    /// finished result, so a later visible failure inside the 10-minute window
+    /// can reuse it without a second query. A late paint stays refused by the
+    /// view-model generation and the cancelled lookup task. After the interval,
+    /// the next failure may query again. Nothing is persisted. Process end
+    /// still drops the result.
+    ///
+    /// - SeeAlso: ``lookupIfNeeded()``, ``cachedResult()``
     public func dropCachedResult() {
-        cacheGeneration += 1
+        // Recovery hides the line. The in-memory result and the 10-minute
+        // interval stay so a later failure can reuse them, including when
+        // this call arrives before the first lookup has finished.
     }
 
     /// Current in-memory result, if a lookup has finished.
@@ -213,7 +223,6 @@ public actor ServiceStatusLookup {
         cachedStatus = nil
         lastLookupStartedAt = nil
         lookupInFlight = false
-        cacheGeneration = 0
         testSystemTXT = nil
         testWireFetchers = nil
         testAnchors = nil

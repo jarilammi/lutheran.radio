@@ -6,8 +6,9 @@
 //
 //  Presentation mapping, lookup trigger, Play remaining ungated, recovery clear,
 //  catalog coverage, and coordinator start/clear wiring for the informational
-//  service-status line. Connecting chrome does not start the lookup. No live
-//  DNS and no stream playback.
+//  service-status line. Connecting chrome does not start the lookup. Recovery
+//  during an in-flight lookup hides the line, and a late result does not
+//  restore it. No live DNS and no stream playback.
 //
 //  The coordinator lookup path uses ``ServiceStatusLookup/shared``. These tests
 //  run serialized so one case cannot reset the DEBUG TXT stub while another
@@ -341,6 +342,43 @@ struct ServiceStatusPresentationTests {
         await ServiceStatusLookup.shared._test_reset()
     }
 
+    /// Protects: recovery during an in-flight lookup hides the line, and a late
+    /// result does not restore it. A later visible failure inside ten minutes
+    /// reuses the stored result without a second query.
+    @Test func recoveryDuringInFlightLookupDoesNotPaintAndLaterFailureReusesResult() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        let gate = PresentationProbeGate()
+        await ServiceStatusLookup.shared._test_setSystemTXT { _ in
+            await gate.markStarted()
+            return await gate.waitForRelease()
+        }
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        let inFlight = coordinator.serviceStatusLookupTask
+        await gate.waitUntilStarted()
+        #expect(model.serviceStatusLine == nil)
+
+        await coordinator.handleStatusChange(.playing, reasonKey: "status_playing")
+        #expect(model.serviceStatusLine == nil)
+
+        await gate.release(.secure(records: [["v=1 state=closed"]]))
+        await inFlight?.value
+        #expect(model.serviceStatusLine == nil)
+        #expect(await ServiceStatusLookup.shared.cachedResult() == .closed)
+        #expect(await ServiceStatusLookup.shared.testLookupStartCount == 1)
+
+        model.visualState = .userPaused
+        coordinator.lastAppliedVisualState = .userPaused
+        await SharedPlayerManager.shared.setUserPaused()
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 2)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        #expect(await ServiceStatusLookup.shared.testLookupStartCount == 1)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
     @Test func becomeActiveRetriesAPendingFailureWithoutStartingOnHealthyLaunch() async {
         let (coordinator, model) = await makeLookupTestHost()
         coordinator.considerServiceStatusLookupAfterBecomingActive()
@@ -382,5 +420,42 @@ struct ServiceStatusPresentationTests {
         // `handleStatusChange` paint privacy-clear chrome and hide the line.
         await SharedPlayerManager.shared.setUserPaused()
         return (coordinator, model)
+    }
+}
+
+/// Holds the shared lookup's injected system query until recovery has hidden the line.
+private actor PresentationProbeGate {
+    private var started = false
+    private var startedWaiters: [CheckedContinuation<Void, Never>] = []
+    private var releaseContinuation: CheckedContinuation<ServiceStatusSystemTXT, Never>?
+    private var released: ServiceStatusSystemTXT?
+
+    func markStarted() {
+        started = true
+        let waiters = startedWaiters
+        startedWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
+        }
+    }
+
+    func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { continuation in
+            startedWaiters.append(continuation)
+        }
+    }
+
+    func waitForRelease() async -> ServiceStatusSystemTXT {
+        if let released { return released }
+        return await withCheckedContinuation { continuation in
+            releaseContinuation = continuation
+        }
+    }
+
+    func release(_ value: ServiceStatusSystemTXT) {
+        released = value
+        releaseContinuation?.resume(returning: value)
+        releaseContinuation = nil
     }
 }

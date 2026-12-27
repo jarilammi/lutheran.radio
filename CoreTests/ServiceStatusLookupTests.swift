@@ -7,7 +7,9 @@
 //  Informational lookup with injected system outcomes and DNSSEC fixtures.
 //  Unsigned, bogus, NXDOMAIN, and timeout return nil. The 10-minute limit holds.
 //  Recovery keeps the last finished result so a later failure inside that window
-//  can reuse it without a second query. No live DNS.
+//  can reuse it without a second query, including when recovery arrives while
+//  the first lookup is still in flight. A stored nil stays reusable for that
+//  same window. No live DNS.
 //
 //  - SeeAlso: ``ServiceStatusLookup``, ``DNSSECFixtureBuilder/serviceStatusTXT(txt:corruptTXT:omitTXTRecords:omitSignature:nxdomain:)``
 //
@@ -96,6 +98,55 @@ struct ServiceStatusLookupTests {
         #expect(await lookup.testLookupStartCount == 2)
     }
 
+    /// Protects: recovery during an in-flight lookup still stores the finished
+    /// result. The next lookup inside ten minutes reuses it without a second
+    /// query. The 10-minute window already started, so dropping the in-flight
+    /// paint must not leave the cache empty.
+    @Test func recoveryDuringInFlightLookupKeepsFinishedResultForReuse() async {
+        let lookup = ServiceStatusLookup()
+        await lookup._test_setCurrentDate { self.fixtureNow }
+        let gate = ProbeGate()
+        await lookup._test_setSystemTXT { _ in
+            await gate.markStarted()
+            return await gate.waitForRelease()
+        }
+
+        async let first = lookup.lookupIfNeeded()
+        await gate.waitUntilStarted()
+        await lookup.dropCachedResult()
+        await gate.release(.secure(records: [[self.validClosed]]))
+
+        #expect(await first == .closed)
+        #expect(await lookup.cachedResult() == .closed)
+        #expect(await lookup.testLookupStartCount == 1)
+        #expect(await lookup.lookupIfNeeded() == .closed)
+        #expect(await lookup.testLookupStartCount == 1)
+    }
+
+    /// Protects: a failed or unexpected in-flight lookup that finishes after
+    /// recovery still stores nil. That nil stays reusable for the same
+    /// 10-minute window. There is no retry loop.
+    @Test func recoveryDuringInFlightFailedLookupKeepsNilForReuseWithoutRetry() async {
+        let lookup = ServiceStatusLookup()
+        await lookup._test_setCurrentDate { self.fixtureNow }
+        let gate = ProbeGate()
+        await lookup._test_setSystemTXT { _ in
+            await gate.markStarted()
+            return await gate.waitForRelease()
+        }
+
+        async let first = lookup.lookupIfNeeded()
+        await gate.waitUntilStarted()
+        await lookup.dropCachedResult()
+        await gate.release(.failed)
+
+        #expect(await first == nil)
+        #expect(await lookup.cachedResult() == nil)
+        #expect(await lookup.testLookupStartCount == 1)
+        #expect(await lookup.lookupIfNeeded() == nil)
+        #expect(await lookup.testLookupStartCount == 1)
+    }
+
     @Test func invalidRecordStoresNil() async {
         let lookup = ServiceStatusLookup()
         let status = await lookup._test_lookupWithSystem(
@@ -110,4 +161,41 @@ struct ServiceStatusLookupTests {
 private final class MutexClock: @unchecked Sendable {
     var now: Date
     init(now: Date) { self.now = now }
+}
+
+/// Holds the injected system query until the test drops the in-flight lookup.
+private actor ProbeGate {
+    private var started = false
+    private var startedWaiters: [CheckedContinuation<Void, Never>] = []
+    private var releaseContinuation: CheckedContinuation<ServiceStatusSystemTXT, Never>?
+    private var released: ServiceStatusSystemTXT?
+
+    func markStarted() {
+        started = true
+        let waiters = startedWaiters
+        startedWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
+        }
+    }
+
+    func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { continuation in
+            startedWaiters.append(continuation)
+        }
+    }
+
+    func waitForRelease() async -> ServiceStatusSystemTXT {
+        if let released { return released }
+        return await withCheckedContinuation { continuation in
+            releaseContinuation = continuation
+        }
+    }
+
+    func release(_ value: ServiceStatusSystemTXT) {
+        released = value
+        releaseContinuation?.resume(returning: value)
+        releaseContinuation = nil
+    }
 }
