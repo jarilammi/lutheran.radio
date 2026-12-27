@@ -224,11 +224,18 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
     var visualChromeObservationTask: Task<Void, Never>?
     /// In-flight informational service-status lookup. Play never awaits this.
     var serviceStatusLookupTask: Task<Void, Never>?
+    /// True while that lookup task has not finished. A second start joins by
+    /// leaving the in-flight query alone. Play never reads this flag.
+    var serviceStatusLookupInFlight = false
+    /// Generation so a cancelled lookup cannot clear a newer in-flight flag.
+    var serviceStatusLookupEpoch = 0
     /// Last terminal failure key that should still be able to show the line.
     ///
-    /// Set when a visible failure is observed, including while the app is
-    /// inactive or the view model is not yet wired. Cleared on recovery.
-    /// Become-active retries this key. Replay-prefix chrome does not set it.
+    /// Set when a terminal key arrives, including while chrome is still
+    /// Connecting, the app is inactive, or the view model is not yet wired.
+    /// Cleared on recovery. Become-active retries this key. The lookup still
+    /// waits until failure chrome is visible. Replay-prefix chrome does not
+    /// set it.
     var pendingServiceStatusFailureReasonKey: String?
     /// False until ``beginObservingVisualStateForChrome()`` has drained the
     /// replay prefix. Prefix paint must not start the informational lookup.

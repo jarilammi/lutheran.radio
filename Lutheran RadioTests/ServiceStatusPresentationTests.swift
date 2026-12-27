@@ -6,7 +6,8 @@
 //
 //  Presentation mapping, lookup trigger, Play remaining ungated, recovery clear,
 //  catalog coverage, and coordinator start/clear wiring for the informational
-//  service-status line. No live DNS and no stream playback.
+//  service-status line. Connecting chrome does not start the lookup. No live
+//  DNS and no stream playback.
 //
 //  The coordinator lookup path uses ``ServiceStatusLookup/shared``. These tests
 //  run serialized so one case cannot reset the DEBUG TXT stub while another
@@ -63,7 +64,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_failed",
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -71,7 +73,35 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_security_failed",
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .securityLocked
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_security_failed",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false,
+                visualState: .prePlay
+            )
+        )
+        #expect(
+            !ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_check_date_time",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false,
+                visualState: .prePlay
+            )
+        )
+        #expect(
+            ServiceStatusLookupTrigger.shouldStartLookup(
+                reasonKey: "status_check_date_time",
+                isInInitialRecoveryWindow: false,
+                isApplicationActive: true,
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -79,7 +109,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_connecting",
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -87,7 +118,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_playing",
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .playing
             )
         )
         #expect(
@@ -95,7 +127,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: nil,
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -103,7 +136,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_failed",
                 isInInitialRecoveryWindow: true,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -111,7 +145,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_failed",
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: false,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -119,7 +154,8 @@ struct ServiceStatusPresentationTests {
                 reasonKey: "status_failed",
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: true
+                isUITestMode: true,
+                visualState: .userPaused
             )
         )
         #expect(
@@ -127,11 +163,15 @@ struct ServiceStatusPresentationTests {
                 reasonKey: String(localized: "status_failed", table: "Localizable"),
                 isInInitialRecoveryWindow: false,
                 isApplicationActive: true,
-                isUITestMode: false
+                isUITestMode: false,
+                visualState: .userPaused
             )
         )
         #expect(StreamErrorType.permanentFailure.listeningStatusKey == "status_failed")
         #expect(StreamErrorType.securityFailure.listeningStatusKey == "status_security_failed")
+        #expect(!ServiceStatusLookupTrigger.isFailureChromeVisible(.prePlay))
+        #expect(ServiceStatusLookupTrigger.isFailureChromeVisible(.userPaused))
+        #expect(ServiceStatusLookupTrigger.isFailureChromeVisible(.securityLocked))
     }
 
     @Test func teardownStoppedAndConnectingDoNotClearTheLine() {
@@ -266,6 +306,38 @@ struct ServiceStatusPresentationTests {
         #expect(coordinator.test_serviceStatusLookupStartCount == 1)
         await coordinator.serviceStatusLookupTask?.value
         #expect(model.serviceStatusLine != nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: a terminal key while chrome is still Connecting does not start
+    /// the lookup and does not show the extra line. After the failure chrome is
+    /// visible, the remembered key still starts the lookup. Connecting does not
+    /// hide a line that is already showing.
+    @Test func connectingChromeDoesNotStartLookupUntilFailureIsVisible() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        await SharedPlayerManager.shared.setVisualState(.prePlay)
+        model.visualState = .prePlay
+        coordinator.lastAppliedVisualState = .prePlay
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 0)
+        #expect(model.serviceStatusLine == nil)
+        #expect(model.visualState == .prePlay)
+        #expect(coordinator.pendingServiceStatusFailureReasonKey == "status_security_failed")
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_check_date_time")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 0)
+        #expect(model.serviceStatusLine == nil)
+
+        coordinator.hasDrainedVisualChromeReplayPrefix = true
+        await coordinator.handleVisualChromePlayerEvent(.visualStateDidChange(.securityLocked))
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        #expect(model.visualState == .securityLocked)
+
+        await coordinator.handleStatusChange(.playing, reasonKey: "status_connecting")
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
         await ServiceStatusLookup.shared._test_reset()
     }
 

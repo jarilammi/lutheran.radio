@@ -71,7 +71,7 @@ enum ServiceStatusPresentation {
 /// not start it.
 enum ServiceStatusLookupTrigger {
     /// Listener-visible terminal failure keys. Recovery-window ICY noise is excluded
-    /// by ``shouldStartLookup(reasonKey:isInInitialRecoveryWindow:isApplicationActive:isUITestMode:)``.
+    /// by ``shouldStartLookup(reasonKey:isInInitialRecoveryWindow:isApplicationActive:isUITestMode:visualState:)``.
     static let terminalFailureReasonKeys: Set<String> = [
         "status_failed",
         "status_security_failed",
@@ -124,15 +124,37 @@ enum ServiceStatusLookupTrigger {
         }
     }
 
+    /// True when the main-window pill is already showing a terminal failure.
+    ///
+    /// Connecting (`.prePlay`), playing, thermal pause, and privacy clear are
+    /// not that chrome. Grey `.userPaused` is the failure pause, the clock
+    /// word, and Crowded / Resource. `.securityLocked` is the security lock.
+    /// A later Connecting paint must not hide a line that is already showing;
+    /// that clear rule stays on ``shouldClear(reasonKey:visualState:)``.
+    static func isFailureChromeVisible(_ visualState: PlayerVisualState?) -> Bool {
+        switch visualState {
+        case .userPaused, .securityLocked:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// True only after a terminal failure is already visible on the active main window.
+    ///
+    /// A matching key while chrome is still Connecting does not start the lookup.
+    /// The same visible-failure gate applies to every start key, including
+    /// `status_security_failed` and `status_check_date_time`.
     static func shouldStartLookup(
         reasonKey: String?,
         isInInitialRecoveryWindow: Bool,
         isApplicationActive: Bool,
-        isUITestMode: Bool
+        isUITestMode: Bool,
+        visualState: PlayerVisualState?
     ) -> Bool {
         guard isApplicationActive, !isUITestMode, let reasonKey else { return false }
         guard terminalFailureReasonKeys.contains(reasonKey) else { return false }
+        guard isFailureChromeVisible(visualState) else { return false }
         if isInInitialRecoveryWindow,
            reasonKey == "status_failed" || reasonKey == "status_stream_unavailable" {
             return false

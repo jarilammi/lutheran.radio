@@ -126,6 +126,17 @@ extension RadioPlayerCoordinator {
         }
         if ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: visualState) {
             clearServiceStatusLineOnRecovery()
+        } else if ServiceStatusLookupTrigger.isFailureChromeVisible(visualState),
+                  !ServiceStatusLookupTrigger.isFailureChromeVisible(previousVisualState),
+                  let pendingReasonKey = pendingServiceStatusFailureReasonKey,
+                  viewModel?.serviceStatusLine == nil {
+            // A terminal key can arrive while chrome is still Connecting.
+            // Start only after this paint makes the failure visible. A line
+            // already on screen stays; Connecting does not clear it.
+            considerServiceStatusLookup(
+                reasonKey: pendingReasonKey,
+                failureAlreadyVisible: true
+            )
         }
 
         // Pure SwiftUI views are driven via viewModel (pushed below).
@@ -854,13 +865,16 @@ extension RadioPlayerCoordinator {
     ///
     /// Play does not call this. The lookup never delays, cancels, or retries playback.
     /// A result only adds a line under the existing failure status.
-    /// A matching terminal key is remembered even when the app is inactive or the
-    /// view model is not yet wired, so become-active can start the lookup later.
+    /// A matching terminal key is remembered even when the app is inactive, the
+    /// view model is not yet wired, or chrome is still Connecting, so a later
+    /// failure paint or become-active can start the lookup.
+    /// Connecting chrome does not start the lookup and does not show the line.
     ///
     /// - Parameter failureAlreadyVisible: True when chrome has already painted the
     ///   failure (`streamDidFail` or `.securityLocked`). The initial ICY recovery
     ///   window then does not suppress `status_failed`. Status-key delivery still
-    ///   uses that window so decoder noise does not start the lookup.
+    ///   uses that window so decoder noise does not start the lookup. The
+    ///   visible-failure chrome gate still applies.
     func considerServiceStatusLookup(
         reasonKey: String?,
         failureAlreadyVisible: Bool = false
@@ -895,20 +909,37 @@ extension RadioPlayerCoordinator {
             reasonKey: reasonKey,
             isInInitialRecoveryWindow: recoveryWindowApplies,
             isApplicationActive: isActive,
-            isUITestMode: isUITestMode
+            isUITestMode: isUITestMode,
+            visualState: lastAppliedVisualState ?? viewModel?.visualState
         ) else {
             return
         }
         guard let viewModel else { return }
+        guard !serviceStatusLookupInFlight else { return }
         #if DEBUG
         test_serviceStatusLookupStartCount += 1
         #endif
         let generation = viewModel.beginServiceStatusLookup()
         let failureText = viewModel.statusPresentation.text
         serviceStatusLookupTask?.cancel()
+        serviceStatusLookupEpoch += 1
+        let lookupEpoch = serviceStatusLookupEpoch
+        serviceStatusLookupInFlight = true
         serviceStatusLookupTask = Task { @MainActor [weak self] in
             let status = await ServiceStatusLookup.shared.lookupIfNeeded()
-            guard let self, !Task.isCancelled else { return }
+            guard let self else { return }
+            guard lookupEpoch == self.serviceStatusLookupEpoch else { return }
+            self.serviceStatusLookupInFlight = false
+            guard !Task.isCancelled else { return }
+            // First paint stays hidden while chrome is still Connecting. A line
+            // already showing stays, even if a later Connecting paint arrived.
+            let lineAlreadyShowing = !(self.viewModel?.serviceStatusLine ?? "").isEmpty
+            guard lineAlreadyShowing
+                    || ServiceStatusLookupTrigger.isFailureChromeVisible(
+                        self.viewModel?.visualState
+                    ) else {
+                return
+            }
             self.viewModel?.noteServiceStatus(status, generation: generation)
             guard let line = self.viewModel?.serviceStatusLine, !line.isEmpty else { return }
             let spoken = [failureText, line].filter { !$0.isEmpty }.joined(separator: ". ")
@@ -923,6 +954,8 @@ extension RadioPlayerCoordinator {
         pendingServiceStatusFailureReasonKey = nil
         serviceStatusLookupTask?.cancel()
         serviceStatusLookupTask = nil
+        serviceStatusLookupEpoch += 1
+        serviceStatusLookupInFlight = false
         viewModel?.clearServiceStatusLine()
         Task {
             await ServiceStatusLookup.shared.dropCachedResult()
@@ -932,8 +965,9 @@ extension RadioPlayerCoordinator {
     /// Starts the lookup when the main window is active and a terminal failure is still pending.
     ///
     /// A failure while backgrounded does not query. Returning to the active
-    /// window retries the remembered key. Healthy launch and Connecting do not
-    /// set that key. Widget and Live Activity do not call this.
+    /// window retries the remembered key. Healthy launch does not set that key.
+    /// Connecting may remember the key, and the retry still waits until the
+    /// failure chrome is visible. Widget and Live Activity do not call this.
     func considerServiceStatusLookupAfterBecomingActive() {
         guard let reasonKey = pendingServiceStatusFailureReasonKey else { return }
         considerServiceStatusLookup(reasonKey: reasonKey)
