@@ -9,7 +9,9 @@
 //  service-status line. Connecting chrome does not start the lookup. Recovery
 //  during an in-flight lookup hides the line, and a late result does not
 //  restore it. Listener pause hides a shown line. Failure teardown and path
-//  loss that still shows the no-internet failure leave it. No live DNS and
+//  loss that still shows the no-internet failure leave it. A permanent
+//  `status_failed` delivery does not present the stream-unavailable alert,
+//  and the lookup can still start from that key. No live DNS and
 //  no stream playback.
 //
 //  The coordinator lookup path uses ``ServiceStatusLookup/shared``. These tests
@@ -448,6 +450,68 @@ struct ServiceStatusPresentationTests {
         coordinator.updateUIForNoInternet()
         await coordinator.handleStatusChange(.stopped, reasonKey: "status_no_internet")
         #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: a permanent item or loading failure that delivers the catalog
+    /// key `status_failed` does not present `stream_unavailable`. The lookup
+    /// can still start from that key after the failure is visible.
+    ///
+    /// `status_stream_unavailable` still presents the alert, which proves the
+    /// presentation hook. The initial recovery window must be closed, or a
+    /// suppressed alert would pass without exercising the matcher. Play stays
+    /// the normal Play path. No live DNS and no stream.
+    @Test func permanentStatusFailedDoesNotPresentStreamUnavailableAlert() async throws {
+        let player = DirectStreamingPlayer.shared
+        let previousDelegate = player.delegate
+        let previousHasStartedPlaying = player.hasStartedPlaying
+        player.hasStartedPlaying = true
+        defer {
+            player.hasStartedPlaying = previousHasStartedPlaying
+            player.setDelegate(previousDelegate)
+        }
+
+        await ServiceStatusLookup.shared._test_reset()
+        await ServiceStatusLookup.shared._test_setSystemTXT { _ in
+            .secure(records: [["v=1 state=closed"]])
+        }
+
+        var host: ViewController? = ViewController(streamingPlayer: player)
+        let coordinator = try #require(host?.radioPlayerCoordinator)
+        let model = PlayerViewModel()
+        coordinator.viewModel = model
+        coordinator.viewController = host
+        coordinator.test_allowServiceStatusLookupStartUnderTest = true
+        coordinator.test_serviceStatusApplicationActiveOverride = true
+        model.visualState = .userPaused
+        await SharedPlayerManager.shared.setUserPaused()
+        coordinator.lastAppliedVisualState = .userPaused
+
+        var presented: UIAlertController?
+        coordinator.presentAlert = { presented = $0 }
+
+        #expect(!player.isInInitialRecoveryWindow)
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_failed")
+        #expect(presented == nil)
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+
+        var playCount = 0
+        model.onPlayRequested = { playCount += 1 }
+        model.play()
+        #expect(playCount == 1)
+
+        presented = nil
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_stream_unavailable")
+        let alert = try #require(presented)
+        #expect(alert.title == String(localized: "stream_unavailable_title", table: "Localizable"))
+        #expect(alert.message == String(localized: "stream_unavailable_message", table: "Localizable"))
+
+        coordinator.viewController = nil
+        coordinator.presentAlert = nil
+        host = nil
         await ServiceStatusLookup.shared._test_reset()
     }
 

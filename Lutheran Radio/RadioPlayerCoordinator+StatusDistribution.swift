@@ -589,7 +589,12 @@ extension RadioPlayerCoordinator {
     /// prePlay/playing/soft-resume residual grey, with an engine-audible race guard) and for
     /// explicit user pauses. The unavailable/failed reaction includes an
     /// `isInInitialRecoveryWindow` guard so that normal self-healing ICY decoder noise
-    /// immediately after a language switch (or cold launch) does not force `.userPaused` + alert.
+    /// immediately after a language switch (or cold launch) does not force `.userPaused`.
+    /// Outside that window, `status_failed` still marks the stream failure and
+    /// paints grey pause. The stream-unavailable alert stays on
+    /// `status_stream_unavailable`. Catalog-key `status_failed` is the permanent
+    /// item and loading failure the informational lookup matches; that delivery
+    /// must not open the alert.
     ///
     /// - Parameters:
     ///   - status: Coarse player status.
@@ -774,6 +779,12 @@ extension RadioPlayerCoordinator {
                 //
                 // Defensive: engine paths already avoid severe keys for early transients; the
                 // window check keeps the contract at the UI layer if a fallback still emits them.
+                //
+                // `status_failed` is the catalog key for a permanent item or loading
+                // failure, and for the startup safety net when `hasPermanentError` is
+                // already set. The informational lookup matches that key. The
+                // stream-unavailable alert is the `status_stream_unavailable` reaction
+                // (auto-replay failure). Play stays the normal Play path.
                 if streamingPlayer.isInInitialRecoveryWindow {
                     #if DEBUG
                     print("[RadioPlayerCoordinator] Suppressing unavailable/failed reaction — streamingPlayer.isInInitialRecoveryWindow (transient ICY noise on fresh post-switch/cold item)")
@@ -788,7 +799,8 @@ extension RadioPlayerCoordinator {
                     let correctedVisualState = await SharedPlayerManager.shared.currentVisualState
                     self.updateUI(for: correctedVisualState)
 
-                    if let vc = viewController, vc.presentedViewController == nil {
+                    if reasonKey == "status_stream_unavailable",
+                       let vc = viewController, vc.presentedViewController == nil {
                         let alert = UIAlertController(
                             title: String(localized: "stream_unavailable_title", table: "Localizable"),
                             message: String(localized: "stream_unavailable_message", table: "Localizable"),
