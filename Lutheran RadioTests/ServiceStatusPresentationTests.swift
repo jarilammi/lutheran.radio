@@ -8,7 +8,9 @@
 //  catalog coverage, and coordinator start/clear wiring for the informational
 //  service-status line. Connecting chrome does not start the lookup. Recovery
 //  during an in-flight lookup hides the line, and a late result does not
-//  restore it. No live DNS and no stream playback.
+//  restore it. Listener pause hides a shown line. Failure teardown and path
+//  loss that still shows the no-internet failure leave it. No live DNS and
+//  no stream playback.
 //
 //  The coordinator lookup path uses ``ServiceStatusLookup/shared``. These tests
 //  run serialized so one case cannot reset the DEBUG TXT stub while another
@@ -379,6 +381,76 @@ struct ServiceStatusPresentationTests {
         await ServiceStatusLookup.shared._test_reset()
     }
 
+    /// Protects: listener pause hides a shown informational line.
+    ///
+    /// The pause control does not emit `status_paused`, and `.userPaused` is
+    /// also the failure glyph, so ``updateUI(for:)`` cannot hide the line.
+    /// ``performExplicitUserPause()`` is the in-app pause, lock-screen pause,
+    /// and ``stopPlayback()``. Failure teardown `status_stopped` leaves a
+    /// shown line. No live DNS and no stream.
+    @Test func listenerPauseHidesTheServiceStatusLine() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        await showClosedServiceStatusLine(on: coordinator, model: model)
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_stopped")
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        #expect(!ServiceStatusLookupTrigger.shouldClear(reasonKey: nil, visualState: .userPaused))
+
+        await coordinator.performExplicitUserPause()
+        #expect(model.serviceStatusLine == nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: Siri, widget, Control, Live Activity, and media-transport
+    /// pause hide the line through ``SharedPlayerManager/stop()``.
+    ///
+    /// Those surfaces call `stop()` directly and do not enter
+    /// ``performExplicitUserPause()``. No live DNS and no stream.
+    @Test func stickyStopHidesTheServiceStatusLine() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        await showClosedServiceStatusLine(on: coordinator, model: model)
+
+        await SharedPlayerManager.shared.stop()
+        #expect(model.serviceStatusLine == nil)
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: a stream-failure stop leaves a shown informational line.
+    ///
+    /// Item and loading failure call ``markPlaybackStoppedByStreamFailure(_:)``
+    /// and then engine `stop()`, not listener ``SharedPlayerManager/stop()``.
+    /// No live DNS and no stream.
+    @Test func streamFailureStopLeavesTheServiceStatusLine() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        await showClosedServiceStatusLine(on: coordinator, model: model)
+
+        await SharedPlayerManager.shared.markPlaybackStoppedByStreamFailure(.permanentFailure)
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_stopped")
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: path loss that still shows the no-internet failure keeps the line.
+    ///
+    /// Path loss uses ``stopPlaybackForNetworkPathLoss()``, not listener
+    /// ``performExplicitUserPause()``. A hide on every sticky stop would drop
+    /// the line that `status_no_internet` is supposed to keep. The assertion
+    /// immediately after the path-loss stop is the keep: a later no-internet
+    /// status must not be what puts the line back. No live DNS and no stream.
+    @Test func pathLossKeepsTheServiceStatusLineOnNoInternetFailure() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        await showClosedServiceStatusLine(on: coordinator, model: model)
+
+        await SharedPlayerManager.shared.stopForNetworkPathLoss()
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        coordinator.updateUIForNoInternet()
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_no_internet")
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
     @Test func becomeActiveRetriesAPendingFailureWithoutStartingOnHealthyLaunch() async {
         let (coordinator, model) = await makeLookupTestHost()
         coordinator.considerServiceStatusLookupAfterBecomingActive()
@@ -419,7 +491,19 @@ struct ServiceStatusPresentationTests {
         // Visual alone is not enough: leftover `.cleared` intent makes
         // `handleStatusChange` paint privacy-clear chrome and hide the line.
         await SharedPlayerManager.shared.setUserPaused()
+        coordinator.lastAppliedVisualState = .userPaused
         return (coordinator, model)
+    }
+
+    /// Paints the closed catalog line after a visible security-lock failure.
+    private func showClosedServiceStatusLine(
+        on coordinator: RadioPlayerCoordinator,
+        model: PlayerViewModel
+    ) async {
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_security_failed")
+        #expect(coordinator.test_serviceStatusLookupStartCount == 1)
+        await coordinator.serviceStatusLookupTask?.value
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
     }
 }
 

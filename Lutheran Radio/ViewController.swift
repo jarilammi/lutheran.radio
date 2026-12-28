@@ -590,7 +590,8 @@ class ViewController: UIViewController {
     /// Distribution + security-alert side effects live in ``RadioPlayerCoordinator/updateUI(for:)``.
     /// `internal` so `ViewController+AudioSessionObservers` can refresh chrome after a blocked resume.
     /// Path-observation disconnect chrome calls the coordinator directly
-    /// (``RadioPlayerCoordinator/updateUIForNoInternet()`` / ``stopPlayback()``).
+    /// (``RadioPlayerCoordinator/updateUIForNoInternet()`` /
+    /// ``stopPlaybackForNetworkPathLoss()``).
     ///
     /// - Parameter visualState: Sticky or transient visual to push into the coordinator.
     /// - SeeAlso: ``RadioPlayerCoordinator/updateUI(for:)``, ViewController+AudioSessionObservers,

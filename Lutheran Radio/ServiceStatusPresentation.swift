@@ -105,7 +105,12 @@ enum ServiceStatusLookupTrigger {
     /// `status_stopped` does not clear: failure teardown emits that key after the
     /// listener already sees the failure. Connecting / `.prePlay` also do not
     /// clear, so a leftover Connecting paint cannot hide a still-visible failure.
-    /// Playing, explicit pause, and privacy clear still hide the line.
+    /// `.userPaused` does not clear: failure chrome and an explicit pause share
+    /// that glyph. Playing, privacy clear, and a delivered `status_paused` hide
+    /// the line. The pause control itself does not emit `status_paused`;
+    /// ``SharedPlayerManager/stop()`` hides the line on listener pause.
+    /// Path loss uses ``SharedPlayerManager/stopForNetworkPathLoss()`` and
+    /// leaves a still-visible no-internet line in place.
     static func shouldClear(
         reasonKey: String?,
         visualState: PlayerVisualState?

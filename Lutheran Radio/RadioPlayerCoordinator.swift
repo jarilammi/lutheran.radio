@@ -708,7 +708,8 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
 
         let paused = visualState.isActivelyPlaying
         if paused {
-            // stop() clears a Crowded or Resource word. updateUI below returns early
+            // stop() clears a Crowded or Resource word and hides the
+            // informational service-status line. updateUI below returns early
             // when the pill is already the pause visual that word sits on.
             await manager.stop()
             // isPlaying flag update is performed by the caller (VC) where it was previously mutated
@@ -762,12 +763,17 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
 
     /// Explicit pause shared by the in-app control, the lock-screen shim, and stop.
     ///
-    /// ``SharedPlayerManager/stop()`` locks pause and clears a Crowded or Resource
-    /// word. ``updateUI(for:)`` then returns early when that pause visual was already
-    /// showing, so the clear runs again after the return. Playback intent and the
+    /// ``SharedPlayerManager/stop()`` locks pause, clears a Crowded or Resource
+    /// word, and hides the informational service-status line. ``updateUI(for:)``
+    /// then returns early when that pause visual was already showing, so the
+    /// capacity clear runs again after the return. Playback intent and the
     /// sleep timer stay on the existing ``stop()`` path.
+    /// Path loss does not use this method: it calls
+    /// ``stopPlaybackForNetworkPathLoss()`` so a still-visible no-internet
+    /// failure keeps the extra line.
     ///
     /// - SeeAlso: ``handlePauseAction()``, ``pausePlayback()``,
+    ///   ``stopPlaybackForNetworkPathLoss()``,
     ///   ``clearStationTerminalStatusForExplicitPause()``,
     ///   ``SharedPlayerManager/stop()``
     func performExplicitUserPause() async {
@@ -775,6 +781,30 @@ final class RadioPlayerCoordinator: NSObject, AVAudioPlayerDelegate {
         let newState = await SharedPlayerManager.shared.currentVisualState
         updateUI(for: newState)
         clearStationTerminalStatusForExplicitPause()
+    }
+
+    /// Sticky pause for engine path loss.
+    ///
+    /// Same chrome update as ``performExplicitUserPause()``, except the
+    /// informational service-status line stays. Path loss still shows the
+    /// no-internet failure, and that line belongs on a visible failure.
+    /// Crowded or Resource still clears: ``SharedPlayerManager/stopForNetworkPathLoss()``
+    /// uses the same capacity clear as listener ``stop()``.
+    ///
+    /// - SeeAlso: ``stopPlayback()``, ``performExplicitUserPause()``,
+    ///   ``SharedPlayerManager/stopForNetworkPathLoss()``,
+    ///   ``updateUIForNoInternet()``
+    func stopPlaybackForNetworkPathLoss() {
+        #if DEBUG
+        print("[RadioPlayerCoordinator] stopPlaybackForNetworkPathLoss called")
+        #endif
+
+        Task { @MainActor in
+            await SharedPlayerManager.shared.stopForNetworkPathLoss()
+            let newState = await SharedPlayerManager.shared.currentVisualState
+            updateUI(for: newState)
+            clearStationTerminalStatusForExplicitPause()
+        }
     }
 
     // MARK: - Haptics (thin forward; UIImpact only — see HapticsController)

@@ -206,6 +206,8 @@ extension RadioPlayerCoordinator {
                 // Capacity words sit on `.userPaused`. `updateUI` returns before its
                 // visual clear when that chrome is already applied, so expiry and
                 // cancel reuse the explicit-pause helper. A nil key does not announce.
+                // The informational service-status line stays: timer end is not
+                // listener pause, and a still-visible failure keeps that line.
                 self.clearStationTerminalStatusForExplicitPause()
                 return
             }

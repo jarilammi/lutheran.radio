@@ -1054,10 +1054,18 @@ extension SharedPlayerManager {
     ///   (``RadioPlayerCoordinator/clearStationTerminalStatusForExplicitPause()``).
     ///   The engine stop is silent and emits no status key, so that word would otherwise
     ///   stay on the already-applied pause pill.
+    ///   Listener pause also hides the informational service-status line
+    ///   (``RadioPlayerCoordinator/clearServiceStatusLineOnRecovery()``).
+    ///   Path loss uses ``stopForNetworkPathLoss()`` so that line stays while the
+    ///   no-internet failure is still the visible chrome. Failure teardown uses
+    ///   ``markPlaybackStoppedByStreamFailure(_:)`` and does not enter this method.
+    ///   Do not hide the line from ``PlayerVisualState/userPaused`` or
+    ///   ``PlayerEvent/streamDidStop`` alone: those also appear while a failure
+    ///   is still on screen.
     ///   Does **not** run ``performSessionAndWidgetTeardown`` (paused Live Activity stays until
     ///   resign-active / terminate).
     ///
-    /// - SeeAlso: ``setUserPaused()``, ``markAsUserPaused()``, ``emit(_:)``,
+    /// - SeeAlso: ``stopForNetworkPathLoss()``, ``setUserPaused()``, ``markAsUserPaused()``, ``emit(_:)``,
     ///   ``persistEarlyStickyUserPausedSnapshotIfPrivacyAllows()``,
     ///   `PlayerEvent.streamDidStop`,
     ///   `DirectStreamingPlayer.stopAndWait(reason:silent:applyUserPauseVisualLock:)`,
@@ -1065,14 +1073,43 @@ extension SharedPlayerManager {
     ///   ``persistLiveActivityToggleVisualStateMirror(_:)``,
     ///   ``WidgetIntentExecution/pushOptimisticLiveActivityToggleContent(visualState:)``,
     ///   ``userRequestedPlay()``, ``canProceedWithPlayback()``,
+    ///   ``RadioPlayerCoordinator/clearServiceStatusLineOnRecovery()``,
     ///   CODING_AGENT.md (resurrection protection, SSOT stop path),
     ///   docs/Live-Activity-Stacking-and-Media-Surfaces.md,
-    ///   docs/Widget-Presentation-Dataflow.md (Cleanup Invariant, sticky pause home refresh).
+    ///   docs/Widget-Presentation-Dataflow.md (Cleanup Invariant, sticky pause home refresh),
+    ///   docs/Service-Status-TXT.md.
     ///
     /// AGENT NOTE: `.streamDidStop` is emitted here after the immediate mutation
     /// because `stop()` is the public authoritative stop entry. Widget vs main paths
     /// preserved; engine stop is awaited so chrome cannot lead audio.
     public func stop() async {
+        await performStickyStop(hidingInformationalServiceStatusLine: true)
+    }
+
+    /// Sticky pause after the network path drops.
+    ///
+    /// Same resurrection barrier as ``stop()``: visual and intent lock to
+    /// `.userPaused`, and the listener must play again after the path returns.
+    /// The informational service-status line stays, because path loss still
+    /// shows the no-internet failure. Listener pause, Siri, widget, Control,
+    /// Live Activity, and media-transport pause use ``stop()``, which hides
+    /// that line.
+    ///
+    /// - Postcondition: Same sticky pause as ``stop()``. On the main app, a
+    ///   shown service-status line is left in place.
+    /// - SeeAlso: ``stop()``,
+    ///   ``RadioPlayerCoordinator/stopPlaybackForNetworkPathLoss()``,
+    ///   docs/Service-Status-TXT.md
+    func stopForNetworkPathLoss() async {
+        await performStickyStop(hidingInformationalServiceStatusLine: false)
+    }
+
+    /// Sticky pause shared by listener ``stop()`` and path-loss stop.
+    ///
+    /// - Parameter hidingInformationalServiceStatusLine: Listener pause hides
+    ///   the extra line. Path loss leaves it, because the no-internet failure
+    ///   is still on screen.
+    private func performStickyStop(hidingInformationalServiceStatusLine: Bool) async {
         ensureVisualStateLoaded()
 
         #if LUTHERAN_MAIN_APP
@@ -1108,10 +1145,16 @@ extension SharedPlayerManager {
         // or Resource. The pill is already `.userPaused` after a capacity failure, and
         // ``updateUI(for:)`` returns before it would clear. Do not clear on that visual
         // alone: the failure uses it to show the word.
+        // Listener pause also hides the informational service-status line here.
+        // Path loss keeps that line: the no-internet failure is still on screen,
+        // and `status_paused` is not emitted by this silent stop.
         #if LUTHERAN_MAIN_APP
         await MainActor.run {
-            RadioPlayerCoordinator.inProcessLanguageChromeOwner?
-                .clearStationTerminalStatusForExplicitPause()
+            let owner = RadioPlayerCoordinator.inProcessLanguageChromeOwner
+            owner?.clearStationTerminalStatusForExplicitPause()
+            if hidingInformationalServiceStatusLine {
+                owner?.clearServiceStatusLineOnRecovery()
+            }
         }
         #endif
 

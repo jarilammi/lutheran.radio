@@ -514,8 +514,11 @@ extension RadioPlayerCoordinator {
             )
         case .playbackIntentChanged(.cleared), .streamDidStart:
             // Do not clear on `.userPaused` intent or `streamDidStop`: path-loss
-            // disconnect uses `stop()`, which locks that intent while the
-            // no-internet failure is still the visible chrome.
+            // disconnect uses ``SharedPlayerManager/stopForNetworkPathLoss()``,
+            // which locks that intent and emits `streamDidStop` while the
+            // no-internet failure is still the visible chrome. Listener pause
+            // hides the line inside ``SharedPlayerManager/stop()``, not from
+            // these events.
             if hasDrainedVisualChromeReplayPrefix {
                 clearServiceStatusLineOnRecovery()
             }
@@ -949,7 +952,16 @@ extension RadioPlayerCoordinator {
         }
     }
 
-    /// Drops the informational line as soon as playback recovers.
+    /// Drops the informational line when playback recovers or the listener pauses.
+    ///
+    /// Listener pause reaches this from ``SharedPlayerManager/stop()``. Path loss
+    /// does not: ``SharedPlayerManager/stopForNetworkPathLoss()`` leaves a
+    /// still-visible no-internet line in place. Failure teardown `status_stopped`
+    /// also leaves a shown line.
+    ///
+    /// - SeeAlso: ``SharedPlayerManager/stop()``,
+    ///   ``SharedPlayerManager/stopForNetworkPathLoss()``,
+    ///   ``ServiceStatusLookupTrigger/shouldClear(reasonKey:visualState:)``
     func clearServiceStatusLineOnRecovery() {
         pendingServiceStatusFailureReasonKey = nil
         serviceStatusLookupTask?.cancel()

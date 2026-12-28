@@ -347,7 +347,8 @@ final class PlayerViewModel {
     ///
     /// Nil leaves today's failure UI unchanged. The line never replaces the
     /// security-model or certificate wording on ``statusPresentation``. Play
-    /// does not read this value. Recovery clears it immediately.
+    /// does not read this value. Recovery and listener pause clear it
+    /// immediately. Path loss that still shows the no-internet failure keeps it.
     ///
     /// - SeeAlso: ``noteServiceStatus(_:)``, ``clearServiceStatusLine()``,
     ///   ``ServiceStatusPresentation``

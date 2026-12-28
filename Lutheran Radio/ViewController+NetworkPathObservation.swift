@@ -54,7 +54,8 @@ extension ViewController {
     /// On each published sample (main queue):
     /// 1. Cellular expensive-path prompt via ``CellularPermissionManager`` (presentation only).
     /// 2. Reconnect edge → technical recovery via ``handleNetworkReconnection()`` (SPM.play).
-    /// 3. Disconnect edge → SPM stop + no-internet chrome (intent preserved on actor).
+    /// 3. Disconnect edge → sticky path-loss stop + no-internet chrome.
+    ///    The informational service-status line stays while that failure is visible.
     ///
     /// - Precondition: Not called under UITestMode (caller guards).
     /// - SeeAlso: ``DirectStreamingPlayer/onNetworkPathChange``, ``handleNetworkReconnection()``,
@@ -126,9 +127,12 @@ extension ViewController {
             print("[ViewController] Engine path disconnect — stop playback + no-internet chrome")
             #endif
             radioPlayerCoordinator.stopTuningSound()
-            // Sticky stop via coordinator → SPM.stop() so intent becomes .userPaused surfaces
-            // correctly; path loss is not a technical soft-pause (user must re-play after offline).
-            radioPlayerCoordinator.stopPlayback()
+            // Sticky stop so intent becomes .userPaused; path loss is not a
+            // technical soft-pause (user must re-play after offline). This path
+            // keeps the informational service-status line: the no-internet
+            // failure is still the visible chrome. Listener pause uses
+            // ``stopPlayback()``, which hides that line.
+            radioPlayerCoordinator.stopPlaybackForNetworkPathLoss()
             radioPlayerCoordinator.updateUIForNoInternet()
         }
     }

@@ -576,7 +576,7 @@ After a terminal playback failure is already visible on the main window, the app
 
 The record format, zone-file examples, DNSSEC requirement, deletion, and the 31-day `until` limit are in [`docs/Service-Status-TXT.md`](docs/Service-Status-TXT.md). Absence of the record is normal. An unsigned, bogus, missing, or unexpected record leaves today's failure wording unchanged.
 
-This name is independent of `securityModelDomains` and of the media apex. The query uses the same DNSSEC rules as the security-model check: Secure status, or local verification over the pinned resolvers when the system query returns no reply. A delivered non-Secure status is not replaced. The result stays in memory only, at most one lookup per 10 minutes, with a 5 second timeout. Successful playback hides the line; a later visible failure inside that window may reuse the in-memory result without a second query.
+This name is independent of `securityModelDomains` and of the media apex. The query uses the same DNSSEC rules as the security-model check: Secure status, or local verification over the pinned resolvers when the system query returns no reply. A delivered non-Secure status is not replaced. The result stays in memory only, at most one lookup per 10 minutes, with a 5 second timeout. Successful playback hides the line, and so does an explicit pause. Path loss that still shows the no-internet failure keeps the line. A later visible failure inside that window may reuse the in-memory result without a second query.
 
 #### Pinned DNS-over-HTTPS certificates
 
