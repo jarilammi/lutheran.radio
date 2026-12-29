@@ -8,7 +8,7 @@
 //
 //  Invariant: every play / pause / toggle / language phrase in `LutheranRadioShortcuts`
 //  is extracted as `Play ${applicationName}` (etc.) and `AppShortcuts.xcstrings`
-//  ships a translated value for every UI language this gate lists (66 language
+//  ships a translated value for every UI language this gate lists (68 language
 //  codes, including Catalan). Sleep-timer phrases are native in en, de, fi, sv, and et
 //  only; other languages fall back to English. Every value keeps
 //  `${applicationName}`; parameterized phrases also keep `${language}` or
@@ -35,13 +35,13 @@ import XCTest
 
 final class AppShortcutsLocalizationTests: XCTestCase {
 
-    /// UI catalog languages this Siri gate checks (66 codes, including `ca`).
+    /// UI catalog languages this Siri gate checks (68 codes, including `ca`).
     /// Playback catalog remains the five radio streams.
     private let supportedLanguages: [String] = [
         "af", "am", "be", "bem", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
         "fo", "fr", "gag", "ha", "haw", "hi", "hr", "hu", "id", "is", "it", "ja", "kl", "ko", "lt",
         "lv", "mg", "mk", "ms", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
-        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
+        "se", "smn", "sms", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
         "zh-Hans", "zh-Hant",
     ]
 
@@ -58,7 +58,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
     /// Sleep-timer utterances. Native in en, de, fi, sv, and et only.
     /// Other UI languages fall back to the English phrase. Siri may not speak
     /// Estonian yet; the et strings are still required here.
-    /// One parameterized set phrase and one cancel phrase. The other 61 UI
+    /// One parameterized set phrase and one cancel phrase. The other 63 UI
     /// languages are not translated here.
     private let sleepTimerPhraseKeys: [String] = [
         "Set a ${duration} sleep timer in ${applicationName}",
@@ -941,6 +941,47 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         )
     }
 
+    /// Compiled Inari Sámi phrases stay anarâškielâ and keep the Siri tokens.
+    func testCompiledInariSamiPlayAndPausePhrasesAreNative() {
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName}", language: "smn"),
+            "Čuojât ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Pause ${applicationName}", language: "smn"),
+            "Orostit ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName} in ${language}", language: "smn"),
+            "Čuojât ${applicationName} kielân ${language}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Switch ${applicationName} to ${language}", language: "smn"),
+            "Molso ${applicationName} kielân ${language}"
+        )
+    }
+
+    /// Compiled Skolt Sámi phrases stay sääʹmǩiõll and keep the Siri tokens.
+    /// Palatalization is U+02B9.
+    func testCompiledSkoltSamiPlayAndPausePhrasesAreNative() {
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName}", language: "sms"),
+            "Soiʹtt ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Pause ${applicationName}", language: "sms"),
+            "Ååʹrst ${applicationName}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Play ${applicationName} in ${language}", language: "sms"),
+            "Soiʹtt ${applicationName} ǩiõʹlle ${language}"
+        )
+        XCTAssertEqual(
+            compiledPhrase("Switch ${applicationName} to ${language}", language: "sms"),
+            "Vaajtõõtt ${applicationName} ǩiõʹlle ${language}"
+        )
+    }
+
     /// Compiled sleep-timer phrases for the five spoken languages.
     ///
     /// German, Finnish, Swedish, and Estonian are native-review candidates.
@@ -1035,7 +1076,7 @@ final class AppShortcutsLocalizationTests: XCTestCase {
         let titleLocalizations = try XCTUnwrap(title["localizations"] as? [String: Any])
         let catalogLanguages = Set(titleLocalizations.keys)
         XCTAssertEqual(catalogLanguages, Set(supportedLanguages))
-        XCTAssertEqual(catalogLanguages.count, 66)
+        XCTAssertEqual(catalogLanguages.count, 68)
 
         let entry = try XCTUnwrap(strings["Play ${language}"] as? [String: Any])
         XCTAssertEqual(entry["comment"] as? String, "${language} is the stream name.")

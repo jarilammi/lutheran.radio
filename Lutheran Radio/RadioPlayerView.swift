@@ -306,7 +306,7 @@ struct RadioPlayerView: View {
 ///   `MPVolumeView` (see `SystemVolumeRepresentable.makeUIView`) to keep the existing
 ///   `app.sliders["volumeSlider"]` / descendant UI tests passing without modification.
 /// - Label (`accessibility_label_volume`) and hint (`accessibility_hint_volume`) on the
-///   SwiftUI wrapper (all 66 languages).
+///   SwiftUI wrapper (all 68 languages).
 /// - Value (`accessibility_value_volume`, e.g. "50 percent") kept live on the UIKit slider
 ///   and mirrored on the SwiftUI wrapper so VO speaks a localized percent.
 /// - Named custom actions `increase_volume` / `decrease_volume` step system volume by 10%
@@ -398,7 +398,7 @@ struct VolumeAndAirPlayRow: View {
 ///
 /// Revives the localization cluster orphaned when the UIKit `volumeSlider` was removed in
 /// favor of ``MPVolumeView`` (`accessibility_value_volume`, `increase_volume`,
-/// `decrease_volume`, `volume_set_to`). All 66 language translations remain in
+/// `decrease_volume`, `volume_set_to`). All 68 language translations remain in
 /// `Localizable.xcstrings`.
 ///
 /// - Important: Never routes through `DirectStreamingPlayer.setVolume` (AVPlayer internal

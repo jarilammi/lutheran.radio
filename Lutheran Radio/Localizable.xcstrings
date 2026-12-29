@@ -303,6 +303,18 @@
             "value" : "%1$@ %2$@"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1382,6 +1394,54 @@
             }
           }
         },
+        "smn" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kielâ"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kielâ"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kielâ"
+                }
+              }
+            }
+          }
+        },
+        "sms" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ǩiõll"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ǩiõl"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ǩiõl"
+                }
+              }
+            }
+          }
+        },
         "sq" : {
           "variations" : {
             "plural" : {
@@ -1956,6 +2016,18 @@
             "value" : "Dvakrat tapnite, da izberete zvočno izhodno napravo"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teddil kuohtii, vâi valjih jienâ olgosaddeel rakânâs"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuõskk kuõiʹtt, što vaʹlljeed jiõn õõlgtemmašin"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2354,6 +2426,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prikaže podatke o trenutnem radijskem programu"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čáittá tiäđuid tááláá radio-ohjelmist"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuäʹjat teâđaid âânnʹjõs radio prograammâst"
           }
         },
         "sq" : {
@@ -2756,6 +2840,18 @@
             "value" : "Vklopi ali zaustavi predvajanje radijskega pretoka"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit radio vuolgâttâs"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst radio vuõlttõõzz"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3154,6 +3250,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Izberite, kako dolgo do zaustavitve predvajanja"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valji, mon kuhháá čuojâttem pištá ovdil ko ooroost"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaʹllje, måkam kuʹǩǩen soiʹttmõš ååʹrst õõlǥ"
           }
         },
         "sq" : {
@@ -3556,6 +3664,18 @@
             "value" : "Prilagodi glasnost predvajanja"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellee čuojâttem jienâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šiõtt soiʹttmõõžž jiõn"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3951,6 +4071,18 @@
           }
         },
         "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "sms" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -4357,6 +4489,18 @@
             "value" : "Logotip Lutheran Radio"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio logo"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio logo"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4755,6 +4899,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaustavi"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostit"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ååʹrst"
           }
         },
         "sq" : {
@@ -5158,6 +5314,18 @@
             "value" : "Fotografija %@"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kove: %@"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snimldõk: %@"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5556,6 +5724,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predvajaj"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt"
           }
         },
         "sq" : {
@@ -5958,6 +6138,18 @@
             "value" : "Časovnik spanja"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uáđđimäigi"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuâʹđđemäiʹǧǧ"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6356,6 +6548,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glasnost"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jienâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jiõnn"
           }
         },
         "sq" : {
@@ -7437,6 +7641,54 @@
             }
           }
         },
+        "smn" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld prooseent"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld prooseent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld prooseent"
+                }
+              }
+            }
+          }
+        },
+        "sms" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld proseent"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld proseent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld proseent"
+                }
+              }
+            }
+          }
+        },
         "sq" : {
           "variations" : {
             "plural" : {
@@ -8011,6 +8263,18 @@
             "value" : "Nadaljuj"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juáđhá"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juätkk"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8409,6 +8673,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poskusi znova"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uđđâsist"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ǩiččâl mååust"
           }
         },
         "sq" : {
@@ -8811,6 +9087,18 @@
             "value" : "Dovoli za to sejo"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suovâ taan čuákkimân"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lååʹpp tän ääiʹj vääras"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9209,6 +9497,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vedno dovoli"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suovâ ain"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lååʹpp pâi"
           }
         },
         "sq" : {
@@ -9611,6 +9911,18 @@
             "value" : "Ne zdaj"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ij tääl"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ij ââʹn"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10009,6 +10321,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Počisti"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sikko"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekk"
           }
         },
         "sq" : {
@@ -10411,6 +10735,18 @@
             "value" : "Počiščeno"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sikkom"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekkum"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10809,6 +11145,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To bo ustavilo predvajanje, odstranilo podatke pripomočka in Live Activity ter počistilo nedavno stanje poslušanja s te naprave. Dejanja ni mogoče razveljaviti."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taat orostit čuojâttem, já sikko Widget já Live Activity tiäđuh já taan rakânâs maajeeb kuldâlem tile. Toimâdem ij pyevti keessiđ."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tät ååʹrst soiʹttmõõžž, da sekk Widget da Live Activity teâđaid da tän mašin mââimõs kuvddlõõttâm vueʹjj. Tuåim ij vueiʹt mââŋŋtõõttâd."
           }
         },
         "sq" : {
@@ -11211,6 +11559,18 @@
             "value" : "Počisti lokalno stanje predvajanja"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sikko páihálâš čuojâttemtile"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekk päiʹǩǩlaž soiʹttmõšvueʹjj"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11609,6 +11969,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konfiguracija pripomočka Lutheran Radio."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio Widget asâttâsah."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio Widget šiõttõõzz."
           }
         },
         "sq" : {
@@ -12012,6 +12384,18 @@
             "value" : "Napaka povezave"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohtâvuotâvahe"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Õhttvuõttvââʹǩǩ"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12411,6 +12795,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nadzorujte predvajanje Lutheran Radio in si oglejte trenutno postajo."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stivre Lutheran Radio čuojâttem já keejâ tááláá kanava."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaald Lutheran Radio soiʹttmõõžž da ǩiõčč âânnʹjõs kanaal."
           }
         },
         "sq" : {
@@ -12813,6 +13209,18 @@
             "value" : "Nadzorujte predvajanje in preklapljajte med jezikovnimi pretoki."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stivre čuojâttem já molso kielâvuolgâttâsâi kooskâst."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaald soiʹttmõõžž da vaajtõõtt ǩiõllvuõlttõõzzi kõõskâst."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13213,6 +13621,18 @@
             "value" : "Postaja je polna ljudi, ki zdaj poslušajo skupaj. Čez nekaj minut bo prostor za vas."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanava lii tievâs ulmuin, kiäh kuldâleh oovtâst tääl. Tuust lii saje muáddi miinut keččin."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanaal lij tiiudas oummuin, kook kuvddle õõutsââʹjest ââʹn. Tuʹst lij sââʹjj måtam minuutt mâŋŋa."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13611,6 +14031,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Postaja je polna"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanava lii tievâs"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanaal lij tiiudas"
           }
         },
         "sq" : {
@@ -14014,6 +14446,18 @@
             "value" : "Zmanjšaj glasnost"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiäppud jienâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ǩeäppad jiõn"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14415,6 +14859,18 @@
             "value" : "Povečaj glasnost"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lasseet jienâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lââʹzzet jiõn"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14813,6 +15269,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se predvaja"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuájá"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Såitt"
           }
         },
         "sq" : {
@@ -15216,6 +15684,18 @@
             "value" : "Jezik"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ǩiõll"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15614,6 +16094,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koda jezika"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kielâkoodi"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ǩiõllkoodd"
           }
         },
         "sq" : {
@@ -16017,6 +16509,18 @@
             "value" : "Angleščina"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eŋgâlâskielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eŋgglõsǩiõll"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16416,6 +16920,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estonščina"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eestikielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eeʹstt"
           }
         },
         "sq" : {
@@ -16819,6 +17335,18 @@
             "value" : "Finščina"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suomâkielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lääʹddǩiõll"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17218,6 +17746,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nemščina"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saksakielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakslaǩiõl"
           }
         },
         "sq" : {
@@ -17621,6 +18161,18 @@
             "value" : "Švedščina"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruotâkielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruõccǩiõll"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18020,6 +18572,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Prenos v živo"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Njuolgâ vuolgâttâs"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Jieʹlli vuõlttõs"
           }
         },
         "sq" : {
@@ -18423,6 +18987,18 @@
             "value" : "Samo lokalno"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuše páihálâš"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuʹšše päiʹǩǩlaž"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18819,6 +19395,18 @@
           }
         },
         "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lutheran Radio"
+          }
+        },
+        "sms" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lutheran Radio"
@@ -19225,6 +19813,18 @@
             "value" : "Naslednji jezik"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuávuvâš kielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puätti ǩiõll"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19624,6 +20224,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predvajaj/Začasno ustavi"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât/Orostit"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt/Ååʹrst"
           }
         },
         "sq" : {
@@ -20027,6 +20639,18 @@
             "value" : "Predvajanje"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojâttem"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹttmõš"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20426,6 +21050,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prejšnji jezik"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oovdeb kielâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ooudâb ǩiõll"
           }
         },
         "sq" : {
@@ -20828,6 +21464,18 @@
             "value" : "Aplikacija uporablja mobilne podatke, kar lahko glede na vaš paket povzroči dodatne stroške."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohjelm kiävttá mobiildata, mii puáhtá tovâttiđ kuástádâsâid tuu datapaket mield."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prograamm âânn mobiilteâđaid, kook vueiʹtte tuejjeed mäʹksu tuu teâđpakett mieʹldd."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21226,6 +21874,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uporaba mobilnih podatkov"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobiildata kevttim"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobiilteâđai âânnmõš"
           }
         },
         "sq" : {
@@ -21628,6 +22288,18 @@
             "value" : "Ni podatkov o skladbi"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iä lah ohjelmtiäđuh"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prograammteâđ jie leäkku"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22026,6 +22698,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zdaj se predvaja"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tääl čuájá"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ââʹn såitt"
           }
         },
         "sq" : {
@@ -22428,6 +23112,18 @@
             "value" : "V redu"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22827,6 +23523,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Najprej odprite aplikacijo"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leehâ ohjelm vuosmužžân"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čååuʹd prograamm vuõssmõssân"
           }
         },
         "sq" : {
@@ -23231,6 +23939,18 @@
             "value" : "Zaustavi Lutheran Radio"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostit Lutheran Radio"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ååʹrst Lutheran Radio"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23630,6 +24350,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaustavi predvajanje Lutheran Radio."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostit Lutheran Radio čuojâttem."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ååʹrst Lutheran Radio soiʹttmõõžž."
           }
         },
         "sq" : {
@@ -24033,6 +24765,18 @@
             "value" : "Predvajaj ${language}"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât ${language}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt ${language}"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24434,6 +25178,18 @@
             "value" : "Predvajaj Lutheran Radio"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât Lutheran Radio"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt Lutheran Radio"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24832,6 +25588,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predvajaj ali zaustavi Lutheran Radio."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit Lutheran Radio."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst Lutheran Radio."
           }
         },
         "sq" : {
@@ -25235,6 +26003,18 @@
             "value" : "Predvajaj ali nadaljuj Lutheran Radio."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ juáđhá Lutheran Radio."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe juätkk Lutheran Radio."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25633,6 +26413,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta postaja se trenutno ne pošilja s strežnika. Poskusite znova pozneje."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taat kanava ij vuolgâttuu serverist tääl. Keččâl uđđâsist maŋeláá."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tät kanaal ij vuõltteed serverist ââʹn. Ǩiččâl mååust mâŋŋa."
           }
         },
         "sq" : {
@@ -26035,6 +26827,18 @@
             "value" : "Postaja ni na voljo"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanava ij lah olámuttâst"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanaal ij leäkku vuäǯǯamnalla"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26435,6 +27239,18 @@
             "value" : "Predvajanja ni mogoče začeti zaradi neuspešnega varnostnega preverjanja. Preverite internetno povezavo in se prepričajte, da je aplikacija posodobljena. Če težava ostane, znova zaženite aplikacijo in poskusite znova."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojâttem ij pyevti aalgâttiđ, ko torvolâšvuotâtarkkum ij luhostum. Tárkoo interneetohtâvuođâ já tarkkuu, et ohjelm lii uđđâsum. Jis vädisvuotâ juátká, aalgât ohjelm uđđâsist já keččâl uđđâsist."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹttmõõžž ij vueiʹt aʹlǧǧed, ko staanvuõtt-tärǩǩõs ij oʹnnstam. Tärǩǩed interneeʹttõhttvuõđ da tärǩǩed, što prograamm lij ođđâst. Jõs vââʹǩǩ juätkk, aʹlǧǧ prograamm ođđest da ǩiččâl mååust."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26833,6 +27649,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Varnostno preverjanje ni uspelo"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torvolâšvuotâtarkkum ij luhostum"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staanvuõtt-tärǩǩõs ij oʹnnstam"
           }
         },
         "sq" : {
@@ -27236,6 +28064,18 @@
             "value" : "Izberi %@"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valji %@"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaʹllje %@"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27635,6 +28475,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta storitev je trajno zaprta. Hvala, ker ste poslušali."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taat palvâlus lii kiddum ain. Kiijtos ko kuldelih."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tät kääzzkõs lij čõkkum pâi. Späʹsseb, ko kuvddliǩ."
           }
         },
         "sq" : {
@@ -28038,6 +28890,18 @@
             "value" : "Storitev ima nepričakovano prekinitev. Še ne vemo, kako dolgo bo trajala."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvâlusâst lii vuárduttemes katkos. Ep val tiäđe, mon kuhháá tot pištá."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kääzzkõõzzâst lij vuäǯǯtõs katkõs. Jiõʹp veâl tieʹđ, måkam kuʹǩǩen tõt âânn."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28437,6 +29301,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Storitev je začasno zaprta, dokler se ne odpravi varnostna težava."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvâlus lii koskâpuddâsávt kiddum, tassaaš ko torvolâšvuotâvädisvuotâ čuávdoo."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kääzzkõs lij ääiʹǧǧsažt čõkkum, koonâǯ staanvuõttvââʹǩǩ čåuddât."
           }
         },
         "sq" : {
@@ -29518,6 +30394,54 @@
             }
           }
         },
+        "smn" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miinut páácá"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miinut páácá"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld miinut páácá"
+                }
+              }
+            }
+          }
+        },
+        "sms" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuutt pääcc"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuutt pääcc"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minuutt pääcc"
+                }
+              }
+            }
+          }
+        },
         "sq" : {
           "variations" : {
             "plural" : {
@@ -30092,6 +31016,18 @@
             "value" : "Prekliči časovnik"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keesi äigimerkkim"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jõõsk äiʹǧǧtääʹrjõõzz"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30490,6 +31426,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 minut"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 miinut"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minuutt"
           }
         },
         "sq" : {
@@ -30892,6 +31840,18 @@
             "value" : "30 minut"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 miinut"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 minuutt"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31290,6 +32250,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "45 minut"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "45 miinut"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "45 minuutt"
           }
         },
         "sq" : {
@@ -31692,6 +32664,18 @@
             "value" : "60 minut"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 miinut"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 minuutt"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32090,6 +33074,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Časovnik spanja"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uáđđimäigi"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuâʹđđemäiʹǧǧ"
           }
         },
         "sq" : {
@@ -32492,6 +33488,18 @@
             "value" : "Pretočni strežniki so obnovili svoja potrdila SSL. Aplikacija deluje v združljivostnem načinu. Za optimalno varnost posodobite na najnovejšo različico, ko bo na voljo."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuolgâttemservereh láá uđđâsmättám SSL-tuođâštâsâidis. Ohjelm tooimâi ovtâmiäldásâšvuođâvuovijn. Uđđâsmit uusâmusân versioon ko tot lii finnimnáál, pyeremus torvolâšvuođâ tiet."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuõlttõsserver lie ođđsâʹttam SSL-tuõđštõõzzid. Prograamm tuåimmai õhttnâʹttemvueʹjjest. Ođđsâʹtt ođđsumuš versio, ko tõt lij vuäǯǯamnalla, pueʹrab staanvuõđ diõtt."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32890,6 +33898,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Potrdilo posodobljeno"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuođâštâs uđđâsmättum"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuõđštõs ođđsâttum"
           }
         },
         "sq" : {
@@ -33293,6 +34313,18 @@
             "value" : "Začni ali nadaljuj predvajanje Lutheran Radio."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aalgât teikâ juáđhá Lutheran Radio čuojâttem."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääʹlj leʹbe juätkk Lutheran Radio soiʹttmõõžž."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33693,6 +34725,18 @@
             "value" : "Začni ali ustavi predvajanje Lutheran Radio."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aalgât teikâ jooskâ Lutheran Radio čuojâttem."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääʹlj leʹbe jõõsk Lutheran Radio soiʹttmõõžž."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34091,6 +35135,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nalaganje"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuorkkim"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuõrǩǩ"
           }
         },
         "sq" : {
@@ -34494,6 +35550,18 @@
             "value" : "Ura"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiällu"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čiâss"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34892,6 +35960,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Povezovanje"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovtâstit"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Õhttõõvv"
           }
         },
         "sq" : {
@@ -35294,6 +36374,18 @@
             "value" : "Polno"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tievâs"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiiudas"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35692,6 +36784,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ni uspelo"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahe"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vââʹǩǩ"
           }
         },
         "sq" : {
@@ -36094,6 +37198,18 @@
             "value" : "Brez povezave"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viärmáttáá"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Õhttvuõđtää"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36492,6 +37608,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaustavljeno"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostit"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ååʹrst"
           }
         },
         "sq" : {
@@ -36895,6 +38023,18 @@
             "value" : "Zaustavljeno – aktiven klic"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostum – Suáittu jotemist"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Årstum – teʹlfoon ââʹn"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37294,6 +38434,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predvajanje ni uspelo: %@"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojâttem ij luhostum: %@"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹttmõš ij oʹnnstam: %@"
           }
         },
         "sq" : {
@@ -37697,6 +38849,18 @@
             "value" : "Predvaja se"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38095,6 +39259,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ni"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váilu"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Väjja"
           }
         },
         "sq" : {
@@ -38497,6 +39673,18 @@
             "value" : "Varnost"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torvo"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staanvuõtt"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38895,6 +40083,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Potrdilo SSL obnovljeno – kmalu posodobite aplikacijo"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSL-tuođâštâs uđđâsmättum - uđđâsmit ohjelm forgâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSL-tuõđštõs ođđsâttum - ođđsâʹtt prograamm ruttu"
           }
         },
         "sq" : {
@@ -39297,6 +40497,18 @@
             "value" : "Ustavljeno"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostum"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Årstum"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39695,6 +40907,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Izklopljeno"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiddâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ǩidd"
           }
         },
         "sq" : {
@@ -40097,6 +41321,18 @@
             "value" : "Naprava se pregreva"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rakânâs kume"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mašin paakkâs"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40497,6 +41733,18 @@
             "value" : "Oddajanje trenutno ni na voljo. Poskusite znova pozneje."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuolgâttâs ij lah koskâpuddâsávt kulâmnáál. Keččâl uđđâsist maŋeláá."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuõlttõs ij leäkku ääiʹǧǧsažt kuvddlamnalla. Ǩiččâl mååust mâŋŋa."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40895,6 +42143,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oddajanje ni na voljo"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuolgâttâs ij lah olámuttâst"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuõlttõs ij leäkku vuäǯǯamnalla"
           }
         },
         "sq" : {
@@ -41298,6 +42558,18 @@
             "value" : "Preklopi jezikovni pretok Lutheran Radio."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molso Lutheran Radio kielâvuolgâttâs."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõõtt Lutheran Radio ǩiõllvuõlttõõzz."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41696,6 +42968,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preklopi pretok"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molso vuolgâttâs"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõõtt vuõlttõõzz"
           }
         },
         "sq" : {
@@ -42099,6 +43383,18 @@
             "value" : "Preklopi na %@"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molso: %@"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõõtt: %@"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42497,6 +43793,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preklopi na drug jezikovni pretok iz Live Activity."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molso eres kielâvuolgâttâsân Live Activity siste."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõõtt jeeʹres ǩiõllvuõlttõʹsse Live Activity seʹst."
           }
         },
         "sq" : {
@@ -42899,6 +44207,18 @@
             "value" : "Preklopi na drug jezikovni pretok."
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molso eres kielâvuolgâttâsân."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõõtt jeeʹres ǩiõllvuõlttõʹsse."
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43298,6 +44618,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preklopljeno na %@"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molsum: %@"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõttum: %@"
           }
         },
         "sq" : {
@@ -43702,6 +45034,18 @@
             "value" : "Tapnite za odprtje"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teddil já leehâ"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuõskk da čååuʹd"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44101,6 +45445,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preklopi Lutheran Radio"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit Lutheran Radio"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst Lutheran Radio"
           }
         },
         "sq" : {
@@ -44503,6 +45859,18 @@
             "value" : "Preklopi predvajanje Lutheran Radio"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit Lutheran Radio čuojâttem"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst Lutheran Radio soiʹttmõõžž"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44901,6 +46269,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preklopi predvajanje ali zaustavitev iz Live Activity."
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit Live Activity siste."
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst Live Activity seʹst."
           }
         },
         "sq" : {
@@ -45302,6 +46682,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preklopi predvajanje"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst"
           }
         },
         "sq" : {
@@ -46383,6 +47775,54 @@
             }
           }
         },
+        "smn" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jienâ lii asâttum %lld prooseentân"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jienâ lii asâttum %lld prooseentân"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jienâ lii asâttum %lld prooseentân"
+                }
+              }
+            }
+          }
+        },
+        "sms" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jiõnn lij piijjum %lld proseent"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jiõnn lij piijjum %lld proseent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jiõnn lij piijjum %lld proseent"
+                }
+              }
+            }
+          }
+        },
         "sq" : {
           "variations" : {
             "plural" : {
@@ -46955,6 +48395,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konfiguracija pripomočka"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget asâttâsah"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget šiõttõõzz"
           }
         },
         "sq" : {

@@ -234,7 +234,7 @@ struct ServiceStatusPresentationTests {
         let strings = try #require(catalog?["strings"] as? [String: Any])
         let title = try #require(strings["lutheran_radio_title"] as? [String: Any])
         let languages = Set(try #require(title["localizations"] as? [String: Any]).keys)
-        #expect(languages.count == 66)
+        #expect(languages.count == 68)
         for key in ["service_status_security", "service_status_outage", "service_status_closed"] {
             let entry = try #require(strings[key] as? [String: Any])
             let localizations = try #require(entry["localizations"] as? [String: Any])
