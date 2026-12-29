@@ -76,7 +76,7 @@ The C callback (`radio.lutheran.dnssd`) and the 5 s watchdog (global queue) cann
 
 ### ServiceStatusLookup
 
-An `actor` that looks up the informational TXT at ``SecurityConfiguration/serviceStatusDomain`` after a terminal failure the listener already sees. It reuses DNSSEC verification primitives and does not change ``SecurityModelValidator``. The only output is ``ServiceStatus`` or nil. Record text is never shown. The result is in-memory only and queried at most once per 10 minutes. Successful playback hides the line; a later visible failure inside that window may reuse the in-memory result without a second query. Play never awaits this actor. See [`docs/Service-Status-TXT.md`](https://github.com/jarilammi/lutheran.radio/blob/HEAD/docs/Service-Status-TXT.md).
+An `actor` that looks up the informational TXT at ``SecurityConfiguration/serviceStatusDomain`` after a terminal failure the listener already sees. It reuses DNSSEC verification primitives and does not change ``SecurityModelValidator``. The only output is ``ServiceStatus`` or nil. Record text is never shown. The result is in-memory only and queried at most once per 10 minutes. The system query waits 5 seconds; a zero-callback result may continue with pinned DoH, and each of those HTTPS requests is bounded at 4 seconds. Successful playback hides the line; a later visible failure inside that window may reuse the in-memory result without a second query. Play never awaits this actor. See [`docs/Service-Status-TXT.md`](https://github.com/jarilammi/lutheran.radio/blob/HEAD/docs/Service-Status-TXT.md).
 
 ### CertificateFingerprint
 

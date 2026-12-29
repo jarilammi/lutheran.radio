@@ -15,6 +15,10 @@
 //  status is not replaced. Unsigned, bogus, NXDOMAIN, timeout, and an unexpected
 //  record all return nil.
 //
+//  The system query uses ``dnsSDWatchdogTimeout`` (5 s). That watchdog is not a
+//  deadline for the whole lookup. After zero callbacks, pinned DoH may continue;
+//  each of those HTTPS requests is bounded at 4 s by ``PinnedDoHFetcher``.
+//
 //  In-memory only: at most one result, dropped on process end. Successful
 //  playback hides the line and calls ``dropCachedResult()``, which keeps the
 //  last finished result so a later visible failure inside the 10-minute window
@@ -49,7 +53,14 @@ enum ServiceStatusSystemTXT: Sendable {
 public actor ServiceStatusLookup {
     public static let shared = ServiceStatusLookup()
 
-    static let lookupTimeout: TimeInterval = 5
+    /// DNS-SD watchdog for the system TXT query.
+    ///
+    /// Zero callbacks may then start local verification. This is not a deadline
+    /// for the whole lookup. The pinned DoH fallback keeps the existing 4-second
+    /// request timeouts on ``PinnedDoHFetcher``.
+    ///
+    /// - SeeAlso: ``PinnedDoHFetcher``, docs/Service-Status-TXT.md
+    static let dnsSDWatchdogTimeout: TimeInterval = 5
     static let minimumLookupInterval: TimeInterval = 10 * 60
 
     private var cachedStatus: ServiceStatus?
@@ -257,8 +268,9 @@ public actor ServiceStatusLookup {
 /// Claim-once DNS-SD session for the informational TXT name.
 ///
 /// Kept out of ``SecurityModelValidator`` so the allow-list query is unchanged.
-/// The 5 s watchdog is the only timeout. A second outer race would turn a
-/// zero-callback silence into `.failed` and skip local verification.
+/// The 5 s watchdog bounds the system query only. A second outer race would
+/// turn a zero-callback silence into `.failed` and skip local verification.
+/// After zero callbacks, pinned DoH uses its own 4 s request timeouts.
 private enum ServiceStatusDNSQuery {
     static func query(domain: String) async -> ServiceStatusSystemTXT {
         await withCheckedContinuation { continuation in
@@ -273,7 +285,7 @@ private enum ServiceStatusDNSQuery {
             }
             context.storeWatchdog(ServiceStatusSendableWatchdog(item: watchdog))
             DispatchQueue.global(qos: .userInitiated).asyncAfter(
-                deadline: .now() + ServiceStatusLookup.lookupTimeout,
+                deadline: .now() + ServiceStatusLookup.dnsSDWatchdogTimeout,
                 execute: watchdog
             )
 

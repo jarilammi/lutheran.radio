@@ -67,9 +67,10 @@ Delete the TXT. After caches expire, the app goes back to the generic failure me
 
 ## Lookup limits
 
-- One DNS query for the fixed name. No account or tracking identifier is sent.
-- The same resolvers as the security-model check: the device resolver, and if that query returns no reply, `security.cloudflare-dns.com` then `dns.quad9.net`.
-- At most one lookup per 10 minutes. No retry loop. Timeout is 5 seconds.
+- The system query asks for the fixed name `servicestatus.siikkari.net`. No account or tracking identifier is sent.
+- The same resolvers as the security-model check: the device resolver, and if that query returns no reply, `security.cloudflare-dns.com` then `dns.quad9.net`. Local verification may also ask those resolvers for the signing records in the chain.
+- At most one lookup per 10 minutes. No retry loop.
+- The system DNS query waits 5 seconds. If that query returns no reply, local verification may continue. Each pinned HTTPS request is bounded at 4 seconds. Play never waits for the lookup.
 - The result stays in memory only. The displayed line is dropped when playback starts successfully, and when the listener pauses. Path loss that still shows the no-internet failure keeps the line. Failure teardown does not hide a line that is already showing. The in-memory result may be reused for a later visible failure inside the 10-minute window without a second query. The app terminating drops the result.
 - The lookup does not run on a healthy launch, during play, in the background, from the widget, from App Intents or Siri, or from the Live Activity. A terminal failure that is already visible on the active main window may start it, including a security lock or a stream failure that paints chrome without a separate status key.
 
