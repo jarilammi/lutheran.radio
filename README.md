@@ -33,7 +33,7 @@ Siri Shortcuts and voice control are supported out of the box ("Hey Siri, play L
 <tr>
 <td width="40%" style="border: none;">
 
-The app is fully localized in 66 languages:
+The app is fully localized in 68 languages:
 - English (en)
 - Afrikaans (af)
 - Albanian (sq)
@@ -62,6 +62,7 @@ The app is fully localized in 66 languages:
 - Hungarian (hu)
 - Icelandic (is)
 - Indonesian (id)
+- Inari Sámi (smn)
 - Italian (it)
 - Japanese (ja)
 - Kalaallisut (kl)
@@ -84,6 +85,7 @@ The app is fully localized in 66 languages:
 - Romanian (ro)
 - Russian (ru)
 - Serbian (sr)
+- Skolt Sámi (sms)
 - Slovak (sk)
 - Slovenian (sl)
 - Spanish (es)
@@ -110,7 +112,7 @@ The app is fully localized in 66 languages:
 </tr>
 </table>
 
-Count strings (`%lld languages`, `sleep_timer_accessibility_remaining`, `accessibility_value_volume`, `volume_set_to`) use String Catalog `variations.plural` with the CLDR categories required by each locale (for example Polish/Russian/Ukrainian/Belarusian `one`/`few`/`many`/`other`, Croatian and Serbian `one`/`few`/`other`, Lithuanian `one`/`few`/`many`/`other`, Northern Sami `one`/`two`/`other`, Latvian `zero`/`one`/`other`, Slovak `one`/`few`/`many`/`other`). `CatalogPluralizationTests` gates **every** README Localizations language: source-catalog category sets plus compiled stringsdict formatting of integer probes (a wrong Slovak `few` fails CI). Call sites must pass the number through `String(localized:defaultValue:)` interpolation or `LocalizedStringResource` interpolation. `String(format: String(localized:), n)` resolves the catalog to `other` before the number is known and cannot inflect (“1 minutes remaining”).
+Count strings (`%lld languages`, `sleep_timer_accessibility_remaining`, `accessibility_value_volume`, `volume_set_to`) use String Catalog `variations.plural` with the CLDR categories required by each locale (for example Polish/Russian/Ukrainian/Belarusian `one`/`few`/`many`/`other`, Croatian and Serbian `one`/`few`/`other`, Lithuanian `one`/`few`/`many`/`other`, Northern Sami, Inari Sámi, and Skolt Sámi `one`/`two`/`other`, Latvian `zero`/`one`/`other`, Slovak `one`/`few`/`many`/`other`). `CatalogPluralizationTests` gates **every** README Localizations language: source-catalog category sets plus compiled stringsdict formatting of integer probes (a wrong Slovak `few` fails CI). Call sites must pass the number through `String(localized:defaultValue:)` interpolation or `LocalizedStringResource` interpolation. `String(format: String(localized:), n)` resolves the catalog to `other` before the number is known and cannot inflect (“1 minutes remaining”).
 
 Siri App Shortcut utterances (`Play / Start / Pause / Stop / Toggle ${applicationName}`, `Play ${applicationName} in ${language}`, `Switch ${applicationName} to ${language}`) live in [`Lutheran Radio/AppShortcuts.xcstrings`](Lutheran%20Radio/AppShortcuts.xcstrings) and are translated for every UI language, including Estonian. Finnish, Estonian, Swedish, and Danish toggle phrases say play or pause (`Toista tai keskeytä`, `Esita või peata`, `Spela eller pausa`, `Afspil eller sæt … på pause`) so they do not begin the language-switch utterance. Sleep-timer utterances (`Set a ${duration} sleep timer in ${applicationName}`, `Cancel the ${applicationName} sleep timer`) are native in English, German, Finnish, Swedish, and Estonian. Other UI languages fall back to the English sleep-timer phrase. Apple trains recognition from that dedicated table only — do not add those phrases to `Localizable.xcstrings`. Every utterance must keep `${applicationName}` (and `${language}` or `${duration}` when the phrase has that parameter). Play, pause, and language-switch titles and descriptions stay in `Localizable.xcstrings`. Sleep-timer titles reuse `sleep_timer_sheet_title` and `sleep_timer_cancel_timer` in that catalog and do not add keys.
 

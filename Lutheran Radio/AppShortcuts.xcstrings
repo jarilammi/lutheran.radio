@@ -339,6 +339,18 @@
             "value" : "Zaustavi ${applicationName}"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orostit ${applicationName}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ååʹrst ${applicationName}"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -740,6 +752,18 @@
             "value" : "Predvajaj ${applicationName}"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât ${applicationName}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt ${applicationName}"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1139,6 +1163,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predvajaj ${applicationName} v jeziku ${language}"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât ${applicationName} kielân ${language}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt ${applicationName} ǩiõʹlle ${language}"
           }
         },
         "sq" : {
@@ -1577,6 +1613,18 @@
             "value" : "Zaženi ${applicationName}"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aalgât ${applicationName}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääʹlj ${applicationName}"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1976,6 +2024,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ustavi ${applicationName}"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jooskâ ${applicationName}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jõõsk ${applicationName}"
           }
         },
         "sq" : {
@@ -2379,6 +2439,18 @@
             "value" : "Preklopi ${applicationName} na ${language}"
           }
         },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molso ${applicationName} kielân ${language}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaajtõõtt ${applicationName} ǩiõʹlle ${language}"
+          }
+        },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2778,6 +2850,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predvajaj ali zaustavi ${applicationName}"
+          }
+        },
+        "smn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čuojât teikâ orostit ${applicationName}"
+          }
+        },
+        "sms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soiʹtt leʹbe ååʹrst ${applicationName}"
           }
         },
         "sq" : {

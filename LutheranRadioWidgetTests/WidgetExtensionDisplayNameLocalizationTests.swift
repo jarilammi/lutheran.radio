@@ -8,7 +8,7 @@
 //  not from `Localizable.xcstrings`. The English fallback is the generated
 //  Info.plist value from `INFOPLIST_KEY_CFBundleDisplayName`.
 //
-//  Invariant: every UI language this gate lists (66 codes, including Catalan)
+//  Invariant: every UI language this gate lists (68 codes, including Catalan)
 //  has a non-empty `CFBundleDisplayName` equal to `"lutheran_radio_title"`.
 //  The development fallback is `"Lutheran Radio"`, never the target identifier
 //  `LutheranRadioWidget`.
@@ -26,13 +26,13 @@ import XCTest
 final class WidgetExtensionDisplayNameLocalizationTests: XCTestCase {
 
 
-    /// UI catalog languages this widget-name gate checks (66 codes, including `ca`).
+    /// UI catalog languages this widget-name gate checks (68 codes, including `ca`).
     /// Playback catalog remains the five radio streams.
     private let supportedLanguages: [String] = [
         "af", "am", "be", "bem", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
         "fo", "fr", "gag", "ha", "haw", "hi", "hr", "hu", "id", "is", "it", "ja", "kl", "ko", "lt",
         "lv", "mg", "mk", "ms", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
-        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
+        "se", "smn", "sms", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
         "zh-Hans", "zh-Hant",
     ]
 

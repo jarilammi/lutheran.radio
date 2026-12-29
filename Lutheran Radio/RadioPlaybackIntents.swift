@@ -402,7 +402,7 @@ struct SwitchToLanguageIntent: AppIntent {
 /// play in a chosen language, language switch, and the sleep timer.
 ///
 /// English source phrases below are the extraction keys. Play, pause, toggle, and
-/// language utterances are translated for all 66 UI languages in
+/// language utterances are translated for all 68 UI languages in
 /// ``AppShortcuts.xcstrings``, including Estonian. Sleep-timer utterances are native in English,
 /// German, Finnish, Swedish, and Estonian; other UI languages fall back to the
 /// English phrase. Siri may not speak Estonian yet — those phrases are registered

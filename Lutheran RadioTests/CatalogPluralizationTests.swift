@@ -9,7 +9,7 @@
 //  interpolation so Foundation can select the CLDR category.
 //
 //  Coverage is both catalog structure and compiled runtime for every language
-//  this gate lists (66 codes, including Catalan), not a 10-locale subset. A missing or
+//  this gate lists (68 codes, including Catalan), not a 10-locale subset. A missing or
 //  wrong Slovak `few` string, a dropped Northern Sami `two`, or a missing
 //  Latvian `zero` must fail CI. Integer-unreachable `many` (cs, sk, lt) and
 //  decimal-only `other` (be, pl, ru, uk) are catalog-gated; integer probes skip them.
@@ -36,13 +36,13 @@ final class CatalogPluralizationTests: XCTestCase {
     /// a Polish `.lproj` without `locale: "pl"` still applies Finnish one/other rules.
     private let appBundle = Bundle(for: PlayerViewModel.self)
 
-    /// UI catalog languages this plural gate checks (66 codes, including `ca`).
+    /// UI catalog languages this plural gate checks (68 codes, including `ca`).
     /// Playback catalog remains the five radio streams.
     private let supportedLanguages: [String] = [
         "af", "am", "be", "bem", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fit",
         "fo", "fr", "gag", "ha", "haw", "hi", "hr", "hu", "id", "is", "it", "ja", "kl", "ko", "lt",
         "lv", "mg", "mk", "ms", "nb", "ng", "nl", "nn", "ny", "om", "or", "pl", "pt", "pt-BR", "ro", "ru",
-        "se", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
+        "se", "smn", "sms", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "th", "ti", "to", "tr", "uk", "vi", "yo", "zu",
         "zh-Hans", "zh-Hant",
     ]
 
@@ -109,6 +109,8 @@ final class CatalogPluralizationTests: XCTestCase {
         "ro": ["one", "few", "other"],
         "ru": ["one", "few", "many", "other"],
         "se": ["one", "two", "other"],
+        "smn": ["one", "two", "other"],
+        "sms": ["one", "two", "other"],
         "sk": ["one", "few", "many", "other"],
         "sl": ["one", "two", "few", "other"],
         "sq": ["one", "other"],
@@ -147,7 +149,7 @@ final class CatalogPluralizationTests: XCTestCase {
         XCTAssertEqual(
             Set(requiredCatalogCategories.keys),
             Set(supportedLanguages),
-            "requiredCatalogCategories must list exactly the 66 plural-gate languages"
+            "requiredCatalogCategories must list exactly the 68 plural-gate languages"
         )
 
         let catalog = try loadLocalizableCatalog()
@@ -542,6 +544,12 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("se", 1, "one", "1 minuhtta báhcán"),
         .init("se", 2, "two", "2 minuhta báhcán"),
         .init("se", 5, "other", "5 minuhtta báhcán"),
+        .init("smn", 1, "one", "1 miinut páácá"),
+        .init("smn", 2, "two", "2 miinut páácá"),
+        .init("smn", 5, "other", "5 miinut páácá"),
+        .init("sms", 1, "one", "1 minuutt pääcc"),
+        .init("sms", 2, "two", "2 minuutt pääcc"),
+        .init("sms", 5, "other", "5 minuutt pääcc"),
         .init("sk", 1, "one", "Zostáva 1 minúta"),
         .init("sk", 3, "few", "Zostávajú 3 minúty"),
         .init("sk", 5, "other", "Zostáva 5 minút"),
@@ -697,6 +705,12 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("se", 1, "one", "1 giella"),
         .init("se", 2, "two", "2 giela"),
         .init("se", 5, "other", "5 giela"),
+        .init("smn", 1, "one", "1 kielâ"),
+        .init("smn", 2, "two", "2 kielâ"),
+        .init("smn", 5, "other", "5 kielâ"),
+        .init("sms", 1, "one", "1 ǩiõll"),
+        .init("sms", 2, "two", "2 ǩiõl"),
+        .init("sms", 5, "other", "5 ǩiõl"),
         .init("sk", 1, "one", "1 jazyk"),
         .init("sk", 3, "few", "3 jazyky"),
         .init("sk", 5, "other", "5 jazykov"),
@@ -853,6 +867,12 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("se", 1, "one", "1 proseanta"),
         .init("se", 2, "two", "2 proseantta"),
         .init("se", 5, "other", "5 proseantta"),
+        .init("smn", 1, "one", "1 prooseent"),
+        .init("smn", 2, "two", "2 prooseent"),
+        .init("smn", 5, "other", "5 prooseent"),
+        .init("sms", 1, "one", "1 proseent"),
+        .init("sms", 2, "two", "2 proseent"),
+        .init("sms", 5, "other", "5 proseent"),
         .init("sk", 1, "one", "1 percento"),
         .init("sk", 3, "few", "3 percentá"),
         .init("sk", 5, "other", "5 percent"),
@@ -1009,6 +1029,12 @@ final class CatalogPluralizationTests: XCTestCase {
         .init("se", 1, "one", "Hárdu lea settet 1 %-ii"),
         .init("se", 2, "two", "Hárdu lea settet 2 %-ii"),
         .init("se", 5, "other", "Hárdu lea settet 5 %-ii"),
+        .init("smn", 1, "one", "Jienâ lii asâttum 1 prooseentân"),
+        .init("smn", 2, "two", "Jienâ lii asâttum 2 prooseentân"),
+        .init("smn", 5, "other", "Jienâ lii asâttum 5 prooseentân"),
+        .init("sms", 1, "one", "Jiõnn lij piijjum 1 proseent"),
+        .init("sms", 2, "two", "Jiõnn lij piijjum 2 proseent"),
+        .init("sms", 5, "other", "Jiõnn lij piijjum 5 proseent"),
         .init("sk", 1, "one", "Hlasitosť nastavená na 1 percento"),
         .init("sk", 3, "few", "Hlasitosť nastavená na 3 percentá"),
         .init("sk", 5, "other", "Hlasitosť nastavená na 5 percent"),
