@@ -222,35 +222,45 @@ extension DirectStreamingPlayer {
                                 reasonKey: statusKey
                             )
                         }
-                    } else if self.player?.rate ?? 0 == 0, !self.hasPermanentError {
-                        // Auto-replay if previously playing / ready (engine.play already
-                        // consults canProceedWithPlayback). Host also routes SPM.play via
-                        // onNetworkPathChange for full visual/widget surfaces.
-                        Task { @MainActor in
-                            let success = await self.play()
+                    } else {
+                        // Path loss sticky-pauses. ``play()`` already refuses that
+                        // intent, but a refusal reports `status_paused`, which hides
+                        // a shown informational service-status line. Check intent
+                        // here, as the host reconnect path does, and send nothing
+                        // when replay is refused. The listener presses Play again.
+                        let canProceed = await SharedPlayerManager.shared.canProceedWithPlayback()
+                        if Self.shouldAttemptAutomaticReplayOnNetworkReconnect(
+                            validationSucceeded: isValid,
+                            playerRate: self.player?.rate ?? 0,
+                            hasPermanentError: self.hasPermanentError,
+                            canProceedWithPlayback: canProceed
+                        ) {
+                            Task { @MainActor in
+                                let success = await self.play()
 
-                            // Recovery attach defers the first play() until ready/keep-up.
-                            // A true return means attach was initiated; do not stamp playing
-                            // chrome from that return while the item is still unknown.
-                            if success {
-                                if Self.recoveryAttachPlan().playReturnMayPublishPlayingChrome {
+                                // Recovery attach defers the first play() until ready/keep-up.
+                                // A true return means attach was initiated; do not stamp playing
+                                // chrome from that return while the item is still unknown.
+                                if success {
+                                    if Self.recoveryAttachPlan().playReturnMayPublishPlayingChrome {
+                                        self.safeOnStatusChange(
+                                            isPlaying: true,
+                                            reasonKey: "status_playing"
+                                        )
+                                    }
+                                } else {
                                     self.safeOnStatusChange(
-                                        isPlaying: true,
-                                        reasonKey: "status_playing"
+                                        isPlaying: false,
+                                        reasonKey: "status_stream_unavailable"
                                     )
                                 }
-                            } else {
-                                self.safeOnStatusChange(
-                                    isPlaying: false,
-                                    reasonKey: "status_stream_unavailable"
-                                )
-                            }
 
-                            #if DEBUG
-                            if !success {
-                                print("Auto-replay failed or was blocked by guard")
+                                #if DEBUG
+                                if !success {
+                                    print("Auto-replay failed or was blocked by guard")
+                                }
+                                #endif
                             }
-                            #endif
                         }
                     }
                 }
@@ -278,5 +288,37 @@ extension DirectStreamingPlayer {
             }
         }
         networkMonitor?.start(queue: networkQueue)
+    }
+
+    /// Whether engine reconnect may start automatic replay after the path returns.
+    ///
+    /// Replay runs only when reconnect validation succeeded, the player rate is
+    /// 0, there is no permanent stream error, and playback intent still allows
+    /// audio. Path loss uses ``SharedPlayerManager/stopForNetworkPathLoss()``,
+    /// which locks `.userPaused`. ``play()`` would refuse that intent and report
+    /// `status_paused`, which hides a shown informational service-status line
+    /// even though the listener did not pause. A refused decision sends no
+    /// status and does not open Stream not available.
+    ///
+    /// - Parameters:
+    ///   - validationSucceeded: Reconnect security-model validation result.
+    ///   - playerRate: Current `AVPlayer.rate`. Path-loss stop sets the rate to 0.
+    ///   - hasPermanentError: Engine permanent stream-error flag.
+    ///   - canProceedWithPlayback: ``SharedPlayerManager/canProceedWithPlayback()``.
+    /// - Returns: `true` when the reconnect branch may call ``play()``.
+    /// - SeeAlso: ``setupNetworkMonitoring()``, ``play()``,
+    ///   ``SharedPlayerManager/canProceedWithPlayback()``,
+    ///   ``SharedPlayerManager/stopForNetworkPathLoss()``,
+    ///   docs/Service-Status-TXT.md
+    static func shouldAttemptAutomaticReplayOnNetworkReconnect(
+        validationSucceeded: Bool,
+        playerRate: Float,
+        hasPermanentError: Bool,
+        canProceedWithPlayback: Bool
+    ) -> Bool {
+        validationSucceeded
+            && playerRate == 0
+            && !hasPermanentError
+            && canProceedWithPlayback
     }
 }

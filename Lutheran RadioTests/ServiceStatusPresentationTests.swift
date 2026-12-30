@@ -9,7 +9,9 @@
 //  service-status line. Connecting chrome does not start the lookup. Recovery
 //  during an in-flight lookup hides the line, and a late result does not
 //  restore it. Listener pause hides a shown line. Failure teardown and path
-//  loss that still shows the no-internet failure leave it. A no-internet
+//  loss that still shows the no-internet failure leave it. After path loss,
+//  reconnect with the sticky pause in place also leaves a shown line and
+//  presents no Stream not available alert. A no-internet
 //  update leaves painted failure chrome in place, and the first lookup can
 //  still show the extra line. A permanent `status_failed` delivery does not
 //  present the stream-unavailable alert, and the lookup can still start from
@@ -451,6 +453,68 @@ struct ServiceStatusPresentationTests {
         coordinator.updateUIForNoInternet()
         await coordinator.handleStatusChange(.stopped, reasonKey: "status_no_internet")
         #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: after path loss, reconnect with the sticky pause in place
+    /// leaves a shown informational line and presents no Stream not available
+    /// alert.
+    ///
+    /// Path loss uses ``SharedPlayerManager/stopForNetworkPathLoss()``, which
+    /// keeps the line. The engine reconnect decision then refuses automatic
+    /// replay because ``SharedPlayerManager/canProceedWithPlayback()`` is
+    /// false. A refused replay reports nothing, so `status_paused` does not
+    /// hide the line and `status_stream_unavailable` does not open the alert.
+    /// Listener pause still hides the line; that stays on
+    /// ``listenerPauseHidesTheServiceStatusLine()``. Path loss itself still
+    /// keeps the line; that stays on
+    /// ``pathLossKeepsTheServiceStatusLineOnNoInternetFailure()``.
+    /// The recovery window is closed so a mistaken unavailable status would
+    /// present the alert. No live DNS, no stream, and no path monitor.
+    @Test func pathLossReconnectKeepsTheServiceStatusLineWhilePaused() async {
+        let player = DirectStreamingPlayer.shared
+        let previousHasStartedPlaying = player.hasStartedPlaying
+        player.hasStartedPlaying = true
+        defer {
+            player.hasStartedPlaying = previousHasStartedPlaying
+        }
+
+        let (coordinator, model) = await makeLookupTestHost()
+        var host: ViewController? = ViewController(streamingPlayer: player)
+        coordinator.viewController = host
+        var presented: UIAlertController?
+        coordinator.presentAlert = { presented = $0 }
+
+        await showClosedServiceStatusLine(on: coordinator, model: model)
+
+        await SharedPlayerManager.shared.stopForNetworkPathLoss()
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+
+        let canProceed = await SharedPlayerManager.shared.canProceedWithPlayback()
+        #expect(!canProceed)
+        #expect(!player.hasPermanentError)
+        let mayReplay = DirectStreamingPlayer.shouldAttemptAutomaticReplayOnNetworkReconnect(
+            validationSucceeded: true,
+            playerRate: 0,
+            hasPermanentError: player.hasPermanentError,
+            canProceedWithPlayback: canProceed
+        )
+        #expect(!mayReplay)
+        if mayReplay {
+            // A replay that still called ``play()`` under sticky pause would
+            // report `status_paused`, then the reconnect branch would send
+            // `status_stream_unavailable`.
+            await coordinator.handleStatusChange(.stopped, reasonKey: "status_paused")
+            await coordinator.handleStatusChange(.stopped, reasonKey: "status_stream_unavailable")
+        }
+
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        #expect(presented == nil)
+        #expect(!player.isInInitialRecoveryWindow)
+
+        coordinator.viewController = nil
+        coordinator.presentAlert = nil
+        host = nil
         await ServiceStatusLookup.shared._test_reset()
     }
 

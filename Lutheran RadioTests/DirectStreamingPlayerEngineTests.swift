@@ -19,7 +19,8 @@
 //  ``shouldReplaceCurrentItemWithNilOnStop`` /
 //  ``shouldAllowAudiblePlaybackKick(startedAt:)`` /
 //  ``admitAuthoritativePlayingPublish(inFlight:generation:currentGeneration:nextTicketID:)``
-//  policy (same-generation in-flight ``setPlaying``).
+//  policy (same-generation in-flight ``setPlaying``) and
+//  ``shouldAttemptAutomaticReplayOnNetworkReconnect(validationSucceeded:playerRate:hasPermanentError:canProceedWithPlayback:)``.
 //
 //  - SeeAlso: ``DirectStreamingPlayer``, ``SharedPlayerManager``,
 //    ``DirectStreamingPlayer/configureAudioSessionAsync()``,
@@ -31,6 +32,7 @@
 //    ``DirectStreamingPlayer/explicitBackgroundPlayHoldDecision(signal:context:)``,
 //    ``DirectStreamingPlayer/shouldReplaceCurrentItemWithNilOnStop(reason:)``,
 //    ``DirectStreamingPlayer/shouldAllowAudiblePlaybackKick(startedAt:)``,
+//    ``DirectStreamingPlayer/shouldAttemptAutomaticReplayOnNetworkReconnect(validationSucceeded:playerRate:hasPermanentError:canProceedWithPlayback:)``,
 //    docs/Live-Activity-Stacking-and-Media-Surfaces.md,
 //    docs/Widget-Presentation-Dataflow.md (user-initiated main open),
 //    docs/cold-launch-streamplay-regression-checklist.md.
@@ -630,6 +632,68 @@ final class DirectStreamingPlayerEngineTests: XCTestCase {
             ),
             .waitForReadyToPlay,
             "Unknown item must stay on waitForReadyToPlay; recovery attach uses that same kick"
+        )
+    }
+
+    /// Protects: engine reconnect auto-replay stays off when playback intent
+    /// refuses play, including the sticky pause that path loss leaves.
+    ///
+    /// ``play()`` already refuses that intent, but the refusal reports
+    /// `status_paused`, which hides a shown informational service-status line.
+    /// The reconnect branch consults this helper and, when it returns false,
+    /// does not call ``play()`` and does not send `status_stream_unavailable`.
+    /// Replay stays allowed when validation succeeded, the rate is 0, there is
+    /// no permanent error, and intent still allows play. This check does not
+    /// start the path monitor, open a stream, or query DNS.
+    ///
+    /// - SeeAlso: ``DirectStreamingPlayer/shouldAttemptAutomaticReplayOnNetworkReconnect(validationSucceeded:playerRate:hasPermanentError:canProceedWithPlayback:)``,
+    ///   ``SharedPlayerManager/canProceedWithPlayback()``,
+    ///   ``SharedPlayerManager/stopForNetworkPathLoss()``
+    func testNetworkReconnectAutomaticReplayRequiresPlaybackIntent() {
+        XCTAssertFalse(
+            DirectStreamingPlayer.shouldAttemptAutomaticReplayOnNetworkReconnect(
+                validationSucceeded: true,
+                playerRate: 0,
+                hasPermanentError: false,
+                canProceedWithPlayback: false
+            ),
+            "Sticky pause after path loss must refuse automatic replay"
+        )
+        XCTAssertTrue(
+            DirectStreamingPlayer.shouldAttemptAutomaticReplayOnNetworkReconnect(
+                validationSucceeded: true,
+                playerRate: 0,
+                hasPermanentError: false,
+                canProceedWithPlayback: true
+            ),
+            "Reconnect may replay when validation succeeded, the rate is 0, there is no permanent error, and intent allows play"
+        )
+        XCTAssertFalse(
+            DirectStreamingPlayer.shouldAttemptAutomaticReplayOnNetworkReconnect(
+                validationSucceeded: false,
+                playerRate: 0,
+                hasPermanentError: false,
+                canProceedWithPlayback: true
+            ),
+            "Failed reconnect validation must not start automatic replay"
+        )
+        XCTAssertFalse(
+            DirectStreamingPlayer.shouldAttemptAutomaticReplayOnNetworkReconnect(
+                validationSucceeded: true,
+                playerRate: 1,
+                hasPermanentError: false,
+                canProceedWithPlayback: true
+            ),
+            "A non-zero player rate must not start automatic replay"
+        )
+        XCTAssertFalse(
+            DirectStreamingPlayer.shouldAttemptAutomaticReplayOnNetworkReconnect(
+                validationSucceeded: true,
+                playerRate: 0,
+                hasPermanentError: true,
+                canProceedWithPlayback: true
+            ),
+            "A permanent stream error must not start automatic replay"
         )
     }
 

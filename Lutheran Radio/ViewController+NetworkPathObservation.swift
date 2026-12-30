@@ -200,8 +200,10 @@ extension ViewController {
     ///   (visual state, persistence, Now Playing, and widget/LA snapshots are updated by `play()`).
     ///   If intent is `.userPaused` / `.securityLocked` / `.cleared`, no playback is started.
     /// - Note: The explicit validation success check is the preserved reconnection trigger.
-    ///   `SPM.play()` will validate again internally (safe). Engine-side reconnect may also
-    ///   call `DirectStreamingPlayer.play()` when rate is zero; both paths honor `canProceed`.
+    ///   `SPM.play()` will validate again internally (safe). Engine-side reconnect
+    ///   also checks ``SharedPlayerManager/canProceedWithPlayback()`` before
+    ///   `DirectStreamingPlayer.play()`. A sticky pause after path loss refuses
+    ///   that replay and sends no status, so a shown service-status line stays.
     /// - SeeAlso: ``SharedPlayerManager/play()``, ``SharedPlayerManager/userRequestedPlay()``,
     ///   ``SharedPlayerManager/canProceedWithPlayback()``, ``SharedPlayerManager/currentPlaybackIntent``,
     ///   `DirectStreamingPlayer.resetTransientErrors()`, ``DirectStreamingPlayer/onNetworkPathChange``,
