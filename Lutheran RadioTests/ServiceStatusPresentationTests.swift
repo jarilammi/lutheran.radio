@@ -9,10 +9,11 @@
 //  service-status line. Connecting chrome does not start the lookup. Recovery
 //  during an in-flight lookup hides the line, and a late result does not
 //  restore it. Listener pause hides a shown line. Failure teardown and path
-//  loss that still shows the no-internet failure leave it. A permanent
-//  `status_failed` delivery does not present the stream-unavailable alert,
-//  and the lookup can still start from that key. No live DNS and
-//  no stream playback.
+//  loss that still shows the no-internet failure leave it. A no-internet
+//  update leaves painted failure chrome in place, and the first lookup can
+//  still show the extra line. A permanent `status_failed` delivery does not
+//  present the stream-unavailable alert, and the lookup can still start from
+//  that key. No live DNS and no stream playback.
 //
 //  The coordinator lookup path uses ``ServiceStatusLookup/shared``. These tests
 //  run serialized so one case cannot reset the DEBUG TXT stub while another
@@ -449,6 +450,34 @@ struct ServiceStatusPresentationTests {
         #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
         coordinator.updateUIForNoInternet()
         await coordinator.handleStatusChange(.stopped, reasonKey: "status_no_internet")
+        #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
+        await ServiceStatusLookup.shared._test_reset()
+    }
+
+    /// Protects: a no-internet update leaves painted failure chrome in place,
+    /// and the first lookup can still show the extra line.
+    ///
+    /// ``updateUIForNoInternet()`` queues main-queue work after the grey pause
+    /// is already painted. That work must keep ``PlayerViewModel/visualState``
+    /// on the failure the coordinator applied. The finished lookup reads the
+    /// same chrome as the lookup start, so the first closed line can appear.
+    /// Connecting chrome still does not start the lookup; that stays on
+    /// ``connectingChromeDoesNotStartLookupUntilFailureIsVisible()``.
+    /// No live DNS and no stream.
+    @Test func noInternetFailureKeepsPaintedChromeAndShowsTheFirstLine() async {
+        let (coordinator, model) = await makeLookupTestHost()
+        #expect(model.visualState == .userPaused)
+        #expect(coordinator.lastAppliedVisualState == .userPaused)
+
+        coordinator.updateUIForNoInternet()
+        await coordinator.handleStatusChange(.stopped, reasonKey: "status_no_internet")
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async {
+                continuation.resume()
+            }
+        }
+        #expect(model.visualState == .userPaused)
+        await coordinator.serviceStatusLookupTask?.value
         #expect(model.serviceStatusLine == String(localized: "service_status_closed", table: "Localizable"))
         await ServiceStatusLookup.shared._test_reset()
     }

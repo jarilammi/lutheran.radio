@@ -217,6 +217,14 @@ extension RadioPlayerCoordinator {
         }
     }
 
+    /// Announces Offline and clears the program title after path loss.
+    ///
+    /// Painted failure chrome stays as ``updateUI(for:)`` left it. This path
+    /// does not move ``PlayerViewModel/visualState`` to Connecting, so the
+    /// status pill and the extra service-status line keep the visible failure.
+    ///
+    /// - SeeAlso: ``safeUpdateStatusLabel(text:backgroundColor:textColor:isPermanentError:)``,
+    ///   ``updateUI(for:)``, ``stopPlaybackForNetworkPathLoss()``
     func updateUIForNoInternet() {
         safeUpdateStatusLabel(
             text: String(localized: "status_no_internet", table: "Localizable"),
@@ -224,9 +232,9 @@ extension RadioPlayerCoordinator {
             textColor: .white,
             isPermanentError: false
         )
-        // Metadata + play/pause glyph now driven by VM for SwiftUI views.
+        // Metadata is driven by the view model. Chrome visual stays the
+        // failure the coordinator already painted.
         viewModel?.currentMetadata = nil
-        // visualState update will cause the controls to show correct glyph.
     }
 
     /// Thin persist forwarder: writes the authoritative `PersistedWidgetState` snapshot
@@ -244,11 +252,16 @@ extension RadioPlayerCoordinator {
         }
     }
 
+    /// Announces an important status string and saves widget state.
+    ///
+    /// The SwiftUI pill is driven by ``updateUI(for:)``. This path does not
+    /// change ``PlayerViewModel/visualState``. A no-internet update therefore
+    /// leaves painted failure chrome in place, including the grey pause.
+    ///
+    /// - SeeAlso: ``updateUIForNoInternet()``, ``updateUI(for:)``
     func safeUpdateStatusLabel(text: String, backgroundColor: UIColor, textColor: UIColor, isPermanentError: Bool) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            // VM drives SwiftUI status pill
-            viewModel?.visualState = .prePlay // placeholder; real state comes from caller
 
             if text != String(localized: "status_playing", table: "Localizable") {
                 self.saveStateForWidget()
@@ -948,10 +961,12 @@ extension RadioPlayerCoordinator {
             guard !Task.isCancelled else { return }
             // First paint stays hidden while chrome is still Connecting. A line
             // already showing stays, even if a later Connecting paint arrived.
+            // Read the same chrome as the lookup start: last applied visual,
+            // then the view model.
             let lineAlreadyShowing = !(self.viewModel?.serviceStatusLine ?? "").isEmpty
             guard lineAlreadyShowing
                     || ServiceStatusLookupTrigger.isFailureChromeVisible(
-                        self.viewModel?.visualState
+                        self.lastAppliedVisualState ?? self.viewModel?.visualState
                     ) else {
                 return
             }
