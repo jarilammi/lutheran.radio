@@ -402,6 +402,12 @@ struct LutheranRadioLiveActivityWidget: Widget {
                     }
                 }
                 .buttonStyle(.plain)
+                // Same action name as the expanded Dynamic Island button: pause
+                // while audible, play otherwise. Without this label VoiceOver
+                // reads the glyph's own name.
+                .accessibilityLabel(
+                    liveActivityPlaybackControlActionLabel(isActivelyPlaying: isPlaying)
+                )
             } minimal: {
                 ZStack {
                     // Status background closes over hoisted statusPres; icon choice (play vs radio)

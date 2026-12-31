@@ -45,8 +45,9 @@ import WidgetSurface
 /// In addition, the manager consumes the Live Activity attribute events
 /// stream (`contentUpdates` yielding `ActivityContent<ContentState>`). On
 /// yield we align `lastPushedContent` (for stronger diff-driven suppression).
-/// Stream termination triggers local self-healing hygiene. Process exit and
-/// cold-launch residual reaping are handled by ``handleAppWillTerminate()``
+/// Stream termination triggers local self-healing hygiene only for the watch
+/// that is still current and the activity that watch belonged to. Process exit
+/// and cold-launch residual reaping are handled by ``handleAppWillTerminate()``
 /// and ``observeExistingActivities()`` respectively.
 ///
 /// See the implementation of ``beginObservingActivityEvents(_:)`` and the
@@ -1154,12 +1155,19 @@ class RadioLiveActivityManager: ObservableObject {
 
     #if DEBUG
     /// When true, attribute-events observation termination performs the same local cleanup
-    /// as production ``performAttributeObservationTerminationHygiene()`` when
-    /// ``currentActivity`` is non-nil, without ActivityKit IPC.
+    /// as production ``performAttributeObservationTerminationHygiene(observationGeneration:observedActivityId:)``
+    /// when ``currentActivity`` is non-nil, without ActivityKit IPC.
     ///
     /// Used exclusively by ``_test_beginObservingSyntheticContentUpdates(_:)`` and
     /// RadioLiveActivityManagerTests.
     private var _test_harnessSimulatesActiveActivity = false
+
+    /// Stand-in owned Live Activity id for attribute-observation tests.
+    ///
+    /// Unit tests cannot construct a real ``Activity`` without ActivityKit IPC.
+    /// Termination hygiene compares this id with the id captured when the watch
+    /// started, the same way production compares ``currentActivity`` ids.
+    private var _test_harnessOwnedActivityId: String?
     #endif
 
     /// Consolidated observer for the Live Activity attribute events stream
@@ -1167,6 +1175,16 @@ class RadioLiveActivityManager: ObservableObject {
     /// common implementation) while continuing to publish the resulting task
     /// into the `activityObservationTask` seam for test isolation.
     private let activityEventObserver = WidgetEventObserver<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>()
+
+    /// Generation of the Live Activity content watch.
+    ///
+    /// Advanced when a watch starts so a cancelled or replaced watch cannot
+    /// clear a newer activity. A watch that is still the current generation
+    /// still runs dismissal cleanup when its own activity ends.
+    ///
+    /// - SeeAlso: ``beginObservingActivityEvents(_:)``,
+    ///   ``performAttributeObservationTerminationHygiene(observationGeneration:observedActivityId:)``.
+    private var activityObservationGeneration: UInt64 = 0
 
     #if DEBUG
     /// Robust detection of unit / UI test execution under DEBUG.
@@ -10093,10 +10111,31 @@ class RadioLiveActivityManager: ObservableObject {
     ///
     /// Self-healing hygiene runs when ``currentActivity`` is still non-nil (for example
     /// after system dismissal) so stale references do not drive spurious update attempts.
-    private func performAttributeObservationTerminationHygiene() {
+    ///
+    /// Cleanup runs only when `observationGeneration` is still the current watch
+    /// and the owned activity is still the one that watch belonged to. A watch
+    /// cancelled by an end path, or replaced by a newer watch, must not clear a
+    /// newer activity or its saved Live Activity values. ``WidgetEventObserver``
+    /// still invokes `onTermination` after cancel, so the generation and id are
+    /// captured at the call site and checked here.
+    ///
+    /// - Parameters:
+    ///   - observationGeneration: Generation captured when this watch started.
+    ///   - observedActivityId: Activity id captured when this watch started, or
+    ///     `nil` when the watch had no owned id (synthetic tests without a stand-in id).
+    /// - SeeAlso: ``beginObservingActivityEvents(_:)``,
+    ///   ``activityObservationGeneration``,
+    ///   docs/Widget-Presentation-Dataflow.md.
+    private func performAttributeObservationTerminationHygiene(
+        observationGeneration: UInt64,
+        observedActivityId: String?
+    ) {
+        guard observationGeneration == activityObservationGeneration else { return }
+        guard currentOwnedLiveActivityId() == observedActivityId else { return }
         #if DEBUG
         if _test_harnessSimulatesActiveActivity {
             _test_harnessSimulatesActiveActivity = false
+            _test_harnessOwnedActivityId = nil
             cancelPostSettledLanguageEnsureRetries()
             cancelPostSettledPlayingEnsureRetries()
             cancelAllPostQuietLongHorizonEnsure()
@@ -10159,17 +10198,23 @@ class RadioLiveActivityManager: ObservableObject {
     ///   ``WidgetEventObserver``.
     /// - SeeAlso: ``beginObservingActivityEvents(_:)``, RadioLiveActivityManagerTests,
     ///   ``_test_wouldSuppressLiveActivityUpdate(visualState:streamMetadata:)``,
-    ///   ``_test_setHarnessSimulatesActiveActivity(_:)``.
+    ///   ``_test_setHarnessSimulatesActiveActivity(_:)``,
+    ///   ``_test_setHarnessOwnedActivityId(_:)``.
     func _test_beginObservingSyntheticContentUpdates(
         _ stream: AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>
     ) {
+        let generation = advanceActivityObservationGeneration()
+        let observedActivityId = currentOwnedLiveActivityId()
         activityEventObserver.beginObserving(
             stream,
             onElement: { [weak self] content in
                 self?.handleActivityContentUpdate(content)
             },
             onTermination: { [weak self] in
-                self?.performAttributeObservationTerminationHygiene()
+                self?.performAttributeObservationTerminationHygiene(
+                    observationGeneration: generation,
+                    observedActivityId: observedActivityId
+                )
             }
         )
         publishActivityObservationTask()
@@ -11627,6 +11672,26 @@ class RadioLiveActivityManager: ObservableObject {
     /// creating a real ``Activity``.
     func _test_setHarnessSimulatesActiveActivity(_ simulates: Bool) {
         _test_harnessSimulatesActiveActivity = simulates
+        if !simulates {
+            _test_harnessOwnedActivityId = nil
+        }
+    }
+
+    /// Marks a stand-in owned Live Activity id for observation-termination tests.
+    ///
+    /// Setting a non-nil id also enables ``_test_harnessSimulatesActiveActivity``.
+    /// Passing `nil` clears the stand-in id and the harness flag.
+    ///
+    /// - SeeAlso: ``_test_setHarnessSimulatesActiveActivity(_:)``,
+    ///   ``_test_beginObservingSyntheticContentUpdates(_:)``.
+    func _test_setHarnessOwnedActivityId(_ id: String?) {
+        _test_harnessOwnedActivityId = id
+        _test_harnessSimulatesActiveActivity = id != nil
+    }
+
+    /// Stand-in owned Live Activity id currently marked for observation tests.
+    func _test_currentHarnessOwnedActivityId() -> String? {
+        _test_harnessOwnedActivityId
     }
 
     /// Cancels synthetic attribute-events observation through the consolidated observer.
@@ -11722,10 +11787,13 @@ class RadioLiveActivityManager: ObservableObject {
     /// - Precondition: Must be invoked on the main actor.
     /// - Postcondition: `activityObservationTask` holds a live task that will
     ///   run until cancelled. Any prior observation task is cancelled first.
+    ///   ``activityObservationGeneration`` advances so the prior watch cannot
+    ///   clear this activity when its `onTermination` later runs.
     /// - Important: The yielded `contentState` is used to keep
     ///   `lastPushedContent` authoritative. Terminal states trigger local
     ///   cleanup so that `currentActivity` never points at a surface the system
-    ///   has already dismissed.
+    ///   has already dismissed. Cleanup runs only for the watch that is still
+    ///   current and the activity that watch belonged to.
     /// - Note: This is the concrete implementation of the "events stream
     ///   optimization" for Live Activities. It is additive; the existing
     ///   diff-driven `updateCurrentActivity` contract and all call sites from
@@ -11752,16 +11820,47 @@ class RadioLiveActivityManager: ObservableObject {
         // The concrete Activity contentUpdates sequence is not Sendable; the
         // unsafe overload + unsafe expression + nonisolated(unsafe) let at
         // materialization satisfy the bridge (consistent with prior direct code).
+        let generation = advanceActivityObservationGeneration()
+        let observedActivityId = activity.id
         activityEventObserver.beginObserving(
             unsafeSequence: unsafe contentUpdates,
             onElement: { [weak self] content in
                 self?.handleActivityContentUpdate(content)
             },
             onTermination: { [weak self] in
-                self?.performAttributeObservationTerminationHygiene()
+                self?.performAttributeObservationTerminationHygiene(
+                    observationGeneration: generation,
+                    observedActivityId: observedActivityId
+                )
             }
         )
         publishActivityObservationTask()
+    }
+
+    /// Advances ``activityObservationGeneration`` and returns the new value.
+    ///
+    /// Called when a content watch starts. The captured generation is passed
+    /// into termination hygiene so a later watch cannot be cleared by an
+    /// earlier watch's `onTermination`.
+    private func advanceActivityObservationGeneration() -> UInt64 {
+        activityObservationGeneration &+= 1
+        return activityObservationGeneration
+    }
+
+    /// Owned Live Activity id for the current watch, if any.
+    ///
+    /// Production reads ``currentActivity``. DEBUG tests may supply a stand-in
+    /// id through ``_test_setHarnessOwnedActivityId(_:)`` because a real
+    /// ``Activity`` cannot be constructed without ActivityKit IPC.
+    private func currentOwnedLiveActivityId() -> String? {
+        if let id = currentActivity?.id {
+            return id
+        }
+        #if DEBUG
+        return _test_harnessOwnedActivityId
+        #else
+        return nil
+        #endif
     }
 }
 

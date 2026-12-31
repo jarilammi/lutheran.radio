@@ -11,7 +11,8 @@
 //
 //  Attribute-events tests consume DEBUG synthetic-stream seams on the manager
 //  (`_test_beginObservingSyntheticContentUpdates`, `_test_wouldSuppressLiveActivityUpdate`,
-//  `_test_setHarnessSimulatesActiveActivity`, `_test_cancelAttributeEventObservation`,
+//  `_test_setHarnessSimulatesActiveActivity`, `_test_setHarnessOwnedActivityId`,
+//  `_test_cancelAttributeEventObservation`,
 //  `_test_finalEndContentState`, `_test_systemResidualIdsToReap`,
 //  `_test_shouldUseFullResidualEnd`, `_test_shouldIssueInteractiveLiveActivityRequest`,
 //  `_test_shouldSkipUnownedResidualSweepWhileInteractiveRequestInFlight`,
@@ -61,6 +62,8 @@ class RadioLiveActivityManagerTests: XCTestCase {
         // surface.
         // (internal visibility via @testable for the property itself.)
         manager.currentActivity = nil
+        manager._test_setHarnessOwnedActivityId(nil)
+        manager._test_setHarnessSimulatesActiveActivity(false)
         manager._test_setPendingInteractiveLiveActivityEnsure(false)
         manager._test_setLanguageEnsureQuietPendingDestination(nil)
         manager._test_setExplicitPauseNeedsDestinationLanguageUpdate(false)
@@ -81,6 +84,8 @@ class RadioLiveActivityManagerTests: XCTestCase {
         manager?._test_setPlayingEnsureQuietPending(false)
         manager?._test_cancelAllPostQuietLongHorizonEnsure()
         manager?._test_clearLastPushedContent()
+        manager?._test_setHarnessOwnedActivityId(nil)
+        manager?._test_setHarnessSimulatesActiveActivity(false)
         manager?.stopLocalUpdateTimer()
         manager?.activityObservationTask?.cancel()
         SharedPlayerManager._test_setIsRunningAsIOSAppOnMac(nil)
@@ -7611,5 +7616,157 @@ class RadioLiveActivityManagerTests: XCTestCase {
             secondContent.state,
             "Prior stream must not update lastPushedContent after restart"
         )
+    }
+
+    /// A watch cancelled the way an end path cancels must not clear a newer owned
+    /// activity when the cancelled watch later finishes.
+    ///
+    /// **Invariant protected:** ``WidgetEventObserver`` still runs `onTermination`
+    /// after cancel. If that cleanup ignored which watch ended, it would nil the
+    /// newer activity, ``lastPushedContent``, and the saved Live Activity toggle
+    /// and language values. Dynamic Island and Lock Screen would then stop
+    /// following playback until the surface was recreated.
+    ///
+    /// The cancelled watch is left to finish only after activity B is owned, so
+    /// the stale cleanup would have a newer surface to clear. Stand-in ids avoid
+    /// ActivityKit IPC.
+    ///
+    /// - SeeAlso: ``RadioLiveActivityManager/_test_setHarnessOwnedActivityId(_:)``,
+    ///   ``RadioLiveActivityManager/_test_cancelAttributeEventObservation()``,
+    ///   ``RadioLiveActivityManager/_test_beginObservingSyntheticContentUpdates(_:)``.
+    func testCancelledAttributeObservationDoesNotClearNewerOwnedActivity() async {
+        let activityA = "owned-activity-a"
+        let activityB = "owned-activity-b"
+        let contentA = makeActivityContent(
+            visualState: .playing,
+            metadata: StreamProgramMetadata(programTitle: "Activity A", speaker: nil),
+            currentLanguage: "fi"
+        )
+        let contentB = makeActivityContent(
+            visualState: .userPaused,
+            metadata: StreamProgramMetadata(programTitle: "Activity B", speaker: nil),
+            currentLanguage: "de"
+        )
+
+        var continuationA: AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>.Continuation?
+        let streamA = AsyncStream { continuationA = $0 }
+        manager._test_setHarnessOwnedActivityId(activityA)
+        SharedPlayerManager.persistLiveActivityToggleVisualStateMirror(.playing)
+        SharedPlayerManager.persistLiveActivityLanguageMirror("fi")
+        manager._test_beginObservingSyntheticContentUpdates(streamA)
+        continuationA?.yield(contentA)
+        let populatedA = await waitUntil({ self.manager.lastPushedContent == contentA.state })
+        XCTAssertTrue(populatedA, "Precondition: watch A must populate lastPushedContent")
+        XCTAssertEqual(manager._test_currentHarnessOwnedActivityId(), activityA)
+
+        // End-path cancel: observation stops, but this test does not clear B later.
+        manager._test_cancelAttributeEventObservation()
+
+        var continuationB: AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>.Continuation?
+        let streamB = AsyncStream { continuationB = $0 }
+        manager._test_setHarnessOwnedActivityId(activityB)
+        SharedPlayerManager.persistLiveActivityToggleVisualStateMirror(.userPaused)
+        SharedPlayerManager.persistLiveActivityLanguageMirror("de")
+        manager._test_beginObservingSyntheticContentUpdates(streamB)
+        continuationB?.yield(contentB)
+        let populatedB = await waitUntil({ self.manager.lastPushedContent == contentB.state })
+        XCTAssertTrue(populatedB, "Precondition: watch B must populate lastPushedContent")
+
+        // Give the cancelled watch A time to run onTermination after B is owned.
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(200))
+
+        XCTAssertEqual(
+            manager._test_currentHarnessOwnedActivityId(),
+            activityB,
+            "Cancelled watch A must not clear newer owned activity B"
+        )
+        XCTAssertEqual(
+            manager.lastPushedContent,
+            contentB.state,
+            "Cancelled watch A must not clear lastPushedContent for activity B"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadLiveActivityToggleVisualStateMirror(),
+            .userPaused,
+            "Cancelled watch A must not clear the saved Live Activity toggle for B"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadLiveActivityLanguageMirror(),
+            "de",
+            "Cancelled watch A must not clear the saved Live Activity language for B"
+        )
+        continuationA?.finish()
+        continuationB?.finish()
+    }
+
+    /// Replacing the content watch while an activity stays owned must not clear
+    /// that activity when the replaced watch finishes.
+    ///
+    /// **Invariant protected:** ``beginObservingActivityEvents(_:)`` cancels the
+    /// prior watch and starts a new one for the same owned surface (for example
+    /// the re-bind after a failed request). The replaced watch still runs
+    /// `onTermination`. That cleanup must leave ownership, ``lastPushedContent``,
+    /// and the saved Live Activity values in place.
+    ///
+    /// - SeeAlso: ``RadioLiveActivityManager/_test_beginObservingSyntheticContentUpdates(_:)``,
+    ///   ``RadioLiveActivityManager/_test_setHarnessOwnedActivityId(_:)``.
+    func testReplacementAttributeObservationDoesNotClearOwnedActivity() async {
+        let activityA = "owned-activity-a"
+        let firstContent = makeActivityContent(
+            visualState: .playing,
+            metadata: StreamProgramMetadata(programTitle: "Owned A", speaker: nil),
+            currentLanguage: "sv"
+        )
+        let replacementContent = makeActivityContent(
+            visualState: .playing,
+            metadata: StreamProgramMetadata(programTitle: "Owned A replacement", speaker: nil),
+            currentLanguage: "sv"
+        )
+
+        var firstContinuation: AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>.Continuation?
+        let firstStream = AsyncStream { firstContinuation = $0 }
+        manager._test_setHarnessOwnedActivityId(activityA)
+        SharedPlayerManager.persistLiveActivityToggleVisualStateMirror(.playing)
+        SharedPlayerManager.persistLiveActivityLanguageMirror("sv")
+        manager._test_beginObservingSyntheticContentUpdates(firstStream)
+        firstContinuation?.yield(firstContent)
+        let firstReady = await waitUntil({ self.manager.lastPushedContent == firstContent.state })
+        XCTAssertTrue(firstReady, "Precondition: first watch must populate lastPushedContent")
+
+        var replacementContinuation: AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>.Continuation?
+        let replacementStream = AsyncStream { replacementContinuation = $0 }
+        manager._test_beginObservingSyntheticContentUpdates(replacementStream)
+        replacementContinuation?.yield(replacementContent)
+        let replacementReady = await waitUntil({
+            self.manager.lastPushedContent == replacementContent.state
+        })
+        XCTAssertTrue(replacementReady, "Replacement watch must deliver from the new stream")
+
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(200))
+
+        XCTAssertEqual(
+            manager._test_currentHarnessOwnedActivityId(),
+            activityA,
+            "Replaced watch must not clear ownership of activity A"
+        )
+        XCTAssertEqual(
+            manager.lastPushedContent,
+            replacementContent.state,
+            "Replaced watch must not clear lastPushedContent after the replacement watch"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadLiveActivityToggleVisualStateMirror(),
+            .playing,
+            "Replaced watch must not clear the saved Live Activity toggle"
+        )
+        XCTAssertEqual(
+            SharedPlayerManager.loadLiveActivityLanguageMirror(),
+            "sv",
+            "Replaced watch must not clear the saved Live Activity language"
+        )
+        firstContinuation?.finish()
+        replacementContinuation?.finish()
     }
 }
