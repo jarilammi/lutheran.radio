@@ -260,6 +260,90 @@ public actor ServiceStatusLookup {
         cachedStatus = nil
         return await lookupIfNeeded()
     }
+
+    /// One synthetic dns_sd callback. Flag bits stay inside Core so tests do not
+    /// re-encode `kDNSServiceFlagsSecure`.
+    ///
+    /// - SeeAlso: ``_test_driveDNSSECCallbacks(_:)``, docs/Service-Status-TXT.md
+    enum _TestServiceStatusDNSEvent: Sendable {
+        /// TXT data callback (`Add` set).
+        case record([String], moreComing: Bool)
+        /// Removal (`Add` clear) carrying the copied character-strings.
+        case removal([String])
+        /// Removal with no usable strings. The reducer fails closed and clears the buffer.
+        case removalWithoutUsableStrings
+        /// Zero-length Secure status (`Validate` + `Add` + `Secure`).
+        case secureStatus(moreComing: Bool)
+    }
+
+    /// Disposition of one synthetic callback after the mutex is released.
+    enum _TestServiceStatusDNSStep: Sendable, Equatable {
+        case waiting
+        case alreadyFinished
+        case secure(records: [[String]])
+        case failed
+        case noCallback
+    }
+
+    /// Steps plus how many times the session resumed the continuation.
+    ///
+    /// `completionCount` must be 1 after a finish and 0 while still waiting.
+    struct _TestServiceStatusDNSTrace: Sendable, Equatable {
+        var steps: [_TestServiceStatusDNSStep]
+        var completionCount: Int
+    }
+
+    /// Drives the service-status DNS-SD reducer with prepared callbacks.
+    ///
+    /// Does not open DNS or DNS-SD. A removal drops the matching buffered
+    /// record before a later Secure status can publish the set.
+    ///
+    /// - Parameter events: Callbacks in delivery order.
+    /// - Returns: One step per event, and the number of continuation resumes.
+    /// - SeeAlso: ``SecurityModelValidator/_test_driveDNSSECCallbacks(_:)``,
+    ///   ``ServiceStatusRecordParser``, docs/Service-Status-TXT.md
+    static func _test_driveDNSSECCallbacks(
+        _ events: [_TestServiceStatusDNSEvent]
+    ) -> _TestServiceStatusDNSTrace {
+        let completionCount = Mutex(0)
+        let context = ServiceStatusQueryContext { _ in
+            completionCount.withLock { count in
+                count += 1
+            }
+        }
+        var steps: [_TestServiceStatusDNSStep] = []
+        steps.reserveCapacity(events.count)
+        for event in events {
+            let prepared = preparedServiceStatusCallback(for: event)
+            let ingest = context.ingestPrepared(
+                flags: prepared.flags,
+                errorCode: DNSServiceErrorType(kDNSServiceErr_NoError),
+                rdlen: prepared.rdlen,
+                copied: prepared.copied
+            )
+            switch ingest {
+            case .waiting:
+                steps.append(.waiting)
+            case .alreadyFinished:
+                steps.append(.alreadyFinished)
+            case .finish(_, let result):
+                // Production `deliver` also `Unmanaged.release`s a retained
+                // context. This seam never `passRetained`, so it resumes the
+                // completion without that release and without a DNSServiceRef.
+                context.completion(result)
+                switch result {
+                case .secure(let records):
+                    steps.append(.secure(records: records))
+                case .failed:
+                    steps.append(.failed)
+                case .noCallback:
+                    steps.append(.noCallback)
+                }
+            }
+        }
+        let count = completionCount.withLock { $0 }
+        return _TestServiceStatusDNSTrace(steps: steps, completionCount: count)
+    }
     #endif
 }
 
@@ -455,6 +539,31 @@ private final class ServiceStatusQueryContext: Sendable {
         }
     }
 
+    #if DEBUG
+    /// Test entry that already holds copied character-strings (no `rdata` borrow).
+    ///
+    /// Does not open DNS or DNS-SD. Production ingest copies during the callback,
+    /// then uses the same reducer.
+    func ingestPrepared(
+        flags: UInt32,
+        errorCode: DNSServiceErrorType,
+        rdlen: Int,
+        copied: ServiceStatusCopiedTXT
+    ) -> ServiceStatusIngest {
+        session.withLock { state in
+            if state.didFinish { return .alreadyFinished }
+            state.callbackCount += 1
+            if errorCode != kDNSServiceErr_NoError {
+                return finish(&state, .failed)
+            }
+            if serviceStatusIsValidationDelivery(flags: flags, rdlen: rdlen) {
+                return reduceValidationStatus(&state, flags: flags)
+            }
+            return reduceRecord(&state, flags: flags, copied: copied)
+        }
+    }
+    #endif
+
     func deliver(_ ingest: ServiceStatusIngest) {
         guard case .finish(let bits, let result) = ingest else { return }
         deallocateServiceStatusRef(bits: bits)
@@ -541,6 +650,12 @@ private func copyServiceStatusTXT(
 
 /// Applies one TXT data callback. Buffers character-strings. Does not finish
 /// unless Secure status was already observed and this callback ends the burst.
+///
+/// A removal (`Add` clear) drops one buffered record equal to the copied
+/// character-strings and clears the prior Secure mark. A removal with no
+/// usable strings (`.none` or `.malformed`) clears the buffer. `dns_sd.h`:
+/// when Add is not set, DNSSEC status of the RRSet delivered so far is no
+/// longer valid.
 private func reduceRecord(
     _ state: inout ServiceStatusQuerySession,
     flags: UInt32,
@@ -548,6 +663,14 @@ private func reduceRecord(
 ) -> ServiceStatusIngest {
     let isAdd = (flags & UInt32(kDNSServiceFlagsAdd)) != 0
     if !isAdd {
+        switch copied {
+        case .strings(let strings):
+            if let index = state.records.firstIndex(of: strings) {
+                state.records.remove(at: index)
+            }
+        case .none, .malformed:
+            state.records.removeAll()
+        }
         state.sawSecureStatus = false
         return .waiting
     }
@@ -627,6 +750,34 @@ private func serviceStatusIsValidationDelivery(flags: UInt32, rdlen: Int) -> Boo
 private func serviceStatusHasMoreComing(_ flags: UInt32) -> Bool {
     (flags & UInt32(kDNSServiceFlagsMoreComing)) != 0
 }
+
+#if DEBUG
+/// Maps a synthetic event onto the prepared callback the production reducer uses.
+private func preparedServiceStatusCallback(
+    for event: ServiceStatusLookup._TestServiceStatusDNSEvent
+) -> (flags: UInt32, rdlen: Int, copied: ServiceStatusCopiedTXT) {
+    switch event {
+    case .record(let strings, let moreComing):
+        var flags = UInt32(kDNSServiceFlagsAdd)
+        if moreComing {
+            flags |= UInt32(kDNSServiceFlagsMoreComing)
+        }
+        return (flags, 1, .strings(strings))
+    case .removal(let strings):
+        return (0, 1, .strings(strings))
+    case .removalWithoutUsableStrings:
+        return (0, 1, .none)
+    case .secureStatus(let moreComing):
+        var flags = UInt32(kDNSServiceFlagsSecure)
+            | UInt32(kDNSServiceFlagsAdd)
+            | UInt32(kDNSServiceFlagsValidate)
+        if moreComing {
+            flags |= UInt32(kDNSServiceFlagsMoreComing)
+        }
+        return (flags, 0, .none)
+    }
+}
+#endif
 
 private let serviceStatusDNSCallback: DNSServiceQueryRecordReply = {
     sdRef, flags, interfaceIdx, errorCode, fullName, rrtype, rrclass, rdlen, rdata, ttl, ctx in

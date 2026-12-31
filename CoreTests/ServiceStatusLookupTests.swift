@@ -9,7 +9,8 @@
 //  Recovery keeps the last finished result so a later failure inside that window
 //  can reuse it without a second query, including when recovery arrives while
 //  the first lookup is still in flight. A stored nil stays reusable for that
-//  same window. No live DNS.
+//  same window. A DNS-SD removal drops the matching buffered record before
+//  Secure status can publish it. No live DNS.
 //
 //  - SeeAlso: ``ServiceStatusLookup``, ``DNSSECFixtureBuilder/serviceStatusTXT(txt:corruptTXT:omitTXTRecords:omitSignature:nxdomain:)``
 //
@@ -154,6 +155,79 @@ struct ServiceStatusLookupTests {
             now: fixtureNow
         )
         #expect(status == nil)
+    }
+}
+
+// MARK: - DNS-SD removal (prepared callbacks, no live DNS)
+
+@Suite("Service status DNS-SD removal")
+struct ServiceStatusDNSRemovalTests {
+    private let fixtureNow = DNSSECFixtureBuilder.now
+    private let validClosed = ["v=1 state=closed"]
+    /// Seven UTC days after ``DNSSECFixtureBuilder/now`` (2025-06-15), inside the 31-day window.
+    private let validOutage = ["v=1 state=outage until=2025-06-22"]
+
+    /// Protects: a removal drops the matching buffered record. A later Secure
+    /// status with no replacement publishes an empty set, and the parser
+    /// returns nil so a withdrawn record cannot show a line.
+    @Test func removalThenSecureStatusHoldsNoRecords() {
+        let trace = ServiceStatusLookup._test_driveDNSSECCallbacks([
+            .record(validClosed, moreComing: false),
+            .removal(validClosed),
+            .secureStatus(moreComing: false)
+        ])
+        #expect(trace.steps == [
+            .waiting,
+            .waiting,
+            .secure(records: [])
+        ])
+        #expect(trace.completionCount == 1)
+        guard case .secure(let records) = trace.steps.last else {
+            Issue.record("Secure status must finish with a record set")
+            return
+        }
+        #expect(ServiceStatusRecordParser.parse(records: records, now: fixtureNow) == nil)
+    }
+
+    /// Protects: a removal followed by a new record ends with only the new
+    /// record. The withdrawn closed record must not remain in the Secure set.
+    @Test func removalThenReplacementKeepsOnlyTheNewRecord() {
+        let trace = ServiceStatusLookup._test_driveDNSSECCallbacks([
+            .record(validClosed, moreComing: false),
+            .removal(validClosed),
+            .record(validOutage, moreComing: false),
+            .secureStatus(moreComing: false)
+        ])
+        #expect(trace.steps == [
+            .waiting,
+            .waiting,
+            .waiting,
+            .secure(records: [validOutage])
+        ])
+        #expect(trace.completionCount == 1)
+        guard case .secure(let records) = trace.steps.last else {
+            Issue.record("Secure status must finish with a record set")
+            return
+        }
+        #expect(ServiceStatusRecordParser.parse(records: records, now: fixtureNow) == .outage)
+    }
+
+    /// Protects: with no removal, Secure status still returns the added record.
+    @Test func addThenSecureStatusReturnsTheRecord() {
+        let trace = ServiceStatusLookup._test_driveDNSSECCallbacks([
+            .record(validClosed, moreComing: false),
+            .secureStatus(moreComing: false)
+        ])
+        #expect(trace.steps == [
+            .waiting,
+            .secure(records: [validClosed])
+        ])
+        #expect(trace.completionCount == 1)
+        guard case .secure(let records) = trace.steps.last else {
+            Issue.record("Secure status must finish with a record set")
+            return
+        }
+        #expect(ServiceStatusRecordParser.parse(records: records, now: fixtureNow) == .closed)
     }
 }
 
