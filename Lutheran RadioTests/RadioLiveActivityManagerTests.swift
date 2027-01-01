@@ -7627,13 +7627,15 @@ class RadioLiveActivityManagerTests: XCTestCase {
     /// and language values. Dynamic Island and Lock Screen would then stop
     /// following playback until the surface was recreated.
     ///
-    /// The cancelled watch is left to finish only after activity B is owned, so
-    /// the stale cleanup would have a newer surface to clear. Stand-in ids avoid
-    /// ActivityKit IPC.
+    /// The cancelled watch is captured before cancel and awaited after activity B
+    /// is owned, so the stale cleanup would have a newer surface to clear. After
+    /// that, finishing B's stream is a real dismissal of the current watch, and
+    /// tracking must clear. Stand-in ids avoid ActivityKit IPC.
     ///
     /// - SeeAlso: ``RadioLiveActivityManager/_test_setHarnessOwnedActivityId(_:)``,
     ///   ``RadioLiveActivityManager/_test_cancelAttributeEventObservation()``,
-    ///   ``RadioLiveActivityManager/_test_beginObservingSyntheticContentUpdates(_:)``.
+    ///   ``RadioLiveActivityManager/_test_beginObservingSyntheticContentUpdates(_:)``,
+    ///   ``RadioLiveActivityManager/activityObservationTask``.
     func testCancelledAttributeObservationDoesNotClearNewerOwnedActivity() async {
         let activityA = "owned-activity-a"
         let activityB = "owned-activity-b"
@@ -7659,6 +7661,10 @@ class RadioLiveActivityManagerTests: XCTestCase {
         XCTAssertTrue(populatedA, "Precondition: watch A must populate lastPushedContent")
         XCTAssertEqual(manager._test_currentHarnessOwnedActivityId(), activityA)
 
+        // Capture before cancel: the end-path seam nils activityObservationTask.
+        let cancelledWatchA = manager.activityObservationTask
+        XCTAssertNotNil(cancelledWatchA, "Precondition: watch A must publish activityObservationTask")
+
         // End-path cancel: observation stops, but this test does not clear B later.
         manager._test_cancelAttributeEventObservation()
 
@@ -7672,9 +7678,7 @@ class RadioLiveActivityManagerTests: XCTestCase {
         let populatedB = await waitUntil({ self.manager.lastPushedContent == contentB.state })
         XCTAssertTrue(populatedB, "Precondition: watch B must populate lastPushedContent")
 
-        // Give the cancelled watch A time to run onTermination after B is owned.
-        await Task.yield()
-        try? await Task.sleep(for: .milliseconds(200))
+        await cancelledWatchA?.value
 
         XCTAssertEqual(
             manager._test_currentHarnessOwnedActivityId(),
@@ -7696,8 +7700,27 @@ class RadioLiveActivityManagerTests: XCTestCase {
             "de",
             "Cancelled watch A must not clear the saved Live Activity language for B"
         )
-        continuationA?.finish()
+
+        // Current watch B ends the way a system dismissal ends contentUpdates.
+        let currentWatchB = manager.activityObservationTask
+        XCTAssertNotNil(currentWatchB, "Precondition: watch B must still be the current observation")
         continuationB?.finish()
+        await currentWatchB?.value
+
+        XCTAssertNil(manager.currentActivity)
+        XCTAssertNil(
+            manager.lastPushedContent,
+            "Finishing the current watch must clear lastPushedContent"
+        )
+        XCTAssertNil(
+            SharedPlayerManager.loadLiveActivityToggleVisualStateMirror(),
+            "Finishing the current watch must clear the saved Live Activity toggle"
+        )
+        XCTAssertNil(
+            SharedPlayerManager.loadLiveActivityLanguageMirror(),
+            "Finishing the current watch must clear the saved Live Activity language"
+        )
+        continuationA?.finish()
     }
 
     /// Replacing the content watch while an activity stays owned must not clear
@@ -7707,10 +7730,12 @@ class RadioLiveActivityManagerTests: XCTestCase {
     /// prior watch and starts a new one for the same owned surface (for example
     /// the re-bind after a failed request). The replaced watch still runs
     /// `onTermination`. That cleanup must leave ownership, ``lastPushedContent``,
-    /// and the saved Live Activity values in place.
+    /// and the saved Live Activity values in place. Finishing the replacement
+    /// stream is a real dismissal of the current watch, and tracking must clear.
     ///
     /// - SeeAlso: ``RadioLiveActivityManager/_test_beginObservingSyntheticContentUpdates(_:)``,
-    ///   ``RadioLiveActivityManager/_test_setHarnessOwnedActivityId(_:)``.
+    ///   ``RadioLiveActivityManager/_test_setHarnessOwnedActivityId(_:)``,
+    ///   ``RadioLiveActivityManager/activityObservationTask``.
     func testReplacementAttributeObservationDoesNotClearOwnedActivity() async {
         let activityA = "owned-activity-a"
         let firstContent = makeActivityContent(
@@ -7734,6 +7759,10 @@ class RadioLiveActivityManagerTests: XCTestCase {
         let firstReady = await waitUntil({ self.manager.lastPushedContent == firstContent.state })
         XCTAssertTrue(firstReady, "Precondition: first watch must populate lastPushedContent")
 
+        // Capture before replacement: beginObserving cancels the prior watch.
+        let replacedWatch = manager.activityObservationTask
+        XCTAssertNotNil(replacedWatch, "Precondition: first watch must publish activityObservationTask")
+
         var replacementContinuation: AsyncStream<ActivityContent<LutheranRadioLiveActivityAttributes.ContentState>>.Continuation?
         let replacementStream = AsyncStream { replacementContinuation = $0 }
         manager._test_beginObservingSyntheticContentUpdates(replacementStream)
@@ -7743,8 +7772,7 @@ class RadioLiveActivityManagerTests: XCTestCase {
         })
         XCTAssertTrue(replacementReady, "Replacement watch must deliver from the new stream")
 
-        await Task.yield()
-        try? await Task.sleep(for: .milliseconds(200))
+        await replacedWatch?.value
 
         XCTAssertEqual(
             manager._test_currentHarnessOwnedActivityId(),
@@ -7766,7 +7794,26 @@ class RadioLiveActivityManagerTests: XCTestCase {
             "sv",
             "Replaced watch must not clear the saved Live Activity language"
         )
-        firstContinuation?.finish()
+
+        // Current replacement watch ends the way a system dismissal ends contentUpdates.
+        let currentWatch = manager.activityObservationTask
+        XCTAssertNotNil(currentWatch, "Precondition: replacement watch must still be current")
         replacementContinuation?.finish()
+        await currentWatch?.value
+
+        XCTAssertNil(manager.currentActivity)
+        XCTAssertNil(
+            manager.lastPushedContent,
+            "Finishing the current watch must clear lastPushedContent"
+        )
+        XCTAssertNil(
+            SharedPlayerManager.loadLiveActivityToggleVisualStateMirror(),
+            "Finishing the current watch must clear the saved Live Activity toggle"
+        )
+        XCTAssertNil(
+            SharedPlayerManager.loadLiveActivityLanguageMirror(),
+            "Finishing the current watch must clear the saved Live Activity language"
+        )
+        firstContinuation?.finish()
     }
 }

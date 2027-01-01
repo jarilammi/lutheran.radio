@@ -230,7 +230,7 @@ for await content in contentUpdates {
 (The stream is started in ``beginObservingActivityEvents(_:)`` which delegates
 to `WidgetEventObserver.beginObserving(unsafeSequence:onElement:onTermination:)`.)
 
-- The stream (the `events` surface for `LutheranRadioLiveActivityAttributes.ContentState`) is started via ``beginObservingActivityEvents(_:)`` immediately after `Activity.request` and after resuming an existing activity in `observeExistingActivities`.
+- The stream (the `events` surface for `LutheranRadioLiveActivityAttributes.ContentState`) is started via ``beginObservingActivityEvents(_:)`` immediately after `Activity.request`. `observeExistingActivities` ends leftover activities rather than resuming them.
 - On every yield the manager aligns its `lastPushedContent` with the exact `ContentState` the system accepted. Subsequent suppress checks in `updateCurrentActivity` therefore skip pushes that would be no-ops against the rendered surface **unless** the candidate language still differs from owned content language.
 - Terminal states reported by ActivityKit cause immediate local cleanup of `currentActivity` and cancellation of the observer. This provides self-healing lifecycle independent of our explicit termination handlers. Cleanup runs only when the watch that ended is still the current watch and the owned activity is still the one that watch belonged to, so a cancelled or replaced watch cannot clear a newer activity.
 - Observation is strictly additive and non-forcing. All existing push call sites, suppress policy (owned language gate), privacy gates, and test short-circuits remain primary. The net effect is stronger reactivity and fewer wasted `update(using:)` crossings of the ActivityKit boundary.
