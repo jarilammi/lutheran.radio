@@ -7707,6 +7707,10 @@ class RadioLiveActivityManagerTests: XCTestCase {
         continuationB?.finish()
         await currentWatchB?.value
 
+        XCTAssertNil(
+            manager._test_currentHarnessOwnedActivityId(),
+            "Finishing the current watch must clear the owned activity"
+        )
         XCTAssertNil(manager.currentActivity)
         XCTAssertNil(
             manager.lastPushedContent,
@@ -7801,6 +7805,10 @@ class RadioLiveActivityManagerTests: XCTestCase {
         replacementContinuation?.finish()
         await currentWatch?.value
 
+        XCTAssertNil(
+            manager._test_currentHarnessOwnedActivityId(),
+            "Finishing the current watch must clear the owned activity"
+        )
         XCTAssertNil(manager.currentActivity)
         XCTAssertNil(
             manager.lastPushedContent,
