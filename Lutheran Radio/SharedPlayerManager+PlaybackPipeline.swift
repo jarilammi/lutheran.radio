@@ -120,6 +120,9 @@ extension SharedPlayerManager {
         }
         #endif
         applyVisualState(state)
+        #if LUTHERAN_MAIN_APP
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
+        #endif
     }
 
     /// Internal helper that performs the visual state assignment and emits the change event.
@@ -949,6 +952,7 @@ extension SharedPlayerManager {
         
         #if LUTHERAN_MAIN_APP
         await refreshAllMediaSurfaces(liveActivity: .updateIfActive)
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
         #endif
         
         #if DEBUG
@@ -1203,6 +1207,7 @@ extension SharedPlayerManager {
         _ = await DirectStreamingPlayer.shared.deactivateAudioSessionAsync()
         await refreshAllMediaSurfaces(liveActivity: .updateIfActive)
         await performPostStopWidgetHygiene()
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
         #endif
         
         #if DEBUG
@@ -1334,6 +1339,9 @@ extension SharedPlayerManager {
         clearPlaybackStartPipeline()
 
         applyVisualState(.prePlay)
+        #if LUTHERAN_MAIN_APP
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
+        #endif
         holdPrePlayVisualUntilPlayback = true
         initialPlaybackHasRun = false
         // Destination language for the hold-time surface push (before selectedStream updates).
@@ -1515,9 +1523,10 @@ extension SharedPlayerManager {
         await saveCurrentState()
         #if LUTHERAN_MAIN_APP
         await refreshAllMediaSurfaces(liveActivity: .updateIfActive)
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
         #endif
     }
-
+    
     /// Sets the visual state to `.userPaused` (sticky) and the playback intent
     /// to `.userPaused`, persists the snapshot, and notifies surfaces.
     ///
@@ -1556,6 +1565,7 @@ extension SharedPlayerManager {
         await saveCurrentState()
         #if LUTHERAN_MAIN_APP
         await refreshAllMediaSurfaces(liveActivity: .updateIfActive)
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
         #endif
     }
     
@@ -1694,6 +1704,9 @@ extension SharedPlayerManager {
             emit(.streamDidStart)
 
             await saveCurrentState()
+            #if LUTHERAN_MAIN_APP
+            await reconcileBackgroundPlaybackWidgetLivenessRefresh()
+            #endif
             return
         }
 
@@ -1734,6 +1747,7 @@ extension SharedPlayerManager {
         await RadioLiveActivityManager.shared.pushSettledLanguageAcceptanceContentIfNeeded()
         await RadioLiveActivityManager.shared.pushSettledPlayingAcceptanceContentIfNeeded()
         await RadioLiveActivityManager.shared.ensureAuthoritativePlayingContentIfNeeded()
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
         #endif
     }
     

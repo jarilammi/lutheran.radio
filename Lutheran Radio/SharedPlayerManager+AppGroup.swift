@@ -22,7 +22,72 @@ import Core
 import WidgetSurface
 #if LUTHERAN_MAIN_APP
 import os
+import UIKit
 import WidgetKit
+#endif
+
+#if LUTHERAN_MAIN_APP
+/// Main-run-loop timer for the background-playback widget liveness refresh.
+///
+/// `UIBackgroundModes` includes `audio`, so while playback is active iOS keeps
+/// this process unsuspended and the main run loop firing. `Timer.scheduledTimer`
+/// on that loop is the same cadence mechanism already used for periodic
+/// certificate validation. The refresh writes only through
+/// ``SharedPlayerManager/bumpWidgetLivenessTimestamp(policy:minInterval:)``.
+///
+/// - SeeAlso: ``SharedPlayerManager/reconcileBackgroundPlaybackWidgetLivenessRefresh()``,
+///   ``SharedPlayerManager/performBackgroundPlaybackWidgetLivenessRefreshTick()``,
+///   docs/Widget-Presentation-Dataflow.md.
+@MainActor
+enum BackgroundPlaybackWidgetLivenessRefresh {
+    /// Matches ``SharedPlayerManager/bumpWidgetLivenessTimestamp(policy:minInterval:)``
+    /// default throttle so event bumps and this refresh together write at most
+    /// once per 30 seconds.
+    static let interval: TimeInterval = 30
+
+    private static var timer: Timer?
+
+    /// Whether the refresh is currently supposed to run.
+    ///
+    /// Under ``SharedPlayerManager/isRunningInUITestMode`` the real timer is
+    /// not scheduled; tests fire
+    /// ``SharedPlayerManager/performBackgroundPlaybackWidgetLivenessRefreshTick()``.
+    private(set) static var isActive = false
+
+    /// Starts or stops the refresh.
+    ///
+    /// - Parameter active: `true` when a widget is installed, audio is playing,
+    ///   and no scene is in the foreground.
+    static func setActive(_ active: Bool) {
+        if active {
+            isActive = true
+            guard timer == nil else { return }
+            // Unit and UI tests drive ticks through the DEBUG seam. A real
+            // 30 s timer would race the stand-in clock and the XCTest host scene.
+            if SharedPlayerManager.isRunningInUITestMode { return }
+            timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
+                Task {
+                    await SharedPlayerManager.shared.performBackgroundPlaybackWidgetLivenessRefreshTick()
+                }
+            }
+        } else {
+            isActive = false
+            timer?.invalidate()
+            timer = nil
+        }
+    }
+
+    /// Whether any connected scene is still in the foreground.
+    ///
+    /// Background for this refresh means no scene is `.foregroundActive` or
+    /// `.foregroundInactive`. One remaining foreground scene keeps the refresh off.
+    static func anyConnectedSceneIsInForeground() -> Bool {
+        UIApplication.shared.connectedScenes.contains { scene in
+            scene.activationState == .foregroundActive
+                || scene.activationState == .foregroundInactive
+        }
+    }
+}
 #endif
 
 extension SharedPlayerManager {
@@ -195,6 +260,7 @@ extension SharedPlayerManager {
     /// - SeeAlso: ``WidgetLivenessWritePolicy``, ``forceStaleLivenessTimestampForTermination()``,
     ///   ``isMainAppProcessRecentlyActive()``, ``shouldDistrustDurableMirrorPlayPlanning()``,
     ///   ``hasCompletedProcessExitSessionTeardown()``,
+    ///   ``performBackgroundPlaybackWidgetLivenessRefreshTick()``,
     ///   ``clearHomeWidgetLivenessAndInstantFeedbackResiduals()``,
     ///   ``events``, docs/Event-Driven-Refactor-Roadmap.md,
     ///   docs/Widget-Presentation-Dataflow.md.
@@ -243,7 +309,7 @@ extension SharedPlayerManager {
         }
 
         guard let defaults = UserDefaults(suiteName: "group.radio.lutheran.shared") else { return }
-        let now = Date().timeIntervalSince1970
+        let now = Self.widgetLivenessNow()
         if policy == .throttled,
            let last = defaults.object(forKey: "lastUpdateTime") as? Double,
            now - last < minInterval {
@@ -288,8 +354,9 @@ extension SharedPlayerManager {
     ///
     /// **Lifecycle contract (Cleanup Invariant)**:
     /// - While the main app process is alive (foreground or background audio), saves, fg/bg
-    ///   transitions, and explicit liveness calls keep the timestamp recent → widgets render
-    ///   interactive controls.
+    ///   transitions, explicit liveness calls, and the background-playback refresh
+    ///   (``reconcileBackgroundPlaybackWidgetLivenessRefresh()``) keep the timestamp recent
+    ///   → widgets render interactive controls.
     /// - On observed main-app termination (applicationWillTerminate, sceneDidDisconnect,
     ///   willTerminateNotification), the main process **must** call
     ///   `forceStaleLivenessTimestampForTermination()` which sets the sentinel value 0.
@@ -331,7 +398,26 @@ extension SharedPlayerManager {
         // Residual App Group heartbeat can survive hard power-off; boot identity is the
         // presentation signal that this process generation did not write it on this boot.
         if hasDeviceRebootedSinceLastRecordedBoot() { return false }
-        return Date().timeIntervalSince1970 - lastUpdate < 60
+        return Self.widgetLivenessNow() - lastUpdate < 60
+    }
+
+    /// Wall clock used by the liveness heartbeat write and the 60 s recently-active check.
+    ///
+    /// Production reads `Date()`. DEBUG tests may pin this through
+    /// ``_test_setWidgetLivenessNow(_:)`` so the 30 s refresh and the 60 s window
+    /// can be advanced without waiting.
+    ///
+    /// - Returns: Seconds since 1970.
+    /// - SeeAlso: ``bumpWidgetLivenessTimestamp(policy:minInterval:)``,
+    ///   ``isMainAppProcessRecentlyActive()``.
+    nonisolated static func widgetLivenessNow() -> TimeInterval {
+        #if DEBUG
+        let override = unsafe Self._test_widgetLivenessNowOverride
+        if let override {
+            return override
+        }
+        #endif
+        return Date().timeIntervalSince1970
     }
 
     /// Reads `lastUpdateTime` after a cross-process App Group re-sync.
@@ -442,6 +528,97 @@ extension SharedPlayerManager {
         print("[SharedPlayerManager] Forced stale lastUpdateTime (0) + cleared instant feedback for post-termination passive widget state")
         #endif
     }
+
+    #if LUTHERAN_MAIN_APP
+    /// Starts or stops the background-playback liveness refresh from current conditions.
+    ///
+    /// The refresh runs only when a home widget is installed, audio is playing
+    /// (``PlayerVisualState/isActivelyPlaying``), and no scene is in the foreground.
+    /// Each tick calls ``bumpWidgetLivenessTimestamp(policy:minInterval:)`` so the
+    /// privacy gate, the 30 s throttle, the process-exit latch, and dying-process
+    /// suppression still apply. Lifecycle stamps on entering the background and
+    /// returning to the foreground stay on ``recordWidgetLiveness()``.
+    ///
+    /// Connecting (``.prePlay``) is not playing. Pause, stop, foreground return,
+    /// privacy-gate close, termination sentinel, and the process-exit latch stop
+    /// the refresh.
+    ///
+    /// - SeeAlso: ``performBackgroundPlaybackWidgetLivenessRefreshTick()``,
+    ///   ``bumpWidgetLivenessTimestamp(policy:minInterval:)``,
+    ///   ``recordWidgetLiveness()``,
+    ///   ``isMainAppProcessRecentlyActive()``,
+    ///   SceneDelegate.sceneDidEnterBackground,
+    ///   SceneDelegate.sceneDidBecomeActive,
+    ///   docs/Widget-Presentation-Dataflow.md.
+    func reconcileBackgroundPlaybackWidgetLivenessRefresh() async {
+        let shouldRun = await shouldRunBackgroundPlaybackWidgetLivenessRefresh()
+        await MainActor.run {
+            BackgroundPlaybackWidgetLivenessRefresh.setActive(shouldRun)
+        }
+    }
+
+    /// One refresh interval: stamp the heartbeat when background playback is still live.
+    ///
+    /// Re-checks the three run conditions before writing. A stale tick after pause,
+    /// foreground return, or process exit writes nothing. The write itself is
+    /// ``bumpWidgetLivenessTimestamp(policy:minInterval:)`` with the default
+    /// throttled policy.
+    ///
+    /// - SeeAlso: ``reconcileBackgroundPlaybackWidgetLivenessRefresh()``,
+    ///   ``bumpWidgetLivenessTimestamp(policy:minInterval:)``,
+    ///   ``hasExplicitTerminationSentinel()``,
+    ///   ``hasCompletedProcessExitSessionTeardown()``.
+    func performBackgroundPlaybackWidgetLivenessRefreshTick() async {
+        let shouldRun = await shouldRunBackgroundPlaybackWidgetLivenessRefresh()
+        guard shouldRun else {
+            await MainActor.run {
+                BackgroundPlaybackWidgetLivenessRefresh.setActive(false)
+            }
+            return
+        }
+        // Sentinel or latch: never restore a positive timestamp from this refresh.
+        if Self.hasExplicitTerminationSentinel()
+            || Self.hasCompletedProcessExitSessionTeardown() {
+            await MainActor.run {
+                BackgroundPlaybackWidgetLivenessRefresh.setActive(false)
+            }
+            return
+        }
+        Self.bumpWidgetLivenessTimestamp()
+    }
+
+    /// Whether the background-playback refresh may run and write.
+    ///
+    /// DEBUG stand-ins replace the playing flag and the foreground/background
+    /// scene check so tests do not depend on the XCTest host scene.
+    private func shouldRunBackgroundPlaybackWidgetLivenessRefresh() async -> Bool {
+        if Self.hasCompletedProcessExitSessionTeardown() { return false }
+        if Self.hasExplicitTerminationSentinel() { return false }
+        guard Self.hasActiveWidgets else { return false }
+
+        let playing: Bool = {
+            #if DEBUG
+            let override = unsafe Self._test_backgroundPlaybackAudioIsPlayingOverride
+            if let override {
+                return override
+            }
+            #endif
+            return currentVisualState.isActivelyPlaying
+        }()
+        guard playing else { return false }
+
+        let foreground: Bool = await MainActor.run {
+            #if DEBUG
+            let override = unsafe Self._test_anySceneIsInForegroundOverride
+            if let override {
+                return override
+            }
+            #endif
+            return BackgroundPlaybackWidgetLivenessRefresh.anyConnectedSceneIsInForeground()
+        }
+        return !foreground
+    }
+    #endif
 
 }
 
@@ -870,6 +1047,7 @@ extension SharedPlayerManager {
         await refreshAllMediaSurfaces(liveActivity: .updateIfActive)
 
         await SleepTimerNotification.postStateChange(isActive: false)
+        await reconcileBackgroundPlaybackWidgetLivenessRefresh()
 
         #if DEBUG
         print("[SharedPlayerManager] SleepTimer elapsed — paused with .sleepTimer intent (not sticky .userPaused); engine stop awaited, audio session deactivated")

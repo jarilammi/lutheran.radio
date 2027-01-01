@@ -164,7 +164,7 @@ If the user later opens main, that open is **user-initiated** again (table row 2
 - Prefer honest separation of residual post-reboot surprise from user-initiated main open (do not document passive chrome as if it cancelled “open = radio,” and do not document open auto-play as if residual chrome were a live session).
 - No new parallel state; extends the existing `PersistedWidgetState` + `lastUpdateTime` + LA ownership SSOTs.
 - The widget extension process may still be invoked by the system (15 min timelines, user adding the widget, etc.); when invoked it safely falls back and renders the passive branch when main is not recently active.
-- Background audio (`UIBackgroundModes = audio`) intentionally keeps liveness + LA alive while the *process* is still resident for audio. Observed termination, force-quit, or reboot (process no longer resident) is the trigger for passive transition.
+- Background audio (`UIBackgroundModes = audio`) intentionally keeps liveness + LA alive while the *process* is still resident for audio. While a home widget is installed, audio is playing, and no scene is in the foreground, ``SharedPlayerManager/performBackgroundPlaybackWidgetLivenessRefreshTick()`` refreshes `lastUpdateTime` through ``bumpWidgetLivenessTimestamp(policy:minInterval:)`` at most once every 30 seconds so the 60 s interactive window does not age out during steady playback. Observed termination, force-quit, or reboot (process no longer resident) is the trigger for passive transition. The termination sentinel, process-exit latch, privacy gate, and the rule that an extension must not open a new interactive window stay in force.
 
 ## Live Activity Event-Driven Update Model (Decoupled In-Memory Path)
 

@@ -166,5 +166,60 @@ extension SharedPlayerManager {
         eventContinuation = nil
         _events = nil
     }
+
+    // SAFETY: DEBUG-only liveness clock override. Production ``widgetLivenessNow()``
+    // reads `Date()`. Tests pin this so the 30 s refresh and 60 s window can advance
+    // without waiting. Not a privacy, security, or PlayerEvent bypass.
+    nonisolated(unsafe) internal static var _test_widgetLivenessNowOverride: TimeInterval?
+
+    // SAFETY: DEBUG-only playing stand-in for the background-playback liveness refresh.
+    // Production consults ``PlayerVisualState/isActivelyPlaying``. Tests inject the
+    // same Bool the refresh already requires.
+    nonisolated(unsafe) internal static var _test_backgroundPlaybackAudioIsPlayingOverride: Bool?
+
+    // SAFETY: DEBUG-only foreground stand-in for the background-playback liveness refresh.
+    // Production consults connected-scene activation. The XCTest host scene must not
+    // decide whether the refresh runs.
+    nonisolated(unsafe) internal static var _test_anySceneIsInForegroundOverride: Bool?
+
+    /// Pins the liveness heartbeat clock, or restores `Date()` when `now` is `nil`.
+    ///
+    /// - Parameter now: Seconds since 1970, or `nil` to use the production clock.
+    /// - SeeAlso: ``widgetLivenessNow()``,
+    ///   ``bumpWidgetLivenessTimestamp(policy:minInterval:)``,
+    ///   ``isMainAppProcessRecentlyActive()``.
+    nonisolated static func _test_setWidgetLivenessNow(_ now: TimeInterval?) {
+        unsafe _test_widgetLivenessNowOverride = now
+    }
+
+    /// Pins whether the background-playback refresh treats audio as playing.
+    ///
+    /// - Parameter playing: `true` / `false` to pin; `nil` restores visual-state playing.
+    /// - SeeAlso: ``reconcileBackgroundPlaybackWidgetLivenessRefresh()``,
+    ///   ``PlayerVisualState/isActivelyPlaying``.
+    nonisolated static func _test_setBackgroundPlaybackAudioIsPlaying(_ playing: Bool?) {
+        unsafe _test_backgroundPlaybackAudioIsPlayingOverride = playing
+    }
+
+    /// Pins whether any scene is in the foreground for the background-playback refresh.
+    ///
+    /// - Parameter foreground: `true` / `false` to pin; `nil` restores the scene check.
+    /// - SeeAlso: ``reconcileBackgroundPlaybackWidgetLivenessRefresh()``.
+    nonisolated static func _test_setAnySceneIsInForeground(_ foreground: Bool?) {
+        unsafe _test_anySceneIsInForegroundOverride = foreground
+    }
+
+    /// Clears liveness clock / playing / foreground stand-ins.
+    ///
+    /// Isolation helpers call this so later suites keep the production clock and
+    /// scene checks.
+    ///
+    /// - SeeAlso: ``prepareSharedPlayerManagerEventTestIsolation(manager:)``,
+    ///   ``_test_setWidgetLivenessNow(_:)``.
+    nonisolated static func _test_resetBackgroundPlaybackWidgetLivenessStandIns() {
+        unsafe _test_widgetLivenessNowOverride = nil
+        unsafe _test_backgroundPlaybackAudioIsPlayingOverride = nil
+        unsafe _test_anySceneIsInForegroundOverride = nil
+    }
 }
 #endif

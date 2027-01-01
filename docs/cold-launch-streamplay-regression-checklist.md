@@ -158,7 +158,7 @@ End with security impact, build status, localization needed.
 5. **Widget pause metadata** — `State saved: playing=false` + `Widget refresh executed — visualState: .userPaused`; program lines hidden while paused.
 6. **PrePlay/playing coalesce** — Fast `.prePlay` then `.playing` within ~300 ms → ≤1 `Widget refresh executed` per switch phase.
 7. **Language-change urgency** — Language changes still trigger immediate refresh.
-8. **Widget liveness** — `lastUpdateTime` fresh during background playback; widget stays interactive, not offline “tap to open”.
+8. **Widget liveness** — `lastUpdateTime` fresh during background playback (``performBackgroundPlaybackWidgetLivenessRefreshTick()`` while a widget is installed, audio is playing, and no scene is in the foreground); widget stays interactive, not offline “tap to open”. After termination sentinel, process-exit latch, or force-quit aging, the widget is passive.
 9. **Transient connect skip** — `transient status_connecting — skipping widget save`.
 10. **Darwin self-echo** — `Ignoring self-posted Darwin pause notification echo`; genuine widget actions still execute once.
 

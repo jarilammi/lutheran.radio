@@ -276,7 +276,7 @@ import WidgetKit
 /// | isPlaying               | Bool                  | (Retired — purged on launch, never written)                  | (none) | Retired playback bool. In-session playback chrome is derived only from the memory snapshot (`visualState.isActivelyPlaying`) and short-lived instant-feedback keys — never from this App Group bool. | Purged only |
 /// | currentLanguage         | String (languageCode) | (Retired — purged on launch, never written)                  | (none) | Retired bare language key. Language SSOT is in-process `PersistedWidgetState.currentLanguage` plus ``preferredWidgetLanguage()`` (snapshot → `bestInitialLanguageCode()` when widgets active → hard `"en"` when not). | Purged only |
 /// | hasError                | Bool                  | (Inside in-process snapshot only; retired App Group bool purged) | `loadSharedState` (from `PersistedWidgetState.hasError`), widgets   | Permanent error flag for UI chrome. Lives inside the in-process session snapshot. Retired standalone App Group bool is purged only. | In-session snapshot; set on security or unrecoverable network failures |
-/// | lastUpdateTime          | Double (epoch)        | ``bumpWidgetLivenessTimestamp(policy:minInterval:)`` (canonical; ``WidgetLivenessWritePolicy``), `performActualSave` / `saveCombinedWidgetState` when home widgets active; extension may **refresh** only while interactive window already open and ``shouldDistrustDurableMirrorPlayPlanning()`` is false; terminate writes sentinel `0`; **this-process** bumps/stamps no-op after ``hasCompletedProcessExitSessionTeardown()`` | Widget providers (`isMainAppProcessRecentlyActive` 60 s check, suite re-sync on read); ``hasExplicitTerminationSentinel()`` for presentation / LA mirror distrust / extension liveness honesty | Liveness heartbeat + termination passive-chrome marker. **Never** a main-app play gate. Extension must not open a new 60 s interactive session after main process exit or reboot. A dying-process background save must not clear sentinel `0`. | Kept only while home/Control widgets are relevant; removed by privacy clear and when ``WidgetRefreshManager/hasActiveLutheranWidgets`` closes; terminate sets `0`; dying-process latch keeps `0` until a **new** main process bumps |
+/// | lastUpdateTime          | Double (epoch)        | ``bumpWidgetLivenessTimestamp(policy:minInterval:)`` (canonical; ``WidgetLivenessWritePolicy``), `performActualSave` / `saveCombinedWidgetState` when home widgets active; ``performBackgroundPlaybackWidgetLivenessRefreshTick()`` while a widget is installed, audio is playing, and no scene is in the foreground (30 s, same throttle); extension may **refresh** only while interactive window already open and ``shouldDistrustDurableMirrorPlayPlanning()`` is false; terminate writes sentinel `0`; **this-process** bumps/stamps no-op after ``hasCompletedProcessExitSessionTeardown()`` | Widget providers (`isMainAppProcessRecentlyActive` 60 s check, suite re-sync on read); ``hasExplicitTerminationSentinel()`` for presentation / LA mirror distrust / extension liveness honesty | Liveness heartbeat + termination passive-chrome marker. **Never** a main-app play gate. Extension must not open a new 60 s interactive session after main process exit or reboot. A dying-process background save must not clear sentinel `0`. | Kept only while home/Control widgets are relevant; removed by privacy clear and when ``WidgetRefreshManager/hasActiveLutheranWidgets`` closes; terminate sets `0`; dying-process latch keeps `0` until a **new** main process bumps |
 /// | lastUserPauseTime | Double (epoch) | (Retired — purged on launch, never written) | (none) | Was App Group pause barrier. Pause recovery is sticky ``PlaybackIntent`` (``.userPaused``) / ``canProceedWithPlayback()`` only — no wall-clock or residual timestamp gate. | Purged only |
 /// | isInstantFeedback       | Bool                  | Widget handlers (`writeInstantFeedback` / switch path / ``executeOptimisticToggle``) | `loadSharedState` (checked first when language agrees with ``settledLanguageForInstantFeedback()``, or when session and live chrome are both empty) | Signals that a widget action just occurred (optimistic UI)   | Short-lived; cleared after 15s, next authoritative save, privacy clear, or when the home-widget privacy gate closes |
 /// | instantFeedbackTime     | Double (epoch)        | Widget handlers                                              | `loadSharedState`                                                    | Timestamp for the instant feedback validity window           | Same lifetime as `isInstantFeedback` |
@@ -1668,6 +1668,21 @@ actor SharedPlayerManager {
         }
     }
 
+    /// Claims the process-exit latch without ActivityKit or WidgetCenter teardown.
+    ///
+    /// Liveness-refresh tests use this to prove a dying process cannot stamp a
+    /// positive heartbeat. Production claims the latch only from
+    /// ``performSessionTeardownSynchronouslyForTermination()``.
+    ///
+    /// - SeeAlso: ``hasCompletedProcessExitSessionTeardown()``,
+    ///   ``performBackgroundPlaybackWidgetLivenessRefreshTick()``,
+    ///   ``_test_resetProcessExitSessionTeardownOnceFlag()``.
+    nonisolated static func _test_claimProcessExitSessionTeardownLatch() {
+        processExitSessionTeardownLatch.withLock { state in
+            state.completed = true
+        }
+    }
+
     /// Number of times the sync termination body has run since the last DEBUG reset.
     ///
     /// - Returns: Successful claims (first call after reset). Second back-to-back call
@@ -1722,6 +1737,7 @@ actor SharedPlayerManager {
         forceStaleLivenessTimestampForTermination()
         // Termination callbacks run on the main thread; assumeIsolated satisfies strict Swift 6.
         MainActor.assumeIsolated {
+            BackgroundPlaybackWidgetLivenessRefresh.setActive(false)
             RadioLiveActivityManager.shared.handleAppWillTerminate()
             WidgetRefreshManager.shared.cancelPendingRefresh()
             WidgetCenter.shared.reloadAllTimelines()

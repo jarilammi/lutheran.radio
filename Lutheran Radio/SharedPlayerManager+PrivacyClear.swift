@@ -166,6 +166,9 @@ extension SharedPlayerManager {
         // (public resetToPrePlayForNewStream would re-persist a snapshot we are trying to erase).
         await Self.shared.resetStreamSwitchOrchestration()
         await Self.shared.resetStateToClearedForPrivacy()
+        #if LUTHERAN_MAIN_APP
+        await Self.shared.reconcileBackgroundPlaybackWidgetLivenessRefresh()
+        #endif
 
         // 5. Wipe the UD keys (works cross-process for widgets + Live Activities)
         Self.removeAllLocalPlaybackKeys()

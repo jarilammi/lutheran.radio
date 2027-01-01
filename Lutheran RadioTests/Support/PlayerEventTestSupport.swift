@@ -526,6 +526,8 @@ func prepareSharedPlayerManagerEventTestIsolation(
     await MainActor.run {
         sanitizeLiveActivityLocalState()
         SharedPlayerManager._test_resetProcessExitSessionTeardownOnceFlag()
+        SharedPlayerManager._test_resetBackgroundPlaybackWidgetLivenessStandIns()
+        BackgroundPlaybackWidgetLivenessRefresh.setActive(false)
         // A leaked play-security seam would send later play() calls into real
         // ``.beforeAttach`` instead of UITest isolation.
         SharedPlayerManager._test_setBypassUITestModeForPlaySecurityValidation(false)
@@ -584,6 +586,8 @@ func tearDownSharedPlayerManagerEventTestIsolation(
         SharedPlayerManager._test_clearMediaSurfaceCoordinationOrderLog()
         SharedPlayerManager._test_setCaptureAdjacentLanguageOffsets(false)
         SharedPlayerManager._test_resetProcessExitSessionTeardownOnceFlag()
+        SharedPlayerManager._test_resetBackgroundPlaybackWidgetLivenessStandIns()
+        BackgroundPlaybackWidgetLivenessRefresh.setActive(false)
     }
     await manager._test_resetStreamSwitchOrchestration()
 }

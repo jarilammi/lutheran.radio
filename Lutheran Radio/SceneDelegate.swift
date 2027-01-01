@@ -230,6 +230,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
             WidgetRefreshManager.liftPrivacyClearWriteSuppressionHoldForForegroundDetect()
             await WidgetRefreshManager.shared.refreshHasActiveWidgets()
+            await SharedPlayerManager.shared.reconcileBackgroundPlaybackWidgetLivenessRefresh()
             await SharedPlayerManager.shared.recordWidgetLiveness()
             await SharedPlayerManager.shared.saveCurrentState()
             await RadioLiveActivityManager.shared.ensureInteractiveLiveActivityIfNeeded()
@@ -317,6 +318,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task {
             await SharedPlayerManager.shared.recordWidgetLiveness()
             await SharedPlayerManager.shared.saveCurrentState()
+            await SharedPlayerManager.shared.reconcileBackgroundPlaybackWidgetLivenessRefresh()
         }
 
         // Documented auto-start path when audio is playing. Manager owns the Activity request.
