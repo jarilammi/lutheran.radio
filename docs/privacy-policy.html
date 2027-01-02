@@ -4,7 +4,7 @@
 </head>
 <body>
 <h2>Privacy Policy for Lutheran Radio</h2>
-<p>Last updated: December 11, 2026</p>
+<p>Last updated: January 2, 2027</p>
 
 <p>This Privacy Policy explains the data practices for the Lutheran Radio iOS app developed by Jari Lammi.</p>
 
@@ -21,7 +21,8 @@
 <p>The app may store basic app preferences locally on your device. This data never leaves your device and cannot identify you.</p>
 
 <h3>Internet Access</h3>
-<p>The app streams radio from the station. That connection does not include an account or a tracking identifier. When the device's own DNS check returns no reply, the app sends the lookup to Cloudflare (https://security.cloudflare-dns.com/dns-query) and then to Quad9 (https://dns.quad9.net/dns-query). Those queries name the security-model hosts the app checks before it will play, and the streaming host being checked. Cloudflare and Quad9 see the device IP address and those names. The app does not send an account or a tracking identifier with those queries. They are not analytics.</p>
+<p>The app streams radio from the station. That connection does not include an account or a tracking identifier. When the device's own DNS check returns no reply, the app sends the lookup to Cloudflare (https://security.cloudflare-dns.com/dns-query) and then to Quad9 (https://dns.quad9.net/dns-query). Those queries name the security-model hosts the app checks before it will play, the streaming host being checked, and, after playback has already failed, the fixed name servicestatus.siikkari.net. That last lookup asks for one published service-status name. If the device check returns no reply, those resolvers may also be asked for the signing records that verify the answer. Cloudflare and Quad9 see the device IP address and those names.</p>
+<p>If those resolvers also return no reply, the app may ask the authoritative DNS servers. The security-model check does this only after every security-model host has failed the device check and both resolvers. The streaming-host check does this after both resolvers return no reply for that host. The app starts at the DNS root servers and continues to the servers for the top-level domain and for the zone that holds the name. Those servers see the device IP address. The app asks a root or top-level server only for the part of the name that server needs, and sends the full name to the servers that hold the answer. If a shorter query cannot be followed, the app may send the full name for that step. The queries may also name the servers that publish those zones, so the app can find their addresses. The service-status lookup stays on the device check and the two resolvers above. These DNS queries send no account or tracking identifier. They are not analytics.</p>
 
 <h3>Changes to This Policy</h3>
 <p>This privacy policy may be updated from time to time. Changes to this policy will be indicated in the app's 'What's New' section.</p>

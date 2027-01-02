@@ -55,6 +55,12 @@
 //  attempt returns, before the next fetcher runs. `requiresDNSSECValidation`
 //  stays unset on that session.
 //
+//  Stream addresses use the same DoH walk. When that walk returns no
+//  acceptable message, ``DNSSECLocalVerification/verifiedAddresses(forHost:)``
+//  asks the authoritative servers. A verified DoH set, including an empty
+//  one, stops. A signature or chain failure stays empty. Trust stays with
+//  ``DNSSECWalk``.
+//
 //  - SeeAlso: ``DNSSECWalk``, ``DNSSECResolverWalk``, ``RetiredRootAnchorStore``,
 //    ``SecurityConfiguration/ianaRootTrustAnchors``,
 //    ``<doc:Security-Invariants>`` Invariant 1 and Invariant 5
@@ -1686,6 +1692,95 @@ enum DNSSECResolverWalk {
         now: Date,
         retiredAnchors: RetiredRootAnchorStore
     ) async -> [VerifiedSocketAddress] {
+        switch await dohAddressWalk(
+            for: name,
+            fetchers: fetchers,
+            anchors: anchors,
+            now: now,
+            retiredAnchors: retiredAnchors
+        ) {
+        case .verified(let found):
+            return found
+        case .unavailable, .unverified:
+            return []
+        }
+    }
+
+    /// Pinned DoH first. The iterative fetcher runs only when that walk
+    /// returned no acceptable message.
+    ///
+    /// A verified DoH set stops, including a verified set with no addresses.
+    /// A signature or chain failure stays empty and does not start the
+    /// iterative walk. The iterative walk is a new ``DNSSECWalk``. Its
+    /// messages are not merged with the DoH walk. An unsigned or badly
+    /// signed iterative address is discarded. A verified A with AAAA absent
+    /// stays success. A failed AAAA RRset drops the whole set.
+    ///
+    /// - Parameters:
+    ///   - name: Hostname, without a port.
+    ///   - dohFetchers: Same order as ``addresses(for:fetchers:anchors:now:retiredAnchors:)``.
+    ///   - iterativeFetcher: Last-resort wire source. Production passes ``AuthoritativeDNSFetcher``.
+    ///   - anchors: Root KeyDigests.
+    ///   - now: Device clock for RRSIG lifetime and anchor lifetime (`validFrom`, and `trustUntil` when set).
+    ///   - retiredAnchors: Digests already suppressed. Shared across the walks.
+    /// - Returns: Addresses from the verified walk, or an empty array when no walk verifies.
+    /// - SeeAlso: ``DNSSECLocalVerification/verifiedAddresses(forHost:)``, ``AuthoritativeDNSFetcher``, ``<doc:Security-Invariants>`` Invariant 2
+    static func addressesAfterDoH(
+        for name: DNSName,
+        dohFetchers: [any DNSWireFetching],
+        iterativeFetcher: any DNSWireFetching,
+        anchors: [DNSSECTrustAnchor],
+        now: Date,
+        retiredAnchors: RetiredRootAnchorStore
+    ) async -> [VerifiedSocketAddress] {
+        switch await dohAddressWalk(
+            for: name,
+            fetchers: dohFetchers,
+            anchors: anchors,
+            now: now,
+            retiredAnchors: retiredAnchors
+        ) {
+        case .verified(let found):
+            return found
+        case .unverified:
+            return []
+        case .unavailable:
+            let walk = DNSSECWalk(
+                fetcher: iterativeFetcher,
+                anchors: anchors,
+                now: now,
+                retiredAnchors: retiredAnchors
+            )
+            switch await walk.addressAttempt(for: name) {
+            case .verified(let found):
+                return found
+            case .unverified, .unavailable:
+                return []
+            }
+        }
+    }
+
+    /// Outcome of the pinned DoH address walk.
+    ///
+    /// `.verified` includes an empty set. `.unavailable` means the first
+    /// fetcher returned no acceptable message, so both pinned resolvers were
+    /// unavailable inside that one query. `.unverified` means a message
+    /// arrived and the set did not verify.
+    private enum DoHAddressWalkOutcome: Sendable {
+        case verified([VerifiedSocketAddress])
+        case unavailable
+        case unverified
+    }
+
+    /// Walks the pinned DoH fetchers until a verified address set stops.
+    private static func dohAddressWalk(
+        for name: DNSName,
+        fetchers: [any DNSWireFetching],
+        anchors: [DNSSECTrustAnchor],
+        now: Date,
+        retiredAnchors: RetiredRootAnchorStore
+    ) async -> DoHAddressWalkOutcome {
+        var sawUnverified = false
         for (index, fetcher) in fetchers.enumerated() {
             defer { invalidateProductionSessions(fetcher) }
             let walk = DNSSECWalk(
@@ -1696,15 +1791,16 @@ enum DNSSECResolverWalk {
             )
             switch await walk.addressAttempt(for: name) {
             case .verified(let found):
-                return found
+                return .verified(found)
             case .unverified:
+                sawUnverified = true
                 continue
             case .unavailable:
-                if index == 0 { return [] }
+                if index == 0 { return .unavailable }
                 continue
             }
         }
-        return []
+        return sawUnverified ? .unverified : .unavailable
     }
 
     /// Finishes sessions owned by a ``PinnedDoHFetcher``. Other fetchers are unchanged.
@@ -1733,20 +1829,26 @@ public enum DNSSECLocalVerification {
     /// tries the next pinned resolver alone. Each production fetcher reuses one
     /// ephemeral URLSession per resolver host; those sessions are finished when
     /// the attempt returns. `requiresDNSSECValidation` stays unset.
-    /// `-UITestMode` returns empty and does not open DoH. A root digest this
-    /// process has already seen self-revoke stays suppressed.
+    /// When that DoH walk returns no acceptable message, the authoritative
+    /// servers are asked. A verified DoH set, including an empty one, stops.
+    /// A signature or chain failure does not start that last resort. The
+    /// iterative answer still has to verify under the root anchors. An
+    /// unsigned address is discarded. `-UITestMode` returns empty and does
+    /// not open DoH or port 53. A root digest this process has already seen
+    /// self-revoke stays suppressed.
     ///
     /// - Parameter host: Hostname, without a port.
     /// - Returns: Verified addresses in encounter order.
-    /// - SeeAlso: ``DNSSECResolverWalk``, ``ProtectedHostHTTPS``, ``<doc:Security-Invariants>`` Invariant 2
+    /// - SeeAlso: ``DNSSECResolverWalk``, ``AuthoritativeDNSFetcher``, ``ProtectedHostHTTPS``, ``<doc:Security-Invariants>`` Invariant 2
     public static func verifiedAddresses(forHost host: String) async -> [VerifiedSocketAddress] {
         if ProcessInfo.processInfo.arguments.contains("-UITestMode") {
             return []
         }
         guard let name = DNSName(presentation: host) else { return [] }
-        return await DNSSECResolverWalk.addresses(
+        return await DNSSECResolverWalk.addressesAfterDoH(
             for: name,
-            fetchers: PinnedDoHFetcher.resolverWalkFetchers(),
+            dohFetchers: PinnedDoHFetcher.resolverWalkFetchers(),
+            iterativeFetcher: AuthoritativeDNSFetcher.production(),
             anchors: SecurityConfiguration.current.ianaRootTrustAnchors,
             now: Date(),
             retiredAnchors: RetiredRootAnchorStore.shared

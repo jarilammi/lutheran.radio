@@ -35,8 +35,9 @@
 //  a zone already visited on this resolve fails that path. An authoritative
 //  empty answer is not a final fetch. ``SecurityModelValidator`` starts this
 //  walk only after all three allow-list hosts have failed DNS-SD and pinned
-//  DoH. ``DNSSECLocalVerification/verifiedAddresses(forHost:)`` does not start
-//  this walk yet.
+//  DoH. ``DNSSECLocalVerification/verifiedAddresses(forHost:)`` starts this
+//  walk only after pinned DoH returns no acceptable message for that host.
+//  A verified DoH address set, including an empty one, does not start it.
 //
 //  - SeeAlso: ``DNSWireFetching``, ``DNSSECWalk``, ``DNSMessage/iterativeQuery(id:name:type:)``,
 //    ``SecurityConfiguration/ianaRootHints``, ``<doc:Security-Invariants>`` Invariant 1

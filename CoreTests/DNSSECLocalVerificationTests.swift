@@ -22,9 +22,14 @@
 //  does not verify a name two labels deeper. `*.example` is not `a.b.example`.
 //  Resolver-walk fixtures use two local fetchers. They do not open DoH.
 //  A TXT answer whose question does not match the query is not a verified set.
+//  Stream-address last-resort fixtures stay offline. A verified DoH set,
+//  including an empty one, does not ask the iterative fetcher. Unavailable
+//  DoH may return a signed iterative address. An unsigned iterative address
+//  is discarded.
 //
 //  - SeeAlso: ``DNSSECWalk``, ``DNSSECResolverWalk``, ``RetiredRootAnchorStore``,
 //    ``DNSMessage/matchesQuestion(of:)``, ``<doc:Security-Invariants>`` Invariant 1
+//    and Invariant 2
 //
 
 import CryptoKit
@@ -189,6 +194,37 @@ enum DNSSECFixtureBuilder {
             root: root, apex: apex, host: host, address: secondAddress, corruptAAAA: false
         )
         return ([anchor(for: root)], host, MappedDNSFetcher(responses: first), MappedDNSFetcher(responses: second))
+    }
+
+    /// Authenticated zone whose A and AAAA answers are empty. That is a verified empty set.
+    static func emptyAddressFixture() throws -> (Built, DNSName) {
+        let root = try zoneKey(name: .root)
+        let apex = try zoneKey(name: try name("example"))
+        let host = try name("www.example")
+        var responses = try addressResponses(
+            root: root, apex: apex, host: host, address: Data([203, 0, 113, 10]), corruptAAAA: false
+        )
+        responses[key(host, DNSType.a)] = emptyAnswer(owner: host, type: DNSType.a)
+        responses[key(host, DNSType.aaaa)] = emptyAnswer(owner: host, type: DNSType.aaaa)
+        return (Built(anchors: [anchor(for: root)], fetcher: MappedDNSFetcher(responses: responses)), host)
+    }
+
+    /// Authenticated zone whose A answer has no RRSIG. The address must not verify.
+    static func unsignedAddressFixture() throws -> (Built, DNSName) {
+        let root = try zoneKey(name: .root)
+        let apex = try zoneKey(name: try name("example"))
+        let host = try name("www.example")
+        var responses = try addressResponses(
+            root: root, apex: apex, host: host, address: Data([203, 0, 113, 10]), corruptAAAA: false
+        )
+        let question = DNSQuestion(name: host, type: DNSType.a, klass: DNSType.internet)
+        let record = DNSRR(
+            name: host, type: DNSType.a, klass: DNSType.internet, ttl: ttl, rdata: Data([203, 0, 113, 10])
+        )
+        responses[key(host, DNSType.a)] = DNSMessage.response(
+            id: 0, rcode: 0, question: question, answers: [record]
+        )
+        return (Built(anchors: [anchor(for: root)], fetcher: MappedDNSFetcher(responses: responses)), host)
     }
 
     /// RSA-SHA256 root, 1024-bit `eu` signer, P-256 `lutheranradio.eu` child.
@@ -2357,6 +2393,142 @@ struct DNSSECLocalVerificationTests {
             retiredAnchors: store
         )
         #expect(await onlyCandidate.txtModels(name: fixture.childName) == .verified(["kailuakona"]))
+    }
+
+    // MARK: - Stream-address last resort after pinned DoH
+
+    /// A verified DoH address set stops. The iterative fetcher is not asked.
+    @Test("Verified DoH addresses do not start the iterative walk")
+    func verifiedDoHAddressesDoNotStartIterativeWalk() async throws {
+        let (doh, host) = try DNSSECFixtureBuilder.addressFixture()
+        let (iterative, _) = try DNSSECFixtureBuilder.addressFixture(address: Data([203, 0, 113, 99]))
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [doh.fetcher],
+            iterative: iterative.fetcher,
+            anchors: doh.anchors
+        )
+        #expect(addresses.map(\.presentation) == ["203.0.113.10"])
+        #expect(iterative.fetcher.queries.withLock { $0 }.isEmpty)
+    }
+
+    /// A verified DoH empty set stays empty. The iterative fetcher is not asked.
+    @Test("Verified empty DoH addresses do not start the iterative walk")
+    func verifiedEmptyDoHAddressesDoNotStartIterativeWalk() async throws {
+        let (doh, host) = try DNSSECFixtureBuilder.emptyAddressFixture()
+        let (iterative, _) = try DNSSECFixtureBuilder.addressFixture()
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [doh.fetcher],
+            iterative: iterative.fetcher,
+            anchors: doh.anchors
+        )
+        #expect(addresses.isEmpty)
+        #expect(doh.fetcher.queries.withLock { $0 }.isEmpty == false)
+        #expect(iterative.fetcher.queries.withLock { $0 }.isEmpty)
+    }
+
+    /// The iterative walk starts only after pinned DoH returns no acceptable message.
+    @Test("Unavailable DoH starts the iterative address walk")
+    func unavailableDoHStartsIterativeAddressWalk() async throws {
+        let silent = MappedDNSFetcher(responses: [:])
+        let (iterative, host) = try DNSSECFixtureBuilder.addressFixture()
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [silent],
+            iterative: iterative.fetcher,
+            anchors: iterative.anchors
+        )
+        #expect(addresses.map(\.presentation) == ["203.0.113.10"])
+        #expect(iterative.fetcher.queries.withLock { $0 }.isEmpty == false)
+    }
+
+    /// A DoH signature failure stays empty. The iterative fetcher is not asked.
+    @Test("DoH signature failure does not start the iterative address walk")
+    func dohSignatureFailureDoesNotStartIterativeAddressWalk() async throws {
+        let (doh, host) = try DNSSECFixtureBuilder.addressFixture(corruptAAAA: true)
+        let (iterative, _) = try DNSSECFixtureBuilder.addressFixture(address: Data([203, 0, 113, 99]))
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [doh.fetcher],
+            iterative: iterative.fetcher,
+            anchors: doh.anchors
+        )
+        #expect(addresses.isEmpty)
+        #expect(iterative.fetcher.queries.withLock { $0 }.isEmpty)
+    }
+
+    /// A verified A with AAAA absent succeeds on the iterative path.
+    @Test("Iterative A without AAAA is an address")
+    func iterativeAWithoutAAAAIsAnAddress() async throws {
+        let silent = MappedDNSFetcher(responses: [:])
+        let (iterative, host) = try DNSSECFixtureBuilder.addressFixture()
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [silent],
+            iterative: iterative.fetcher,
+            anchors: iterative.anchors
+        )
+        #expect(addresses.count == 1)
+        #expect(addresses.first?.presentation == "203.0.113.10")
+    }
+
+    /// A failed AAAA RRset on the iterative path drops the whole address set.
+    @Test("Failed iterative AAAA drops the address set")
+    func failedIterativeAAAADropsAddresses() async throws {
+        let silent = MappedDNSFetcher(responses: [:])
+        let (iterative, host) = try DNSSECFixtureBuilder.addressFixture(corruptAAAA: true)
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [silent],
+            iterative: iterative.fetcher,
+            anchors: iterative.anchors
+        )
+        #expect(addresses.isEmpty)
+        #expect(iterative.fetcher.queries.withLock { $0 }.isEmpty == false)
+    }
+
+    /// An unsigned iterative address is discarded.
+    @Test("Unsigned iterative address is discarded")
+    func unsignedIterativeAddressIsDiscarded() async throws {
+        let silent = MappedDNSFetcher(responses: [:])
+        let (iterative, host) = try DNSSECFixtureBuilder.unsignedAddressFixture()
+        let addresses = await lastResortAddresses(
+            host: host,
+            doh: [silent],
+            iterative: iterative.fetcher,
+            anchors: iterative.anchors
+        )
+        #expect(addresses.isEmpty)
+        #expect(iterative.fetcher.queries.withLock { $0 }.isEmpty == false)
+    }
+
+    /// `-UITestMode` returns empty before DoH or port 53. CoreTests usually
+    /// run without that argument, so this case checks the guard only when it is set.
+    @Test("UITestMode verified addresses stay empty")
+    func uiTestModeVerifiedAddressesStayEmpty() async {
+        guard ProcessInfo.processInfo.arguments.contains("-UITestMode") else {
+            return
+        }
+        let addresses = await DNSSECLocalVerification.verifiedAddresses(forHost: "www.example")
+        #expect(addresses.isEmpty)
+    }
+
+    /// Fixture last resort. No sockets, no DoH, no port 53.
+    private func lastResortAddresses(
+        host: DNSName,
+        doh: [any DNSWireFetching],
+        iterative: any DNSWireFetching,
+        anchors: [DNSSECTrustAnchor]
+    ) async -> [VerifiedSocketAddress] {
+        await DNSSECResolverWalk.addressesAfterDoH(
+            for: host,
+            dohFetchers: doh,
+            iterativeFetcher: iterative,
+            anchors: anchors,
+            now: DNSSECFixtureBuilder.now,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
     }
 
 }
