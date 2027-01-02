@@ -49,6 +49,8 @@
 		B7EA88E230DFCF620023D2A9 /* ServiceStatusRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */; };
 		B7EA88E430DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */; };
 		B7EA88E530DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */; };
+		B7F6294F30E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F6294E30E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift */; };
+		B7F6295030E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F6294E30E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -210,6 +212,7 @@
 		B7E3FCEC2F6FC2E0001A2BD9 /* Core.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Core.xctestplan; sourceTree = SOURCE_ROOT; };
 		B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceStatusRecord.swift; sourceTree = "<group>"; };
 		B7EA88E330DFCF8C0023D2A9 /* ServiceStatusLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceStatusLookup.swift; sourceTree = "<group>"; };
+		B7F6294E30E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthoritativeDNSFetcher.swift; sourceTree = "<group>"; };
 		B7F7B4702DAA463E00194E5C /* libmdns.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libmdns.tbd; path = usr/lib/libmdns.tbd; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -432,6 +435,7 @@
 		B7759C912F6E62F700829AC0 /* Security */ = {
 			isa = PBXGroup;
 			children = (
+				B7F6294E30E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift */,
 				B7EA88E030DFCF620023D2A9 /* ServiceStatusRecord.swift */,
 				B712B746309493AB00D52660 /* DNSSECVerifier.swift */,
 				B712B747309493AB00D52660 /* DNSWire.swift */,
@@ -988,6 +992,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B77E54442F6E6A9000A055DA /* CertificateValidator.swift in Sources */,
+				B7F6295030E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift in Sources */,
 				B7D26EFC2F6E6EFF003568F0 /* Core.swift in Sources */,
 				B77E54482F6E6AAD00A055DA /* SecurityConfiguration.swift in Sources */,
 				B712B74B309493AB00D52660 /* ProtectedHostHTTPS.swift in Sources */,
@@ -1009,6 +1014,7 @@
 				B77E54472F6E6A9E00A055DA /* SecurityModelValidator.swift in Sources */,
 				B7EA88E430DFCF8C0023D2A9 /* ServiceStatusLookup.swift in Sources */,
 				B712B750309493AB00D52660 /* ProtectedHostHTTPS.swift in Sources */,
+				B7F6294F30E90AE9003DFBD5 /* AuthoritativeDNSFetcher.swift in Sources */,
 				B7EA88E130DFCF620023D2A9 /* ServiceStatusRecord.swift in Sources */,
 				B712B751309493AB00D52660 /* PinnedDoHFetcher.swift in Sources */,
 				B712B752309493AB00D52660 /* SubjectPublicKeyInfo.swift in Sources */,
