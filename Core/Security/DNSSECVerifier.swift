@@ -138,7 +138,8 @@ struct DNSWireDelivery: Sendable, Equatable {
 }
 
 /// Supplies DNS wire bytes for one query. Production posts them to pinned DoH.
-/// Tests return fixtures. No port-53 socket belongs behind this protocol.
+/// ``AuthoritativeDNSFetcher`` may open port 53 and still returns only wire
+/// bytes. Tests return fixtures. Trust stays with ``DNSSECWalk``.
 protocol DNSWireFetching: Sendable {
     func response(toQuery wire: Data) async -> DNSWireDelivery?
 }

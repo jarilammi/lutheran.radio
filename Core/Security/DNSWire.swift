@@ -9,7 +9,8 @@
 //  This file parses and builds DNS messages. It does not decide trust. Signature
 //  checks, the root trust anchor, and the ordered TXT host walk live in
 //  ``DNSSECWalk`` and ``SecurityModelValidator``. No port-53 socket is opened
-//  here. Callers feed bytes that arrived over pinned HTTPS or from a test fixture.
+//  here. Callers feed bytes that arrived over pinned HTTPS, from the iterative
+//  fetcher, or from a test fixture.
 //
 //  ``DNSMessage/parse(_:)`` keeps the authority and additional sections. Referrals,
 //  NS sets, and glue live there. ``DNSSECWalk`` still reads the answer section
@@ -27,8 +28,10 @@ import Foundation
 enum DNSType {
     static let a: UInt16 = 1
     static let ns: UInt16 = 2
-    static let aaaa: UInt16 = 28
+    static let cname: UInt16 = 5
     static let txt: UInt16 = 16
+    static let aaaa: UInt16 = 28
+    static let dname: UInt16 = 39
     static let opt: UInt16 = 41
     static let ds: UInt16 = 43
     static let rrsig: UInt16 = 46
@@ -74,6 +77,23 @@ struct DNSName: Equatable, Hashable, Sendable {
         if zone.isRoot { return true }
         guard labels.count >= zone.labels.count else { return false }
         return Array(labels.suffix(zone.labels.count)) == zone.labels
+    }
+
+    /// `true` when `zone` is this name or an ancestor of it.
+    func isEqualOrBelow(_ zone: DNSName) -> Bool {
+        isInZone(zone)
+    }
+
+    /// One label closer to `qname` than this zone, or `qname` when it is the
+    /// next name. Used for QNAME minimisation on referral steps.
+    ///
+    /// Returns `nil` when `qname` is not in this zone.
+    func minimisedName(toward qname: DNSName) -> DNSName? {
+        guard qname.isInZone(self) else { return nil }
+        if qname == self { return qname }
+        let extra = qname.labels.count - labels.count
+        guard extra >= 1 else { return nil }
+        return DNSName(labels: Array(qname.labels.suffix(labels.count + 1)))
     }
 
     /// Presentation form without a trailing dot. The root is `"."`.
@@ -169,12 +189,25 @@ struct DNSRR: Equatable, Sendable {
     var rdata: Data
     /// Offset of `rdata` inside ``DNSMessage/raw``. Zero when the record was not parsed from a message.
     var rdataOffset: Int = 0
+
+    /// Uncompressed name in NS, CNAME, or DNAME rdata.
+    ///
+    /// Compression pointers are followed inside ``DNSMessage/raw``. Fixture
+    /// records that were never parsed fall back to the uncompressed rdata bytes.
+    func targetName(in message: DNSMessage) -> DNSName? {
+        if !message.raw.isEmpty {
+            var offset = rdataOffset
+            return DNSName.parse(message: message.raw, offset: &offset)
+        }
+        var offset = 0
+        return DNSName.parse(message: rdata, offset: &offset)
+    }
 }
 
 /// Parsed DNS message.
 ///
 /// ``answers`` is the section ``DNSSECWalk`` consumes. ``authority`` and
-/// ``additional`` are kept so a later iterative reader can follow referrals,
+/// ``additional`` are kept so ``AuthoritativeDNSFetcher`` can follow referrals,
 /// NS sets, and glue. Keeping those records does not make a referral a final
 /// answer, and it does not change DoH acceptance.
 ///
@@ -188,6 +221,8 @@ struct DNSMessage: Equatable, Sendable {
     var id: UInt16
     var isResponse: Bool
     var truncated: Bool
+    /// Authoritative Answer bit. A referral is not authoritative for the QNAME.
+    var authoritative: Bool = false
     var rcode: Int
     var questions: [DNSQuestion]
     var answers: [DNSRR]
@@ -238,21 +273,55 @@ struct DNSMessage: Equatable, Sendable {
         return data
     }
 
-    /// Uncompressed response used by fixtures. Production bytes come from DoH.
+    /// Builds an iterative query: RD clear, CD set, EDNS0 payload 1232, DO set.
+    ///
+    /// Authoritative servers are asked without recursion. The DO bit requests
+    /// DNSSEC records. Trust still comes only from local verification of those
+    /// records, not from the transport.
+    ///
+    /// - SeeAlso: ``DNSMessage/query(id:name:type:)``, ``AuthoritativeDNSFetcher``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    static func iterativeQuery(id: UInt16, name: DNSName, type: UInt16) -> Data {
+        var data = Data()
+        data.appendU16(id)
+        // CD only. RD stays clear so this is not a recursive query.
+        data.appendU16(0x0010)
+        data.appendU16(1)
+        data.appendU16(0)
+        data.appendU16(0)
+        data.appendU16(1)
+        data.append(name.canonicalWire)
+        data.appendU16(type)
+        data.appendU16(DNSType.internet)
+        data.append(0)
+        data.appendU16(DNSType.opt)
+        data.appendU16(1232)
+        data.appendU32(0x0000_8000)
+        data.appendU16(0)
+        return data
+    }
+
+    /// Uncompressed response used by fixtures. Production bytes come from DoH
+    /// or from an authoritative server.
     ///
     /// Authority and additional default to empty so existing answer-only
-    /// fixtures stay unchanged.
+    /// fixtures stay unchanged. `authoritative` defaults to false so existing
+    /// fixture flags stay `0x8180`.
     static func response(
         id: UInt16,
         rcode: Int,
         question: DNSQuestion,
         answers: [DNSRR],
         authority: [DNSRR] = [],
-        additional: [DNSRR] = []
+        additional: [DNSRR] = [],
+        authoritative: Bool = false,
+        truncated: Bool = false
     ) -> Data {
         var data = Data()
         data.appendU16(id)
         var flags: UInt16 = 0x8180 // QR, RD, RA
+        if authoritative { flags |= 0x0400 }
+        if truncated { flags |= 0x0200 }
         flags |= UInt16(rcode & 0xF)
         data.appendU16(flags)
         data.appendU16(1)
@@ -276,7 +345,8 @@ struct DNSMessage: Equatable, Sendable {
 
     /// Parses one DNS message, including authority and additional records.
     ///
-    /// - Parameter data: Wire bytes. Callers feed pinned HTTPS or a fixture.
+    /// - Parameter data: Wire bytes. Callers feed pinned HTTPS, an iterative
+    ///   authoritative answer, or a fixture.
     /// - Returns: The parsed message, or `nil` when a cap or a name fails.
     /// - Note: Caps are ``DNSMessageParseLimit``. A root priming answer can
     ///   carry 13 NS names plus A and AAAA glue, which exceeds the previous
@@ -334,6 +404,7 @@ struct DNSMessage: Equatable, Sendable {
             id: id,
             isResponse: (flags & 0x8000) != 0,
             truncated: (flags & 0x0200) != 0,
+            authoritative: (flags & 0x0400) != 0,
             rcode: Int(flags & 0x000F),
             questions: questions,
             answers: answers,

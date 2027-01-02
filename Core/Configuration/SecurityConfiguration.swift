@@ -16,7 +16,8 @@
 //  - The factory `makeSecureEphemeralConfiguration()` used by all streaming paths.
 //    Protected sessions require TLS 1.3 (`tlsMinimumSupportedProtocolVersion`).
 //    No maximum version is set.
-//  - IANA root KeyDigest anchors and pinned DoH resolver SPKIs
+//  - IANA root KeyDigest anchors, compiled IANA root hints, and pinned DoH resolver SPKIs
+//  - Iterative authoritative-walk caps (UDP timeout, host budget, name servers, queries)
 //  - The media leaf SPKI (`pinnedMediaLeafSPKISHA256Base64`) for hosts under
 //    `preferredStreamingDomainSuffixes`. The app Info.plist ATS entry must
 //    equal it. It is not a DoH resolver pin.
@@ -51,6 +52,16 @@ import Foundation
 // `tls_protocol_version.TLSv13` is a Security member. Member import visibility
 // requires this import anywhere that floor is named.
 import Security
+
+/// One compiled IANA root server. Addresses are routing data, not trust anchors.
+///
+/// - SeeAlso: ``SecurityConfiguration/ianaRootHints``,
+///   ``SecurityConfiguration/ianaRootTrustAnchors``
+struct IANARootHint: Sendable, Equatable {
+    var name: String
+    var ipv4: String
+    var ipv6: String
+}
 
 public struct SecurityConfiguration: Sendable {
     
@@ -721,8 +732,62 @@ public struct SecurityConfiguration: Sendable {
     ///   ``CertificateValidator/validateStreamingServerTrust(_:host:)``,
     ///   ``<doc:Security-Invariants>`` Invariant 2
     public let pinnedMediaLeafSPKISHA256Base64: String = "7J4okayjKUOwgtAfSzN/iLvm/cUyoajGABocw7CkRWE="
-    
-    
+
+    /// Compiled IANA root hints. Routing data only; trust stays ``ianaRootTrustAnchors``.
+    ///
+    /// Addresses come from IANA `named.root`, last update 22 December 2026,
+    /// related root zone 2026122201. The app does not download `named.root` at
+    /// runtime. A stale or unreachable hint can make the walk fail. It cannot
+    /// make an unsigned or wrongly signed allow-list succeed. Refresh is an
+    /// owner-reviewed change to this list, with the `named.root` date in this
+    /// comment.
+    ///
+    /// - SeeAlso: ``ianaRootTrustAnchors``, ``AuthoritativeDNSFetcher``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    let ianaRootHints: [IANARootHint] = [
+        IANARootHint(name: "a.root-servers.net", ipv4: "198.41.0.4", ipv6: "2001:503:ba3e::2:30"),
+        IANARootHint(name: "b.root-servers.net", ipv4: "170.247.170.2", ipv6: "2801:1b8:10::b"),
+        IANARootHint(name: "c.root-servers.net", ipv4: "192.33.4.12", ipv6: "2001:500:2::c"),
+        IANARootHint(name: "d.root-servers.net", ipv4: "199.7.91.13", ipv6: "2001:500:2d::d"),
+        IANARootHint(name: "e.root-servers.net", ipv4: "192.203.230.10", ipv6: "2001:500:a8::e"),
+        IANARootHint(name: "f.root-servers.net", ipv4: "192.5.5.241", ipv6: "2001:500:2f::f"),
+        IANARootHint(name: "g.root-servers.net", ipv4: "192.112.36.4", ipv6: "2001:500:12::d0d"),
+        IANARootHint(name: "h.root-servers.net", ipv4: "198.97.190.53", ipv6: "2001:500:1::53"),
+        IANARootHint(name: "i.root-servers.net", ipv4: "192.36.148.17", ipv6: "2001:7fe::53"),
+        IANARootHint(name: "j.root-servers.net", ipv4: "192.58.128.30", ipv6: "2001:503:c27::2:30"),
+        IANARootHint(name: "k.root-servers.net", ipv4: "193.0.14.129", ipv6: "2001:7fd::1"),
+        IANARootHint(name: "l.root-servers.net", ipv4: "199.7.83.42", ipv6: "2001:500:9f::42"),
+        IANARootHint(name: "m.root-servers.net", ipv4: "202.12.27.33", ipv6: "2001:dc3::35"),
+    ]
+
+    /// Seconds to wait for one iterative UDP attempt.
+    ///
+    /// A timeout still uses this bound. No route, connection refused, or an
+    /// immediate port-53 rejection fails that server without waiting it out.
+    let iterativeUDPTimeout: TimeInterval = 1.5
+
+    /// Seconds allowed for one host's iterative walk, including priming,
+    /// referrals, name-server subqueries, and the TCP retry.
+    ///
+    /// Separate from the 5 s DNS-SD watchdog. That watchdog is not lengthened.
+    let iterativeWalkBudget: TimeInterval = 8
+
+    /// Name servers tried per zone on the iterative walk. Order is shuffled.
+    let iterativeNameServersPerZone: Int = 3
+
+    /// Iterative queries allowed in one host walk, including priming, referrals,
+    /// glue misses, and TCP retries. Separate from ``DNSSECWalk`` `fetchCap`.
+    let iterativeQueryCap: Int = 64
+
+    /// Referral cuts allowed while walking toward one QNAME.
+    let iterativeReferralDepth: Int = 16
+
+    /// Nested name-server address lookups allowed while resolving out-of-zone NS names.
+    let iterativeNameServerChaseDepth: Int = 8
+
+    /// UDP and TCP port used for iterative authoritative queries.
+    let iterativeDNSPort: UInt16 = 53
+
     // MARK: - Convenience / Current Instance
     
     /// The canonical, shared instance of the security policy.
