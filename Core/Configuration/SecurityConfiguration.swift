@@ -788,6 +788,18 @@ public struct SecurityConfiguration: Sendable {
     /// UDP and TCP port used for iterative authoritative queries.
     let iterativeDNSPort: UInt16 = 53
 
+    /// Seconds allowed for one fresh allow-list check, from the first host
+    /// query until the check returns.
+    ///
+    /// The bound covers the three-host DNS-SD and pinned DoH walk plus one
+    /// iterative walk. When it fires, the check returns the existing transient
+    /// failure. It does not accept an unverified set, and it does not lengthen
+    /// the 5 s DNS-SD watchdog. A success-cache hit does not start this bound.
+    ///
+    /// - SeeAlso: ``SecurityModelValidator/validateSecurityModel()``,
+    ///   ``iterativeWalkBudget``, ``<doc:Security-Invariants>`` Invariant 1
+    let allowListCheckCeiling: TimeInterval = 48
+
     // MARK: - Convenience / Current Instance
     
     /// The canonical, shared instance of the security policy.

@@ -13,8 +13,12 @@
 //  `kDNSServiceFlagsAdd` with zero-length rdata. The Validate bit means
 //  "status is available", not "validation succeeded". Acceptance is
 //  `kDNSServiceFlagsSecure` only. A watchdog with zero callbacks is not a
-//  delivered status: the actor then verifies the TXT RRset locally. A callback
-//  that already arrived is never replaced by that path.
+//  delivered status: the actor then verifies the TXT RRset locally over pinned
+//  DoH. A callback that already arrived is never replaced by that path.
+//  After all three hosts have failed DNS-SD and DoH, the actor asks the
+//  authoritative servers. That walk still accepts only a locally verified set.
+//  A delivered non-Secure status is not replaced. The 5 s watchdog is not
+//  lengthened. The whole fresh check stops at ``SecurityConfiguration/allowListCheckCeiling``.
 //  See ``<doc:Security-Invariants>`` Invariant 1.
 //
 //  Created by Jari Lammi on 19.3.2026.
@@ -504,11 +508,16 @@ private func nsError(for failure: DNSCallbackFailure) -> NSError {
 /// ## Behavior
 /// Ordered ``securityModelDomains`` walk (AGENT NOTE — single contract with
 /// ``<doc:Security-Invariants>`` Invariant 1):
-/// 1. **Authoritative answer** = DNSSEC-validated TXT rdata accepted by the callback (including empty set).
+/// 1. **Authoritative answer** = DNSSEC-validated TXT rdata accepted by the callback (including empty set),
+///    a TXT RRset that local DoH verification accepted after zero callbacks, or a TXT RRset that the
+///    iterative walk verified after all three hosts failed DNS-SD and DoH.
 /// 2. **Contains expected model** → success; **stop** (later hosts not queried).
 /// 3. **Does not contain it** → permanent fail; **stop** (no fall-through).
 /// 4. **Transient** (error, timeout, missing or non-Secure DNSSEC status, etc.) → next host; that host is
 ///    **fully trusted** if it returns an authoritative allow-list containing the expected model.
+///    The iterative walk starts only after every host has stayed transient. A delivered non-Secure
+///    status is not replaced. If the first iterative host fails because port 53 cannot be used,
+///    later hosts are not asked. A signature failure still walks the next eligible host.
 /// - Success (model present **and** DNSSEC-validated) → cached for 1 hour in `UserDefaults`.
 ///   The pair is `lastSecurityValidation` (`Date`) and `lastSecurityValidationModel`
 ///   (the embedded name that succeeded). A hit requires that name. A timestamp ahead
@@ -562,9 +571,18 @@ public actor SecurityModelValidator {
     internal var _test_systemTXT: (@Sendable (String) -> SystemTXTOutcome)?
     /// When set, local verification reads this fetcher instead of pinned DoH.
     internal var _test_wireFetcher: (any DNSWireFetching)?
+    /// When set, the iterative walk reads this fetcher instead of port 53.
+    internal var _test_iterativeFetcher: (any DNSWireFetching)?
     /// When set, replaces ``SecurityConfiguration/ianaRootTrustAnchors`` for local verification.
     internal var _test_trustAnchors: [DNSSECTrustAnchor]?
+    /// When set, replaces ``SecurityConfiguration/allowListCheckCeiling`` for one check.
+    internal var _test_allowListCheckCeiling: TimeInterval?
     #endif
+
+    /// Hosts whose DNS-SD query produced zero callbacks in the current check.
+    private var hostsWithZeroCallbacks: Set<String> = []
+    /// Monotonic start of the current fresh check. Nil when no check is running.
+    private var checkStartedAt: TimeInterval?
 
     private init() {
         // Load the timestamp only for this binary's name. A legacy `Date` with no
@@ -699,9 +717,15 @@ public actor SecurityModelValidator {
             return false
         }
 
+        hostsWithZeroCallbacks = []
+        checkStartedAt = monotonicNow()
+
         // Ordered host walk: authoritative answer stops; only transient advances
         // (Security-Invariants Invariant 1 — four-point contract).
         for domain in config.securityModelDomains {
+            if checkCeilingExpired() {
+                return finishTransientCheck()
+            }
             do {
                 #if DEBUG
                 let validModels: Set<String>
@@ -714,41 +738,8 @@ public actor SecurityModelValidator {
                 let validModels = try await queryTXTRecord(for: domain)
                 #endif
 
-                // Authoritative answer (validated TXT set, including empty).
-                let isValid = validModels.contains(config.expectedSecurityModel.lowercased())
-
-                let now = currentDate()
-
-                if isValid {
-                    // Contains expected model → success; stop (later hosts not queried).
-                    // The name is stored with the instant so a later build cannot reuse this hour.
-                    deviceClockDisagreesWithSignature = false
-                    lastValidationTime = now
-                    UserDefaults.standard.set(now, forKey: userDefaultsKey)
-                    UserDefaults.standard.set(
-                        config.expectedSecurityModel.lowercased(),
-                        forKey: validatedModelDefaultsKey
-                    )
-                    validationState = .success
-                    
-                    #if DEBUG
-                    print("[SecurityModelValidator] Success via domain: \(domain)")
-                    #endif
-                    
-                    return true
-                } else {
-                    // Does not contain it → permanent fail; stop (no fall-through).
-                    // Drop the previous success pair so a later clock step
-                    // cannot treat that hour as still authoritative.
-                    deviceClockDisagreesWithSignature = false
-                    validationState = .failedPermanent
-                    discardSuccessCacheTimestamp()
-                    
-                    #if DEBUG
-                    print("[SecurityModelValidator] Permanent failure: '\(config.expectedSecurityModel)' not in TXT record from \(domain)")
-                    #endif
-                    
-                    return false
+                if let finished = finishAuthoritativeAnswer(validModels, domain: domain) {
+                    return finished
                 }
             } catch {
                 // Transient (error, timeout, missing or non-Secure DNSSEC status) → next host.
@@ -760,12 +751,182 @@ public actor SecurityModelValidator {
             }
         }
 
-        // All hosts failed with transient errors only.
+        if let iterative = await iterativeAllowListAfterResolverFailure() {
+            return iterative
+        }
+
+        return finishTransientCheck()
+    }
+
+    /// Applies the four-point contract to one authoritative TXT set.
+    ///
+    /// - Returns: `true` or `false` when the set stops the walk. Never returns a
+    ///   transient miss: the caller only passes a verified set.
+    private func finishAuthoritativeAnswer(_ validModels: Set<String>, domain: String) -> Bool? {
+        let isValid = validModels.contains(config.expectedSecurityModel.lowercased())
+        let now = currentDate()
+        if isValid {
+            deviceClockDisagreesWithSignature = false
+            lastValidationTime = now
+            UserDefaults.standard.set(now, forKey: userDefaultsKey)
+            UserDefaults.standard.set(
+                config.expectedSecurityModel.lowercased(),
+                forKey: validatedModelDefaultsKey
+            )
+            validationState = .success
+            checkStartedAt = nil
+            #if DEBUG
+            print("[SecurityModelValidator] Success via domain: \(domain)")
+            #endif
+            return true
+        }
+        deviceClockDisagreesWithSignature = false
+        validationState = .failedPermanent
+        discardSuccessCacheTimestamp()
+        checkStartedAt = nil
+        #if DEBUG
+        print("[SecurityModelValidator] Permanent failure: '\(config.expectedSecurityModel)' not in TXT record from \(domain)")
+        #endif
+        return false
+    }
+
+    /// Last-resort iterative walk after every host stayed transient.
+    ///
+    /// Runs only for hosts whose DNS-SD query produced zero callbacks. A
+    /// delivered non-Secure status is not replaced. `-UITestMode` does not
+    /// start this walk. A verified set stops. A missing or unsigned set stays
+    /// temporary. If the first eligible host fails because port 53 cannot be
+    /// used, later hosts are not asked. A signature failure walks the next
+    /// eligible host.
+    ///
+    /// - Returns: The finished check, or `nil` when every iterative host stayed
+    ///   transient or the walk did not start.
+    private func iterativeAllowListAfterResolverFailure() async -> Bool? {
+        if ProcessInfo.processInfo.arguments.contains("-UITestMode") {
+            return nil
+        }
+        guard shouldStartIterativeWalk() else { return nil }
+        var askedFirstEligibleHost = false
+        for domain in config.securityModelDomains {
+            guard hostsWithZeroCallbacks.contains(domain) else { continue }
+            if checkCeilingExpired() {
+                return finishTransientCheck()
+            }
+            let outcome = await iterativelyVerifiedTXTModels(for: domain)
+            switch outcome {
+            case .verified(let models):
+                return finishAuthoritativeAnswer(models, domain: domain)
+            case .unverified:
+                askedFirstEligibleHost = true
+                continue
+            case .unavailable:
+                // Port 53 cannot be used. Root and TLD transport failure is not
+                // specific to one allow-list name, so later hosts are skipped.
+                if !askedFirstEligibleHost {
+                    return nil
+                }
+                askedFirstEligibleHost = true
+                continue
+            }
+        }
+        return nil
+    }
+
+    /// `true` when the iterative walk may start after the three-host walk.
+    ///
+    /// Production starts it only when at least one host had zero callbacks.
+    /// DEBUG tests that replaced DNS-SD or DoH do not open port 53 unless the
+    /// iterative seam is installed.
+    private func shouldStartIterativeWalk() -> Bool {
+        guard !hostsWithZeroCallbacks.isEmpty else { return false }
+        #if DEBUG
+        if _test_iterativeFetcher != nil {
+            return true
+        }
+        if _test_txtFetcher != nil || _test_systemTXT != nil || _test_wireFetcher != nil {
+            return false
+        }
+        #endif
+        return true
+    }
+
+    /// Records the existing transient failure. Does not accept an unverified set.
+    private func finishTransientCheck() -> Bool {
         validationState = .failedTransient
+        checkStartedAt = nil
         #if DEBUG
         print("[SecurityModelValidator] All domains failed with transient errors")
         #endif
         return false
+    }
+
+    /// Seconds allowed for this fresh check.
+    private func allowListCeiling() -> TimeInterval {
+        #if DEBUG
+        if let injected = _test_allowListCheckCeiling {
+            return max(0, injected)
+        }
+        #endif
+        return config.allowListCheckCeiling
+    }
+
+    /// Monotonic seconds. Used only to bound one fresh check.
+    private func monotonicNow() -> TimeInterval {
+        ProcessInfo.processInfo.systemUptime
+    }
+
+    /// Seconds left before ``SecurityConfiguration/allowListCheckCeiling``.
+    ///
+    /// A success-cache hit never starts this bound. The 5 s DNS-SD watchdog
+    /// is a separate, shorter cap and is not lengthened.
+    private func remainingCheckTime() -> TimeInterval {
+        guard let started = checkStartedAt else { return allowListCeiling() }
+        return max(0, allowListCeiling() - (monotonicNow() - started))
+    }
+
+    /// `true` when the fresh check has used its ceiling.
+    private func checkCeilingExpired() -> Bool {
+        remainingCheckTime() <= 0
+    }
+
+    /// Verifies one allow-list name from the iterative fetcher.
+    ///
+    /// Trust stays with ``DNSSECWalk``. A missing message is unavailable.
+    /// A present message that does not verify stays unverified. Port 53 has
+    /// no HTTP `Date`, so a clock-only rejection does not set
+    /// ``deviceClockDisagreesWithSignature``.
+    private func iterativelyVerifiedTXTModels(for domain: String) async -> DNSSECIterativeTXTAttempt {
+        guard let name = DNSName(presentation: domain) else { return .unavailable }
+        let remaining = remainingCheckTime()
+        guard remaining > 0 else { return .unavailable }
+        let fetcher: any DNSWireFetching
+        #if DEBUG
+        if let injected = _test_iterativeFetcher {
+            fetcher = injected
+        } else {
+            fetcher = AuthoritativeDNSFetcher.production(
+                walkBudget: min(config.iterativeWalkBudget, remaining)
+            )
+        }
+        #else
+        fetcher = AuthoritativeDNSFetcher.production(
+            walkBudget: min(config.iterativeWalkBudget, remaining)
+        )
+        #endif
+        let anchors: [DNSSECTrustAnchor]
+        #if DEBUG
+        anchors = _test_trustAnchors ?? config.ianaRootTrustAnchors
+        #else
+        anchors = config.ianaRootTrustAnchors
+        #endif
+        let verification = await DNSSECResolverWalk.iterativeTXTVerification(
+            name: name,
+            fetcher: fetcher,
+            anchors: anchors,
+            now: currentDate(),
+            retiredAnchors: RetiredRootAnchorStore.shared
+        )
+        return verification.attempt
     }
 
     /// The current validation state, observed asynchronously.
@@ -875,9 +1036,11 @@ public actor SecurityModelValidator {
     ///   are thrown and treated as transient by the caller. A Secure empty set
     ///   is returned, not thrown — the caller treats it as an authoritative answer.
     /// - Important: A watchdog with zero callbacks throws ``SystemDNSSECValidatorSilence``
-    ///   from ``systemDNSQuery(for:)``. This method then verifies the TXT RRset locally.
-    ///   A timeout after any callback stays `dnssd` / `-999` and does not verify locally.
-    ///   A delivered non-Secure status is not replaced.
+    ///   from ``systemDNSQuery(for:)``. This method then records that host and verifies
+    ///   the TXT RRset locally over pinned DoH. A timeout after any callback stays
+    ///   `dnssd` / `-999` and does not verify locally. A delivered non-Secure status
+    ///   is not replaced. The iterative walk starts only after every host has stayed
+    ///   transient, and only for hosts recorded here.
     /// - SeeAlso: ``<doc:Security-Invariants>`` (Invariant 1), ``DNSSECWalk``
     private func queryTXTRecord(for domain: String) async throws -> Set<String> {
         let outcome: SystemTXTOutcome
@@ -896,6 +1059,7 @@ public actor SecurityModelValidator {
         case .transient(let error):
             throw error
         case .noCallback:
+            hostsWithZeroCallbacks.insert(domain)
             return try await locallyVerifiedTXTModels(for: domain)
         }
     }
@@ -948,15 +1112,24 @@ public actor SecurityModelValidator {
         DoHWalkDebug.reset()
         DoHWalkDebug.record("\(domain) system TXT zero callbacks; pinned DoH starting")
         #endif
+        let remaining = remainingCheckTime()
+        guard remaining > 0 else {
+            throw NSError(
+                domain: "dnssec",
+                code: -2,
+                userInfo: [NSLocalizedDescriptionKey: "DNSSEC local verification skipped"]
+            )
+        }
+        let requestTimeout = min(4, remaining)
         let fetchers: [any DNSWireFetching]
         #if DEBUG
         if let injected = _test_wireFetcher {
             fetchers = [injected]
         } else {
-            fetchers = PinnedDoHFetcher.resolverWalkFetchers()
+            fetchers = PinnedDoHFetcher.resolverWalkFetchers(requestTimeout: requestTimeout)
         }
         #else
-        fetchers = PinnedDoHFetcher.resolverWalkFetchers()
+        fetchers = PinnedDoHFetcher.resolverWalkFetchers(requestTimeout: requestTimeout)
         #endif
         let anchors: [DNSSECTrustAnchor]
         #if DEBUG
@@ -994,10 +1167,13 @@ public actor SecurityModelValidator {
     /// Performs the low-level DNS-SD TXT query using `DNSServiceQueryRecord`.
     ///
     /// The 5 s watchdog, callback, and setup-failure paths finish through `QueryContext`.
-    /// Zero callbacks resume ``SystemDNSSECValidatorSilence``. Any callback before the
-    /// watchdog keeps the historical `dnssd` / `-999` timeout.
+    /// The wait is the lesser of 5 s and the remaining allow-list ceiling. The
+    /// watchdog is not lengthened. Zero callbacks resume ``SystemDNSSECValidatorSilence``.
+    /// Any callback before the watchdog keeps the historical `dnssd` / `-999` timeout.
     private func systemDNSQuery(for domain: String) async throws -> Set<String> {
-        try await withCheckedThrowingContinuation { continuation in
+        // Cap the wait to the remaining ceiling. Never lengthen the 5 s watchdog.
+        let watchdogSeconds = min(5.0, remainingCheckTime())
+        return try await withCheckedThrowingContinuation { continuation in
             let complete: @Sendable (Result<Set<String>, Error>) -> Void = { result in
                 continuation.resume(with: result)
             }
@@ -1010,7 +1186,7 @@ public actor SecurityModelValidator {
             }
             context.storeWatchdog(SendableWatchdog(item: watchdog))
             DispatchQueue.global(qos: .userInitiated).asyncAfter(
-                deadline: .now() + 5.0,
+                deadline: .now() + watchdogSeconds,
                 execute: watchdog
             )
 
@@ -1237,7 +1413,11 @@ public actor SecurityModelValidator {
         _test_txtFetcher = fetcher
         _test_systemTXT = nil
         _test_wireFetcher = nil
+        _test_iterativeFetcher = nil
         _test_trustAnchors = nil
+        _test_allowListCheckCeiling = nil
+        hostsWithZeroCallbacks = []
+        checkStartedAt = nil
 
         if clearCache {
             inFlightValidation?.cancel()
@@ -1443,6 +1623,16 @@ public actor SecurityModelValidator {
         await shared._installWireFetcher(fetcher)
     }
 
+    /// Installs the iterative fetcher used after all three hosts fail DNS-SD and DoH.
+    static func _test_setIterativeFetcher(_ fetcher: (any DNSWireFetching)?) async {
+        await shared._installIterativeFetcher(fetcher)
+    }
+
+    /// Replaces ``SecurityConfiguration/allowListCheckCeiling`` for the next fresh check.
+    static func _test_setAllowListCheckCeiling(_ ceiling: TimeInterval?) async {
+        await shared._installAllowListCheckCeiling(ceiling)
+    }
+
     /// Replaces the root trust anchors for the next local verification in this process.
     static func _test_setTrustAnchors(_ anchors: [DNSSECTrustAnchor]?) async {
         await shared._installTrustAnchors(anchors)
@@ -1483,6 +1673,14 @@ public actor SecurityModelValidator {
 
     private func _installWireFetcher(_ fetcher: (any DNSWireFetching)?) {
         _test_wireFetcher = fetcher
+    }
+
+    private func _installIterativeFetcher(_ fetcher: (any DNSWireFetching)?) {
+        _test_iterativeFetcher = fetcher
+    }
+
+    private func _installAllowListCheckCeiling(_ ceiling: TimeInterval?) {
+        _test_allowListCheckCeiling = ceiling
     }
 
     private func _installTrustAnchors(_ anchors: [DNSSECTrustAnchor]?) {

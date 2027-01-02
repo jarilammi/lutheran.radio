@@ -80,9 +80,11 @@ struct PinnedDoHFetcher: DNSWireFetching {
     ///
     /// Cache and credential storage are nil. The request cache policy ignores
     /// local and remote caches. Request and resource timeouts are 4 seconds.
-    /// The minimum TLS version is 1.3. No maximum version is set.
-    /// `requiresDNSSECValidation` is left unset (the property defaults to false).
-    /// This fetch exists because that flag produced no callback.
+    /// `waitsForConnectivity` stays false so a missing name, an unreachable
+    /// network, or a refused answer leaves that resolver immediately. A timeout
+    /// still uses the 4 s bound. The minimum TLS version is 1.3. No maximum
+    /// version is set. `requiresDNSSECValidation` is left unset (the property
+    /// defaults to false). This fetch exists because that flag produced no callback.
     ///
     /// - Returns: A new configuration. Each `URLSession` copies it.
     /// - SeeAlso: ``DNSSECResolverWalk``, ``<doc:Security-Invariants>`` Invariant 1
@@ -93,6 +95,8 @@ struct PinnedDoHFetcher: DNSWireFetching {
         configuration.urlCredentialStorage = nil
         configuration.timeoutIntervalForRequest = 4
         configuration.timeoutIntervalForResource = 4
+        // Fail fast. Do not wait for a path that is already down.
+        configuration.waitsForConnectivity = false
         // Floor only. No maximum version is set.
         configuration.tlsMinimumSupportedProtocolVersion = .TLSv13
         // SECURITY: Do not set requiresDNSSECValidation. The default is false.
@@ -110,15 +114,25 @@ struct PinnedDoHFetcher: DNSWireFetching {
     }
 
     /// First fetcher posts to every pinned resolver. Each later fetcher posts to one remaining resolver.
-    static func resolverWalkFetchers() -> [PinnedDoHFetcher] {
+    ///
+    /// - Parameter requestTimeout: Wait for each HTTPS request. Production passes
+    ///   the lesser of 4 s and the remaining allow-list ceiling.
+    static func resolverWalkFetchers(requestTimeout: TimeInterval = 4) -> [PinnedDoHFetcher] {
         let resolvers = SecurityConfiguration.current.pinnedDoHResolvers
         guard !resolvers.isEmpty else { return [] }
-        var fetchers = [PinnedDoHFetcher(resolvers: resolvers)]
+        var first = PinnedDoHFetcher(resolvers: resolvers)
+        first.requestTimeout = requestTimeout
+        var fetchers = [first]
         for resolver in resolvers.dropFirst() {
-            fetchers.append(PinnedDoHFetcher(resolvers: [resolver]))
+            var next = PinnedDoHFetcher(resolvers: [resolver])
+            next.requestTimeout = requestTimeout
+            fetchers.append(next)
         }
         return fetchers
     }
+
+    /// Remaining wait for this check. Nil uses the 4 s session bound.
+    var requestTimeout: TimeInterval = 4
 
     func response(toQuery wire: Data) async -> DNSWireDelivery? {
         if ProcessInfo.processInfo.arguments.contains("-UITestMode") {
@@ -168,6 +182,7 @@ struct PinnedDoHFetcher: DNSWireFetching {
         request.setValue("application/dns-message", forHTTPHeaderField: "Content-Type")
         request.setValue("application/dns-message", forHTTPHeaderField: "Accept")
         request.httpBody = wire
+        request.timeoutInterval = requestTimeout
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200, data.count <= 65_536 else {
@@ -195,7 +210,25 @@ struct PinnedDoHFetcher: DNSWireFetching {
             let streamCode = nsError.userInfo["_kCFStreamErrorCodeKey"] ?? "nil"
             DoHWalkDebug.record("\(resolver.host) URLSession error domain=\(nsError.domain) code=\(nsError.code) streamDomain=\(streamDomain) streamCode=\(streamCode)")
             #endif
+            // A missing name, an unreachable network, or a refused answer already
+            // returned. Do not wait out the rest of the 4 s bound.
+            _ = Self.leavesResolverImmediately(for: error)
             return nil
+        }
+    }
+
+    /// `true` when this error means the resolver cannot be used now.
+    ///
+    /// A timeout is not this case. The 4 s bound still applies to a slow reply.
+    static func leavesResolverImmediately(for error: Error) -> Bool {
+        let code = URLError.Code(rawValue: (error as NSError).code)
+        switch code {
+        case .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
+             .notConnectedToInternet, .networkConnectionLost, .internationalRoamingOff,
+             .dataNotAllowed, .secureConnectionFailed:
+            return (error as NSError).domain == NSURLErrorDomain
+        default:
+            return false
         }
     }
 

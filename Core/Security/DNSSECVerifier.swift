@@ -1482,6 +1482,17 @@ struct DNSSECTXTVerification: Sendable, Equatable {
     var deviceClockDisagreesWithSignature: Bool
 }
 
+/// Outcome of one iterative allow-list walk.
+///
+/// A missing message is ``unavailable``. A present message that does not verify,
+/// including NXDOMAIN and a missing RRset, is ``unverified``. Neither is an
+/// authoritative empty set.
+enum DNSSECIterativeTXTAttempt: Sendable, Equatable {
+    case verified(Set<String>)
+    case unverified
+    case unavailable
+}
+
 /// Runs one fresh ``DNSSECWalk`` per fetcher until a verified answer stops it.
 ///
 /// The first fetcher may post to every pinned resolver. A pin, transport, or
@@ -1585,6 +1596,38 @@ enum DNSSECResolverWalk {
             }
         }
         return DNSSECTXTVerification(text: .failed, deviceClockDisagreesWithSignature: clockDisagreement)
+    }
+
+    /// One iterative TXT walk. Transport failure stays distinct from a signature failure.
+    ///
+    /// `.unavailable` means the fetcher returned no acceptable message, so port 53
+    /// did not yield a usable answer. `.unverified` means a message arrived and
+    /// the set was missing, unsigned, or badly signed. A verified set stops.
+    /// This walk does not ask another host.
+    ///
+    /// - SeeAlso: ``DNSSECWalk``, ``AuthoritativeDNSFetcher``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    static func iterativeTXTVerification(
+        name: DNSName,
+        fetcher: any DNSWireFetching,
+        anchors: [DNSSECTrustAnchor],
+        now: Date,
+        retiredAnchors: RetiredRootAnchorStore
+    ) async -> (attempt: DNSSECIterativeTXTAttempt, deviceClockDisagreesWithSignature: Bool) {
+        let walk = DNSSECWalk(
+            fetcher: fetcher,
+            anchors: anchors,
+            now: now,
+            retiredAnchors: retiredAnchors
+        )
+        switch await walk.txtAttempt(name: name) {
+        case .verified(let models):
+            return (.verified(models), false)
+        case .unverified:
+            return (.unverified, await walk.deviceClockDisagreesWithSignature)
+        case .unavailable:
+            return (.unavailable, await walk.deviceClockDisagreesWithSignature)
+        }
     }
 
     /// Verifies the TXT RRset and returns raw character-strings.

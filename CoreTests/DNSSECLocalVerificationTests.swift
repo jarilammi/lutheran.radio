@@ -2260,6 +2260,7 @@ struct DNSSECLocalVerificationTests {
         #expect(configuration.requiresDNSSECValidation == false)
         #expect(configuration.timeoutIntervalForRequest == 4)
         #expect(configuration.timeoutIntervalForResource == 4)
+        #expect(configuration.waitsForConnectivity == false)
         #expect(configuration.httpCookieStorage.map { $0 === HTTPCookieStorage.shared } == false)
 
         let pin = Data(repeating: 0xAB, count: CertificateFingerprint.byteCount).base64EncodedString()
@@ -2294,6 +2295,24 @@ struct DNSSECLocalVerificationTests {
         DNSSECResolverWalk.invalidateProductionSessions(fixture)
         #expect(fixture.queries.withLock { $0 }.isEmpty)
         #expect(second._test_openSessionCount == 1)
+    }
+
+    /// A missing name, an unreachable network, or a refused answer leaves that
+    /// resolver immediately. A timeout still uses the chosen wait. No query is posted.
+    @Test("DoH fail-fast errors leave the resolver, and a timeout does not")
+    func dohFailFastErrorsLeaveResolverImmediately() {
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.cannotFindHost)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.dnsLookupFailed)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.cannotConnectToHost)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.notConnectedToInternet)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.networkConnectionLost)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.internationalRoamingOff)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.dataNotAllowed)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.secureConnectionFailed)))
+        #expect(PinnedDoHFetcher.leavesResolverImmediately(for: URLError(.timedOut)) == false)
+        let fetchers = PinnedDoHFetcher.resolverWalkFetchers(requestTimeout: 1.5)
+        #expect(fetchers.count == 2)
+        #expect(fetchers.allSatisfy { $0.requestTimeout == 1.5 })
     }
 
     /// Copies `anchor` with an explicit compiled end. The production integer stays out of fixtures.

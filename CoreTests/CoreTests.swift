@@ -156,6 +156,16 @@ struct CoreTests {
         #expect(policy.certificateValidationCacheDuration != policy.modelCacheDuration)
     }
 
+    /// The fresh allow-list check stops at 48 s. That ceiling does not lengthen
+    /// the 5 s DNS-SD watchdog, and it is distinct from the 8 s iterative host budget.
+    @Test func securityConfigurationAllowListCheckCeilingIsFortyEightSeconds() {
+        let policy = SecurityConfiguration.current
+        #expect(policy.allowListCheckCeiling == 48)
+        #expect(policy.iterativeWalkBudget == 8)
+        #expect(policy.iterativeUDPTimeout == 1.5)
+        #expect(policy.allowListCheckCeiling != policy.iterativeWalkBudget)
+    }
+
     /// Media apex SSOT is `siikkari.net` only; DNS TXT hosts remain independent.
     ///
     /// Protects Invariant 5 (configuration centralization) for streaming apex policy

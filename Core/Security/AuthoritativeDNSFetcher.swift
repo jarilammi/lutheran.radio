@@ -33,9 +33,10 @@
 //  instance. A later subquery starts from the deepest cached zone and may
 //  reuse a message already accepted from the same server. A referral back to
 //  a zone already visited on this resolve fails that path. An authoritative
-//  empty answer is not a final fetch. ``SecurityModelValidator`` and
-//  ``DNSSECLocalVerification/verifiedAddresses(forHost:)`` do not start this
-//  walk yet.
+//  empty answer is not a final fetch. ``SecurityModelValidator`` starts this
+//  walk only after all three allow-list hosts have failed DNS-SD and pinned
+//  DoH. ``DNSSECLocalVerification/verifiedAddresses(forHost:)`` does not start
+//  this walk yet.
 //
 //  - SeeAlso: ``DNSWireFetching``, ``DNSSECWalk``, ``DNSMessage/iterativeQuery(id:name:type:)``,
 //    ``SecurityConfiguration/ianaRootHints``, ``<doc:Security-Invariants>`` Invariant 1
@@ -152,8 +153,19 @@ actor AuthoritativeDNSFetcher: DNSWireFetching {
     }
 
     /// Production walk over port 53. `-UITestMode` still returns nil from ``response(toQuery:)``.
-    static func production() -> AuthoritativeDNSFetcher {
-        AuthoritativeDNSFetcher(transport: Port53AuthoritativeDNSTransport())
+    ///
+    /// - Parameter walkBudget: Remaining seconds for this host. Nil uses
+    ///   ``SecurityConfiguration/iterativeWalkBudget``. The 8 s host budget is
+    ///   never lengthened.
+    static func production(walkBudget: TimeInterval? = nil) -> AuthoritativeDNSFetcher {
+        var limits = AuthoritativeDNSWalkLimits.production
+        if let walkBudget {
+            limits.walkBudget = min(limits.walkBudget, max(0, walkBudget))
+        }
+        return AuthoritativeDNSFetcher(
+            transport: Port53AuthoritativeDNSTransport(),
+            limits: limits
+        )
     }
 
     func response(toQuery wire: Data) async -> DNSWireDelivery? {

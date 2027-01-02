@@ -717,6 +717,228 @@ struct SecurityModelValidatorTests {
         #expect(built.fetcher.queries.withLock { $0 }.isEmpty)
         await resetForDeterministicTest()
     }
+
+    // MARK: - Iterative walk after DNS-SD and DoH fail
+
+    /// Records queries and returns no message. Used as a failing DoH or iterative fetcher.
+    private final class SilentDNSFetcher: DNSWireFetching, @unchecked Sendable {
+        let queries = Mutex<[String]>([])
+
+        func response(toQuery wire: Data) async -> DNSWireDelivery? {
+            if let message = DNSMessage.parse(wire), let question = message.questions.first {
+                queries.withLock { $0.append("\(question.name.presentation)|\(question.type)") }
+            }
+            return nil
+        }
+    }
+
+    /// Installs the last-resort seams. DNS-SD is silent, DoH fails, and the
+    /// iterative fetcher is the only remaining source. Fixtures only.
+    private func installLastResort(
+        iterative: any DNSWireFetching,
+        anchors: [DNSSECTrustAnchor],
+        system: (@Sendable (String) -> SystemTXTOutcome)? = nil,
+        wire: (any DNSWireFetching)? = nil
+    ) async {
+        await resetForDeterministicTest()
+        await SecurityModelValidator._test_setCurrentDate { DNSSECFixtureBuilder.now }
+        await SecurityModelValidator._test_setSystemTXT(system ?? { _ in .noCallback })
+        await SecurityModelValidator._test_setWireFetcher(wire ?? SilentDNSFetcher())
+        await SecurityModelValidator._test_setIterativeFetcher(iterative)
+        await SecurityModelValidator._test_setTrustAnchors(anchors)
+    }
+
+    /// A verified DoH set stops the host walk. The iterative fetcher is not asked.
+    @Test("Verified DoH does not start the iterative walk")
+    func verifiedDoHDoesNotStartIterativeWalk() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(
+            txt: "dallas,montereypark,\(testExpectedSecurityModel)"
+        )
+        let iterative = SilentDNSFetcher()
+        await installLastResort(iterative: iterative, anchors: built.anchors, wire: built.fetcher)
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted)
+        #expect(iterative.queries.withLock { $0 }.isEmpty)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A Secure DNS-SD answer stops. The iterative fetcher is not asked.
+    @Test("Secure DNS-SD does not start the iterative walk")
+    func secureDNSSDDoesNotStartIterativeWalk() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel)
+        let iterative = SilentDNSFetcher()
+        await installLastResort(
+            iterative: iterative,
+            anchors: built.anchors,
+            system: { _ in .authoritative([testExpectedSecurityModel]) },
+            wire: built.fetcher
+        )
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted)
+        #expect(iterative.queries.withLock { $0 }.isEmpty)
+        #expect(built.fetcher.queries.withLock { $0 }.isEmpty)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A delivered non-Secure status stays transient. The iterative walk does not replace it.
+    @Test("Non-Secure DNS-SD does not start the iterative walk")
+    func nonSecureDNSSDDoesNotStartIterativeWalk() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel)
+        let iterative = built.fetcher
+        await installLastResort(
+            iterative: iterative,
+            anchors: built.anchors,
+            system: { _ in .transient(NSError(domain: "dnssec", code: -1)) },
+            wire: SilentDNSFetcher()
+        )
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.isPermanentlyInvalid == false)
+        #expect(iterative.queries.withLock { $0 }.isEmpty)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A timeout after a DNS-SD callback stays transient. The iterative walk does not run.
+    @Test("Timeout after a DNS-SD callback does not start the iterative walk")
+    func timeoutAfterCallbackDoesNotStartIterativeWalk() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel)
+        let iterative = built.fetcher
+        await installLastResort(
+            iterative: iterative,
+            anchors: built.anchors,
+            system: { _ in .transient(NSError(domain: "dnssd", code: -999)) },
+            wire: SilentDNSFetcher()
+        )
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.currentState == .failedTransient)
+        #expect(iterative.queries.withLock { $0 }.isEmpty)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// The iterative walk starts only after all three hosts have failed DNS-SD and DoH.
+    @Test("Iterative walk starts only after all three hosts fail DNS-SD and DoH")
+    func iterativeWalkStartsOnlyAfterAllThreeHostsFail() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(
+            txt: "dallas,montereypark,\(testExpectedSecurityModel)"
+        )
+        let seen = Mutex<[String]>([])
+        await installLastResort(
+            iterative: built.fetcher,
+            anchors: built.anchors,
+            system: { domain in
+                seen.withLock { $0.append(domain) }
+                return .noCallback
+            }
+        )
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted)
+        #expect(seen.withLock { $0 } == SecurityConfiguration.current.securityModelDomains)
+        #expect(built.fetcher.queries.withLock { $0 }.contains { $0.hasPrefix("securitymodels.siikkari.net|") })
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A later host that returns Secure still stops the walk before the iterative path.
+    @Test("A later Secure host stops before the iterative walk")
+    func laterSecureHostStopsBeforeIterativeWalk() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel)
+        let iterative = SilentDNSFetcher()
+        let domains = try orderedTXTHosts()
+        await installLastResort(
+            iterative: iterative,
+            anchors: built.anchors,
+            system: { domain in
+                if domain == domains[1] {
+                    return .authoritative([testExpectedSecurityModel])
+                }
+                return .noCallback
+            }
+        )
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted)
+        #expect(iterative.queries.withLock { $0 }.isEmpty)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A verified iterative set that omits the model is permanent and stops.
+    @Test("Verified iterative omission is permanent")
+    func verifiedIterativeOmissionIsPermanent() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: "other-model")
+        await installLastResort(iterative: built.fetcher, anchors: built.anchors)
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.isPermanentlyInvalid)
+        let queries = built.fetcher.queries.withLock { $0 }
+        #expect(queries.contains { $0.hasPrefix("securitymodels.siikkari.net|") })
+        #expect(queries.allSatisfy { !$0.contains("lutheranradio") })
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A missing iterative TXT set stays temporary. It is not a permanent omission.
+    @Test("Missing iterative TXT stays temporary")
+    func missingIterativeTXTStaysTemporary() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel, omitTXTRecords: true)
+        await installLastResort(iterative: built.fetcher, anchors: built.anchors)
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.isPermanentlyInvalid == false)
+        #expect(await SecurityModelValidator.shared.currentState == .failedTransient)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// A corrupt iterative signature stays temporary and walks the next eligible host.
+    @Test("Iterative signature failure walks the next host")
+    func iterativeSignatureFailureWalksNextHost() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel, corruptTXT: true)
+        await installLastResort(iterative: built.fetcher, anchors: built.anchors)
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.isPermanentlyInvalid == false)
+        let queries = built.fetcher.queries.withLock { $0 }
+        #expect(queries.contains { $0.contains("lutheranradio.eu") || $0.hasPrefix("eu|") })
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// If the first iterative host cannot use port 53, later hosts are not asked.
+    @Test("First iterative transport failure skips later hosts")
+    func firstIterativeTransportFailureSkipsLaterHosts() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel)
+        let iterative = SilentDNSFetcher()
+        await installLastResort(iterative: iterative, anchors: built.anchors)
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.currentState == .failedTransient)
+        let queries = iterative.queries.withLock { $0 }
+        #expect(queries.isEmpty == false)
+        #expect(queries.allSatisfy { !$0.contains("lutheranradio") && !$0.hasPrefix("eu|") && !$0.hasPrefix("sk|") })
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
+
+    /// The ceiling returns the existing transient failure and does not accept a verified set.
+    @Test("Allow-list ceiling returns transient and does not accept")
+    func allowListCeilingReturnsTransientWithoutAccepting() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: testExpectedSecurityModel)
+        let iterative = built.fetcher
+        await installLastResort(iterative: iterative, anchors: built.anchors, wire: built.fetcher)
+        await SecurityModelValidator._test_setAllowListCheckCeiling(0)
+        let accepted = await SecurityModelValidator.shared.validateSecurityModel()
+        #expect(accepted == false)
+        #expect(await SecurityModelValidator.shared.currentState == .failedTransient)
+        #expect(await SecurityModelValidator.shared.isPermanentlyInvalid == false)
+        #expect(built.fetcher.queries.withLock { $0 }.isEmpty)
+        await resetForDeterministicTest()
+        await restoreRealClock()
+    }
 }
 
 // MARK: - QueryContext claim-once (Mutex session, no DNS)
