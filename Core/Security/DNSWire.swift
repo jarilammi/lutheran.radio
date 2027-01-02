@@ -11,16 +11,22 @@
 //  ``DNSSECWalk`` and ``SecurityModelValidator``. No port-53 socket is opened
 //  here. Callers feed bytes that arrived over pinned HTTPS or from a test fixture.
 //
-//  Name compression is accepted on read and never emitted. A pointer loop is a
-//  parse failure. The AD bit is not read.
+//  ``DNSMessage/parse(_:)`` keeps the authority and additional sections. Referrals,
+//  NS sets, and glue live there. ``DNSSECWalk`` still reads the answer section
+//  only. A referral with an empty answer section is not a final answer.
 //
-//  - SeeAlso: ``DNSSECWalk``, ``<doc:Security-Invariants>`` Invariant 1
+//  Name compression is accepted on read and never emitted. A pointer loop is a
+//  parse failure. The AD bit is not read. Message size, name length, pointer
+//  hops, rdata length, and per-section record counts stay capped.
+//
+//  - SeeAlso: ``DNSSECWalk``, ``DNSMessage``, ``<doc:Security-Invariants>`` Invariant 1
 //
 
 import Foundation
 
 enum DNSType {
     static let a: UInt16 = 1
+    static let ns: UInt16 = 2
     static let aaaa: UInt16 = 28
     static let txt: UInt16 = 16
     static let opt: UInt16 = 41
@@ -28,6 +34,23 @@ enum DNSType {
     static let rrsig: UInt16 = 46
     static let dnskey: UInt16 = 48
     static let internet: UInt16 = 1
+}
+
+/// Caps applied while parsing one DNS message.
+///
+/// These bounds keep a hostile or truncated datagram from driving unbounded
+/// work. ``additionalRecords`` is large enough for a root priming answer: 13
+/// NS names plus A and AAAA glue, and the OPT record, which already exceeds
+/// the previous additional cap of 16. A count above a cap is a parse failure.
+///
+/// - SeeAlso: ``DNSMessage/parse(_:)``, ``<doc:Security-Invariants>`` Invariant 1
+enum DNSMessageParseLimit {
+    static let messageBytes = 65_535
+    static let questions = 8
+    static let answers = 64
+    static let authorityRecords = 64
+    static let additionalRecords = 64
+    static let rdataBytes = 4096
 }
 
 /// Uncompressed DNS name. Labels are stored lowercase so comparison is canonical.
@@ -148,6 +171,14 @@ struct DNSRR: Equatable, Sendable {
     var rdataOffset: Int = 0
 }
 
+/// Parsed DNS message.
+///
+/// ``answers`` is the section ``DNSSECWalk`` consumes. ``authority`` and
+/// ``additional`` are kept so a later iterative reader can follow referrals,
+/// NS sets, and glue. Keeping those records does not make a referral a final
+/// answer, and it does not change DoH acceptance.
+///
+/// - SeeAlso: ``DNSMessage/parse(_:)``, ``DNSSECWalk``, ``<doc:Security-Invariants>`` Invariant 1
 struct DNSMessage: Equatable, Sendable {
     var id: UInt16
     var isResponse: Bool
@@ -155,6 +186,10 @@ struct DNSMessage: Equatable, Sendable {
     var rcode: Int
     var questions: [DNSQuestion]
     var answers: [DNSRR]
+    /// Authority section. Referrals and NS sets live here.
+    var authority: [DNSRR] = []
+    /// Additional section. Glue addresses and OPT live here.
+    var additional: [DNSRR] = []
     /// Original bytes. RRSIG signer names may use compression pointers into this buffer.
     var raw: Data = Data()
 
@@ -184,7 +219,17 @@ struct DNSMessage: Equatable, Sendable {
     }
 
     /// Uncompressed response used by fixtures. Production bytes come from DoH.
-    static func response(id: UInt16, rcode: Int, question: DNSQuestion, answers: [DNSRR]) -> Data {
+    ///
+    /// Authority and additional default to empty so existing answer-only
+    /// fixtures stay unchanged.
+    static func response(
+        id: UInt16,
+        rcode: Int,
+        question: DNSQuestion,
+        answers: [DNSRR],
+        authority: [DNSRR] = [],
+        additional: [DNSRR] = []
+    ) -> Data {
         var data = Data()
         data.appendU16(id)
         var flags: UInt16 = 0x8180 // QR, RD, RA
@@ -192,34 +237,44 @@ struct DNSMessage: Equatable, Sendable {
         data.appendU16(flags)
         data.appendU16(1)
         data.appendU16(UInt16(answers.count))
-        data.appendU16(0)
-        data.appendU16(0)
+        data.appendU16(UInt16(authority.count))
+        data.appendU16(UInt16(additional.count))
         data.append(question.name.canonicalWire)
         data.appendU16(question.type)
         data.appendU16(question.klass)
         for rr in answers {
-            data.append(rr.name.canonicalWire)
-            data.appendU16(rr.type)
-            data.appendU16(rr.klass)
-            data.appendU32(rr.ttl)
-            data.appendU16(UInt16(rr.rdata.count))
-            data.append(rr.rdata)
+            appendRecord(rr, to: &data)
+        }
+        for rr in authority {
+            appendRecord(rr, to: &data)
+        }
+        for rr in additional {
+            appendRecord(rr, to: &data)
         }
         return data
     }
 
+    /// Parses one DNS message, including authority and additional records.
+    ///
+    /// - Parameter data: Wire bytes. Callers feed pinned HTTPS or a fixture.
+    /// - Returns: The parsed message, or `nil` when a cap or a name fails.
+    /// - Note: Caps are ``DNSMessageParseLimit``. A root priming answer can
+    ///   carry 13 NS names plus A and AAAA glue, which exceeds the previous
+    ///   additional cap of 16. ``DNSSECWalk`` still reads ``answers`` only.
+    /// - SeeAlso: ``DNSMessageParseLimit``, ``DNSSECWalk``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
     static func parse(_ data: Data) -> DNSMessage? {
-        guard data.count >= 12, data.count <= 65_535 else { return nil }
+        guard data.count >= 12, data.count <= DNSMessageParseLimit.messageBytes else { return nil }
         let id = data.readU16(0)
         let flags = data.readU16(2)
         let questionCount = Int(data.readU16(4))
         let answerCount = Int(data.readU16(6))
         let authorityCount = Int(data.readU16(8))
         let additionalCount = Int(data.readU16(10))
-        guard questionCount <= 8,
-              answerCount <= 64,
-              authorityCount <= 64,
-              additionalCount <= 16 else { return nil }
+        guard questionCount <= DNSMessageParseLimit.questions,
+              answerCount <= DNSMessageParseLimit.answers,
+              authorityCount <= DNSMessageParseLimit.authorityRecords,
+              additionalCount <= DNSMessageParseLimit.additionalRecords else { return nil }
         var offset = 12
         var questions: [DNSQuestion] = []
         for _ in 0..<questionCount {
@@ -237,7 +292,7 @@ struct DNSMessage: Equatable, Sendable {
                       let ttl = data.readU32(&offset),
                       let rdlen = data.readU16(&offset) else { return nil }
                 let length = Int(rdlen)
-                guard length <= 4096, offset + length <= data.count else { return nil }
+                guard length <= DNSMessageParseLimit.rdataBytes, offset + length <= data.count else { return nil }
                 let rdataOffset = offset
                 let rdata = data.subdata(in: offset..<(offset + length))
                 offset += length
@@ -253,8 +308,8 @@ struct DNSMessage: Equatable, Sendable {
             return records
         }
         guard let answers = readRRs(answerCount),
-              readRRs(authorityCount) != nil,
-              readRRs(additionalCount) != nil else { return nil }
+              let authority = readRRs(authorityCount),
+              let additional = readRRs(additionalCount) else { return nil }
         return DNSMessage(
             id: id,
             isResponse: (flags & 0x8000) != 0,
@@ -262,8 +317,19 @@ struct DNSMessage: Equatable, Sendable {
             rcode: Int(flags & 0x000F),
             questions: questions,
             answers: answers,
+            authority: authority,
+            additional: additional,
             raw: data
         )
+    }
+
+    private static func appendRecord(_ rr: DNSRR, to data: inout Data) {
+        data.append(rr.name.canonicalWire)
+        data.appendU16(rr.type)
+        data.appendU16(rr.klass)
+        data.appendU32(rr.ttl)
+        data.appendU16(UInt16(rr.rdata.count))
+        data.append(rr.rdata)
     }
 }
 
