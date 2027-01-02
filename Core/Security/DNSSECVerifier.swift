@@ -1428,10 +1428,14 @@ actor DNSSECWalk {
         fetches += 1
         let id = UInt16.random(in: UInt16.min...UInt16.max)
         let query = DNSMessage.query(id: id, name: name, type: type)
-        guard let delivery = await fetcher.response(toQuery: query),
+        // A response counts only when the ID and the question match this query.
+        // A mismatched name, type, or class is not an answer to the question asked.
+        guard let asked = DNSMessage.parse(query),
+              let delivery = await fetcher.response(toQuery: query),
               let message = DNSMessage.parse(delivery.message),
               message.isResponse,
               message.id == id,
+              message.matchesQuestion(of: asked),
               !message.truncated,
               message.rcode == 0 || message.rcode == 3 else {
             return nil

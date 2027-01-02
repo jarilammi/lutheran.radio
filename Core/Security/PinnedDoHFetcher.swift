@@ -18,10 +18,11 @@
 //  ``DNSSECResolverWalk`` finishes them when that walk attempt returns, before
 //  the next fetcher runs. A later walk does not inherit the connection or cookies.
 //
-//  Pin failure, a redirect, a truncated message, or any rcode other than
-//  NOERROR / NXDOMAIN skips that resolver inside this one query. The first
-//  well-formed message is what the current ``DNSSECWalk`` verifies. That
-//  message keeps the response `Date` header. A missing header stays nil.
+//  Pin failure, a redirect, a truncated message, a question that does not
+//  match the query, or any rcode other than NOERROR / NXDOMAIN skips that
+//  resolver inside this one query. The first well-formed message is what the
+//  current ``DNSSECWalk`` verifies. That message keeps the response `Date`
+//  header. A missing header stays nil.
 //  This fetcher does not ask another resolver for a second opinion on that message.
 //  A signature or chain failure is a new walk in ``DNSSECResolverWalk``, bound
 //  to the next resolver alone. The AD bit is not read.
@@ -205,6 +206,7 @@ struct PinnedDoHFetcher: DNSWireFetching {
         guard let message = DNSMessage.parse(response) else { return "unparsed" }
         if !message.isResponse { return "not-response" }
         if message.id != queryMessage.id { return "id" }
+        if !message.matchesQuestion(of: queryMessage) { return "question" }
         if message.truncated { return "truncated" }
         if message.rcode != 0 && message.rcode != 3 { return "rcode=\(message.rcode)" }
         return "none"
@@ -216,6 +218,7 @@ struct PinnedDoHFetcher: DNSWireFetching {
               let message = DNSMessage.parse(response),
               message.isResponse,
               message.id == queryMessage.id,
+              message.matchesQuestion(of: queryMessage),
               !message.truncated,
               message.rcode == 0 || message.rcode == 3 else {
             return false

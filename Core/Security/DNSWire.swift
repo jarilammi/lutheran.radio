@@ -178,7 +178,12 @@ struct DNSRR: Equatable, Sendable {
 /// NS sets, and glue. Keeping those records does not make a referral a final
 /// answer, and it does not change DoH acceptance.
 ///
-/// - SeeAlso: ``DNSMessage/parse(_:)``, ``DNSSECWalk``, ``<doc:Security-Invariants>`` Invariant 1
+/// A response is the answer to a query only when ``matchesQuestion(of:)`` is
+/// true: both messages carry exactly one question, and the name, type, and
+/// class agree. DNS names compare without regard to case.
+///
+/// - SeeAlso: ``DNSMessage/parse(_:)``, ``DNSMessage/matchesQuestion(of:)``,
+///   ``DNSSECWalk``, ``<doc:Security-Invariants>`` Invariant 1
 struct DNSMessage: Equatable, Sendable {
     var id: UInt16
     var isResponse: Bool
@@ -192,6 +197,21 @@ struct DNSMessage: Equatable, Sendable {
     var additional: [DNSRR] = []
     /// Original bytes. RRSIG signer names may use compression pointers into this buffer.
     var raw: Data = Data()
+
+    /// Whether this message echoes exactly the query's single question.
+    ///
+    /// Both messages must carry one question. The name, type, and class must
+    /// match. A missing question, an extra question, or a different name, type,
+    /// or class is not a match. ``DNSName`` equality is case-insensitive.
+    ///
+    /// - Parameter query: The query this message claims to answer.
+    /// - Returns: `true` when the questions match.
+    /// - SeeAlso: ``DNSSECWalk``, ``PinnedDoHFetcher``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    func matchesQuestion(of query: DNSMessage) -> Bool {
+        guard query.questions.count == 1, questions.count == 1 else { return false }
+        return questions[0] == query.questions[0]
+    }
 
     /// Builds a recursive, checking-disabled query with EDNS DO set.
     ///

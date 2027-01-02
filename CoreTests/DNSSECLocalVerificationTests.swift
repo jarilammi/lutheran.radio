@@ -21,8 +21,10 @@
 //  A one-label wildcard RRSIG verifies the expanded name. The same signature
 //  does not verify a name two labels deeper. `*.example` is not `a.b.example`.
 //  Resolver-walk fixtures use two local fetchers. They do not open DoH.
+//  A TXT answer whose question does not match the query is not a verified set.
 //
-//  - SeeAlso: ``DNSSECWalk``, ``DNSSECResolverWalk``, ``RetiredRootAnchorStore``, ``<doc:Security-Invariants>`` Invariant 1
+//  - SeeAlso: ``DNSSECWalk``, ``DNSSECResolverWalk``, ``RetiredRootAnchorStore``,
+//    ``DNSMessage/matchesQuestion(of:)``, ``<doc:Security-Invariants>`` Invariant 1
 //
 
 import CryptoKit
@@ -51,6 +53,30 @@ final class MappedDNSFetcher: DNSWireFetching, @unchecked Sendable {
         body[0] = UInt8(message.id >> 8)
         body[1] = UInt8(message.id & 0xFF)
         return DNSWireDelivery(message: body, responseDate: responseDates[key])
+    }
+}
+
+/// Rewrites the question on selected fixture answers. The inner fetcher still
+/// looks the query up by the name that was asked. No sockets, no live DNS.
+struct QuestionRewritingFetcher: DNSWireFetching {
+    let inner: MappedDNSFetcher
+    let rewrite: @Sendable (DNSQuestion) -> DNSQuestion
+
+    func response(toQuery wire: Data) async -> DNSWireDelivery? {
+        guard let delivery = await inner.response(toQuery: wire),
+              let parsed = DNSMessage.parse(delivery.message),
+              let question = parsed.questions.first else {
+            return nil
+        }
+        let rewritten = DNSMessage.response(
+            id: parsed.id,
+            rcode: parsed.rcode,
+            question: rewrite(question),
+            answers: parsed.answers,
+            authority: parsed.authority,
+            additional: parsed.additional
+        )
+        return DNSWireDelivery(message: rewritten, responseDate: delivery.responseDate)
     }
 }
 
@@ -1233,6 +1259,30 @@ struct DNSSECLocalVerificationTests {
     func missingTXTIsNotVerifiedEmpty() async throws {
         let built = try DNSSECFixtureBuilder.allowList(txt: "kailuakona", omitTXTRecords: true)
         let walk = DNSSECWalk(fetcher: built.fetcher, anchors: built.anchors, now: DNSSECFixtureBuilder.now, retiredAnchors: RetiredRootAnchorStore.memory())
+        let name = try #require(DNSName(presentation: "securitymodels.siikkari.net"))
+        #expect(await walk.txtModels(name: name) == .failed)
+    }
+
+    /// Lasting property: ``DNSSECWalk`` accepts a TXT message only when the
+    /// response question matches the query. A signed set whose question names
+    /// another owner is not a verified allow-list.
+    ///
+    /// - SeeAlso: ``DNSMessage/matchesQuestion(of:)``, ``DNSSECWalk/txtModels(name:)``,
+    ///   ``<doc:Security-Invariants>`` Invariant 1
+    @Test("A TXT answer whose question does not match is not a verified set")
+    func mismatchedTXTQuestionIsNotAVerifiedSet() async throws {
+        let built = try DNSSECFixtureBuilder.allowList(txt: "kailuakona")
+        let other = try #require(DNSName(presentation: "other.example.test"))
+        let fetcher = QuestionRewritingFetcher(inner: built.fetcher) { question in
+            guard question.type == DNSType.txt else { return question }
+            return DNSQuestion(name: other, type: question.type, klass: question.klass)
+        }
+        let walk = DNSSECWalk(
+            fetcher: fetcher,
+            anchors: built.anchors,
+            now: DNSSECFixtureBuilder.now,
+            retiredAnchors: RetiredRootAnchorStore.memory()
+        )
         let name = try #require(DNSName(presentation: "securitymodels.siikkari.net"))
         #expect(await walk.txtModels(name: name) == .failed)
     }

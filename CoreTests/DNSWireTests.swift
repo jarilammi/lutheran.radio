@@ -10,9 +10,11 @@
 //  additional-record cap of 16 dropped a root priming answer that carries
 //  13 NS names plus A and AAAA glue. A referral with an empty answer
 //  section is not a final answer: ``DNSSECWalk`` still reads ``answers``.
+//  A response matches a query only when both carry one question and the
+//  name, type, and class agree. Name comparison ignores case.
 //
-//  - SeeAlso: ``DNSMessage/parse(_:)``, ``DNSMessageParseLimit``,
-//    ``DNSSECWalk``, ``<doc:Security-Invariants>`` Invariant 1
+//  - SeeAlso: ``DNSMessage/parse(_:)``, ``DNSMessage/matchesQuestion(of:)``,
+//    ``DNSMessageParseLimit``, ``DNSSECWalk``, ``<doc:Security-Invariants>`` Invariant 1
 //
 
 import Foundation
@@ -207,5 +209,123 @@ struct DNSWireTests {
             authority: authority,
             additional: additional
         )
+    }
+}
+
+@Suite("DNS answer matches its question")
+struct DNSQuestionMatchTests {
+
+    /// Lasting property: a response answers a query only when the single
+    /// question name, type, and class match. Case in the name does not matter.
+    @Test("A response matches the query question, including name case")
+    func matchingQuestionIsAccepted() throws {
+        let asked = try #require(DNSName(presentation: "SecurityModels.Example.TEST"))
+        let echoed = try #require(DNSName(presentation: "securitymodels.example.test"))
+        let query = try #require(DNSMessage.parse(DNSMessage.query(id: 11, name: asked, type: DNSType.txt)))
+        let response = try #require(DNSMessage.parse(DNSMessage.response(
+            id: 11,
+            rcode: 0,
+            question: DNSQuestion(name: echoed, type: DNSType.txt, klass: DNSType.internet),
+            answers: []
+        )))
+        #expect(response.matchesQuestion(of: query))
+    }
+
+    /// Lasting property: a different QNAME is not an answer to the query.
+    @Test("A response whose question name differs does not match")
+    func differentQuestionNameDoesNotMatch() throws {
+        let asked = try #require(DNSName(presentation: "securitymodels.example.test"))
+        let other = try #require(DNSName(presentation: "other.example.test"))
+        let query = try #require(DNSMessage.parse(DNSMessage.query(id: 4, name: asked, type: DNSType.txt)))
+        let response = try #require(DNSMessage.parse(DNSMessage.response(
+            id: 4,
+            rcode: 0,
+            question: DNSQuestion(name: other, type: DNSType.txt, klass: DNSType.internet),
+            answers: []
+        )))
+        #expect(!response.matchesQuestion(of: query))
+    }
+
+    /// Lasting property: a different QTYPE is not an answer to the query.
+    @Test("A response whose question type differs does not match")
+    func differentQuestionTypeDoesNotMatch() throws {
+        let asked = try #require(DNSName(presentation: "securitymodels.example.test"))
+        let query = try #require(DNSMessage.parse(DNSMessage.query(id: 5, name: asked, type: DNSType.txt)))
+        let response = try #require(DNSMessage.parse(DNSMessage.response(
+            id: 5,
+            rcode: 0,
+            question: DNSQuestion(name: asked, type: DNSType.a, klass: DNSType.internet),
+            answers: []
+        )))
+        #expect(!response.matchesQuestion(of: query))
+    }
+
+    /// Lasting property: a different QCLASS is not an answer to the query.
+    @Test("A response whose question class differs does not match")
+    func differentQuestionClassDoesNotMatch() throws {
+        let asked = try #require(DNSName(presentation: "securitymodels.example.test"))
+        let query = try #require(DNSMessage.parse(DNSMessage.query(id: 6, name: asked, type: DNSType.txt)))
+        let response = try #require(DNSMessage.parse(DNSMessage.response(
+            id: 6,
+            rcode: 0,
+            question: DNSQuestion(name: asked, type: DNSType.txt, klass: 3),
+            answers: []
+        )))
+        #expect(!response.matchesQuestion(of: query))
+    }
+
+    /// Lasting property: a response with no question is not an answer.
+    @Test("A response with no question does not match")
+    func missingQuestionDoesNotMatch() throws {
+        let asked = try #require(DNSName(presentation: "securitymodels.example.test"))
+        let query = try #require(DNSMessage.parse(DNSMessage.query(id: 8, name: asked, type: DNSType.txt)))
+        let response = try #require(DNSMessage.parse(questionlessResponse(id: 8)))
+        #expect(response.questions.isEmpty)
+        #expect(!response.matchesQuestion(of: query))
+    }
+
+    /// Lasting property: a response with two questions is not an answer to a
+    /// one-question query.
+    @Test("A response with two questions does not match")
+    func extraQuestionDoesNotMatch() throws {
+        let asked = try #require(DNSName(presentation: "securitymodels.example.test"))
+        let other = try #require(DNSName(presentation: "other.example.test"))
+        let query = try #require(DNSMessage.parse(DNSMessage.query(id: 2, name: asked, type: DNSType.txt)))
+        let response = try #require(DNSMessage.parse(twoQuestionResponse(
+            id: 2,
+            first: DNSQuestion(name: asked, type: DNSType.txt, klass: DNSType.internet),
+            second: DNSQuestion(name: other, type: DNSType.txt, klass: DNSType.internet)
+        )))
+        #expect(response.questions.count == 2)
+        #expect(!response.matchesQuestion(of: query))
+    }
+
+    /// Header-only response: QR, RD, RA, QDCOUNT 0.
+    private func questionlessResponse(id: UInt16) -> Data {
+        var data = Data()
+        data.appendU16(id)
+        data.appendU16(0x8180)
+        data.appendU16(0)
+        data.appendU16(0)
+        data.appendU16(0)
+        data.appendU16(0)
+        return data
+    }
+
+    /// Two-question response used only to prove an extra question is rejected.
+    private func twoQuestionResponse(id: UInt16, first: DNSQuestion, second: DNSQuestion) -> Data {
+        var data = Data()
+        data.appendU16(id)
+        data.appendU16(0x8180)
+        data.appendU16(2)
+        data.appendU16(0)
+        data.appendU16(0)
+        data.appendU16(0)
+        for question in [first, second] {
+            data.append(question.name.canonicalWire)
+            data.appendU16(question.type)
+            data.appendU16(question.klass)
+        }
+        return data
     }
 }
